@@ -316,3 +316,9 @@ button.chip.on{border-color:var(--acc)}
 
 /* very small phones: the top bar must fit when somebody is logged in */
 @media(max-width:420px){.top{padding:8px 10px;gap:6px}.tools{gap:6px}.tools .iconbtn{padding:0 8px;gap:6px}#acct .iconbtn span{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.langs select{max-width:80px}.langs{gap:2px}}
+/* player gate (log in / register / waiting): one centred column on big screens */
+.plgate{max-width:480px;margin:0 auto;padding-top:8px}
+@media (min-width:860px){.plgate{padding-top:48px}.plgate h1{text-align:center}.plgate>p{text-align:center}}
+.plgate .login{max-width:none;margin-top:0}
+.plgate .tabs{margin-bottom:14px}
+.plwait{max-width:480px;margin:32px auto}
