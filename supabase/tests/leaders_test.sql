@@ -13,6 +13,7 @@ do $$ declare r jsonb; cid uuid := '10000000-0000-0000-0000-000000000001'; val u
   perform t.act(null, 'anon'); perform t.ok('anon may ask the domain', public.hub_user_domain() <> ''); perform t.fails('anon cannot add leaders', format('select public.leader_add(%L, ''Dragon Bob'', null)', cid), 'permission denied'); reset role;
   perform t.act('00000000-0000-0000-0000-000000000002', 'authenticated');
   perform t.fails('leader (not owner) cannot add', format('select public.leader_add(%L, ''Dragon Bob'', null)', cid), 'not_allowed');
+  perform t.fails('leader (not owner) cannot create accounts', format('select public.leader_add(%L, ''Fresh Fred'', null, ''leader'', ''Temp-Pass-123'')', cid), 'not_allowed');
   perform t.fails('leader (not owner) cannot list', format('select public.leader_list(%L)', cid), 'not_allowed'); reset role;
 
   perform t.act('00000000-0000-0000-0000-000000000001', 'authenticated');
@@ -22,9 +23,16 @@ do $$ declare r jsonb; cid uuid := '10000000-0000-0000-0000-000000000001'; val u
   perform t.ok('bad role refused', (public.leader_add(cid, 'Dragon Bob', null, 'god') ->> 'error') = 'bad_role');
   perform t.ok('alliance of another server refused', (public.leader_add(cid, 'Dragon Bob', gen_random_uuid()) ->> 'error') = 'bad_alliance');
   r := public.leader_add(cid, '龍王', null, 'leader'); perform t.ok('owner adds a leader with a Chinese name', (r ->> 'ok')::boolean, r::text);
+  r := public.leader_add(cid, 'Fresh Fred', val, 'leader', 'short'); perform t.ok('short password refused when creating', (r ->> 'error') = 'bad_password');
+  r := public.leader_add(cid, 'Fresh Fred', val, 'leader', 'Temp-Pass-123'); perform t.ok('account is created with a password', (r ->> 'ok')::boolean and (r ->> 'created')::boolean, r::text);
+  r := public.leader_add(cid, 'Dragon Bob', val, 'leader', 'Other-Pass-999'); perform t.ok('existing account: not created again', (r ->> 'ok')::boolean and not (r ->> 'created')::boolean, r::text);
   l := public.leader_list(cid);
-  perform t.ok('list shows the names', l::text like '%Dragon Bob%' and l::text like '%龍王%' and jsonb_array_length(l) = 6, l::text);
+  perform t.ok('list shows the names', l::text like '%Dragon Bob%' and l::text like '%龍王%' and jsonb_array_length(l) = 7, l::text);
   reset role;
+  perform t.ok('new account row is complete', (select u.aud = 'authenticated' and u.role = 'authenticated' and u.email_confirmed_at is not null and u.confirmation_token = '' and u.recovery_token = ''
+        and u.encrypted_password = extensions.crypt('Temp-Pass-123', u.encrypted_password) and u.raw_user_meta_data ->> 'must_change' = 'true' and u.email = public.hub_login_email('Fresh Fred', 999)
+        and exists (select 1 from auth.identities i where i.user_id = u.id and i.provider = 'email' and i.provider_id = u.id::text and i.identity_data ->> 'email' = u.email) from auth.users u where u.email = public.hub_login_email('Fresh Fred', 999)));
+  perform t.ok('existing account password untouched', (select encrypted_password from auth.users where id = '00000000-0000-0000-0000-0000000000c1') = 'x');
   perform t.act('00000000-0000-0000-0000-0000000000c1', 'authenticated');
   perform t.ok('the new leader can manage VAL events', public.can_manage(cid, val) and not public.can_manage(cid, null)); reset role;
 

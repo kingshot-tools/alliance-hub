@@ -1,9 +1,9 @@
 -- 009_leaders.sql : leadership accounts by IN-GAME NAME (nobody has to share an email).
 -- A leader logs in with the in-game name AND the server number (the same name can exist on two servers). Behind the scenes the account has a made-up address:
 -- <name>.s<server>@<hub_user_domain()>. No mail is ever sent to it.
--- The owner of a server creates the account from the site (the site asks the login service to sign up, then calls leader_add here),
+-- The owner of a server creates the account from the site (leader_add below makes the login account itself: the sign-up service would refuse a made-up address),
 -- gives a temporary password, and the person must choose their own at the first login.
--- Nothing here needs a secret key: the passwords are only ever set by sign-up (browser) or by leader_reset_password (this file).
+-- Nothing here needs a secret key. Passwords are stored only as bcrypt hashes. Public sign-ups can stay switched OFF in Supabase.
 create extension if not exists pgcrypto with schema extensions;
 
 -- the made-up domain. To change it, replace the text below (and only before the first account is made).
@@ -43,9 +43,11 @@ begin
 end $$;
 
 -- give an existing login account access to this server. The account must exist already (the site makes it first, with the sign-up service).
-create or replace function public.leader_add(p_community uuid, p_name text, p_alliance uuid, p_role text default 'leader') returns jsonb
+drop function if exists public.leader_add(uuid, text, uuid, text);
+-- Gives access to a name account. If the account does not exist and a temporary password is given, the account is created here (created = true).
+create or replace function public.leader_add(p_community uuid, p_name text, p_alliance uuid, p_role text default 'leader', p_password text default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare nm text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')); uid uuid; mid uuid; em text;
+declare nm text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')); uid uuid; mid uuid; em text; made boolean := false;
 begin
   if not public.is_owner(p_community) then raise exception 'not_allowed' using errcode = '42501'; end if;
   em := public.hub_login_email(p_name, (select server_number from public.communities where id = p_community));
@@ -54,12 +56,22 @@ begin
   if p_alliance is not null and not exists (select 1 from public.alliances where id = p_alliance and community_id = p_community) then return jsonb_build_object('ok', false, 'error', 'bad_alliance'); end if;
   if p_role = 'owner' then p_alliance := null; end if;
   select id into uid from auth.users where lower(email) = em;
-  if uid is null then return jsonb_build_object('ok', false, 'error', 'no_user'); end if;
+  if uid is null then
+    if p_password is null then return jsonb_build_object('ok', false, 'error', 'no_user'); end if;
+    if char_length(p_password) < 8 or char_length(p_password) > 72 then return jsonb_build_object('ok', false, 'error', 'bad_password'); end if;
+    uid := gen_random_uuid(); made := true;
+    insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                            confirmation_token, recovery_token, email_change, email_change_token_new)
+    values ('00000000-0000-0000-0000-000000000000', uid, 'authenticated', 'authenticated', em, extensions.crypt(p_password, extensions.gen_salt('bf')), now(),
+            '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('name', nm, 'must_change', true), now(), now(), '', '', '', '');
+    insert into auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+    values (gen_random_uuid(), uid, jsonb_build_object('sub', uid::text, 'email', em, 'email_verified', true, 'phone_verified', false), 'email', uid::text, now(), now(), now());
+  end if;
   insert into public.hub_users (user_id, username, username_key, server_number, created_in) values (uid, nm, public.fd_name_key(nm), (select server_number from public.communities where id = p_community), p_community) on conflict (user_id) do nothing;
   insert into public.memberships (user_id, community_id, alliance_id, role) values (uid, p_community, p_alliance, p_role)
     on conflict (user_id, community_id, alliance_id) do update set role = excluded.role returning id into mid;
   insert into public.audit_log (community_id, action, detail) values (p_community, 'leader_add', jsonb_build_object('name', nm, 'role', p_role));
-  return jsonb_build_object('ok', true, 'membership_id', mid);
+  return jsonb_build_object('ok', true, 'membership_id', mid, 'created', made);
 end $$;
 
 -- change the access or role of somebody
@@ -113,8 +125,8 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
-revoke all on function public.leader_list(uuid), public.leader_add(uuid, text, uuid, text), public.leader_set(uuid, uuid, text), public.leader_remove(uuid), public.leader_reset_password(uuid, text) from public, anon;
-grant execute on function public.leader_list(uuid), public.leader_add(uuid, text, uuid, text), public.leader_set(uuid, uuid, text), public.leader_remove(uuid), public.leader_reset_password(uuid, text) to authenticated;
+revoke all on function public.leader_list(uuid), public.leader_add(uuid, text, uuid, text, text), public.leader_set(uuid, uuid, text), public.leader_remove(uuid), public.leader_reset_password(uuid, text) from public, anon;
+grant execute on function public.leader_list(uuid), public.leader_add(uuid, text, uuid, text, text), public.leader_set(uuid, uuid, text), public.leader_remove(uuid), public.leader_reset_password(uuid, text) to authenticated;
 grant execute on function public.hub_user_domain(), public.hub_login_email(text, int) to anon, authenticated;
 
 notify pgrst, 'reload schema';

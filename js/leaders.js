@@ -53,7 +53,7 @@ function ldShownBox(parent, s) {
   const c = el('div', 'card'); c.style.borderColor = 'var(--ok)'; parent.appendChild(c);
   c.appendChild(el('strong', '', s.title));
   c.appendChild(el('p', '', 'Send this to the person in a private message. It is shown only now. They must choose their own password at the first login.'));
-  const txt = 'Alliance Hub\nSite: ' + location.href.split('#')[0] + '#/' + LD.server + '/lead\nName: ' + s.name + (s.password ? '\nTemporary password: ' + s.password : '');
+  const txt = 'Alliance Hub\nSite: ' + location.href.split('#')[0] + '#/' + LD.server + '/lead\nServer: ' + LD.server + '\nName: ' + s.name + (s.password ? '\nTemporary password: ' + s.password : '');
   const pre = el('pre', 'copybox', txt); c.appendChild(pre);
   const row = el('div', 'btnrow'); c.appendChild(row);
   const cp = el('button', 'btn small', 'Copy'); cp.type = 'button'; row.appendChild(cp);
@@ -107,21 +107,11 @@ function drawLeaders() {
     const name = nm.value.trim().replace(/\s+/g, ' ');
     if (name.length < 2 || name.length > 30) { msg.textContent = 'The name needs 2 to 30 characters.'; msg.hidden = false; return; }
     b.disabled = true; msg.hidden = true;
-    const pw = ldTempPassword(); let existed = false, noSession = false;
-    API.loginEmail(name, LD.server).then(function (addr) {
-      // the sign-up service makes the account. Its answer (a login of the new person) is thrown away: the owner stays logged in as the owner.
-      return fetch(API.authBase() + '/signup', { method: 'POST', headers: { apikey: APP_CONFIG.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: addr, password: pw, data: { name: name, must_change: true } }) });
-    }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { const m = String(j.msg || j.message || j.error_description || ''); if (j.error_code === 'user_already_exists' || /already/i.test(m)) { existed = true; return; }
-          throw new Error(j.error_code === 'signup_disabled' ? 'Sign-ups are switched off in Supabase (Authentication > Sign In / Providers).' : j.error_code === 'email_address_invalid' ? 'Supabase refused the made-up address (' + m + '). Tell Claude.' : m || 'sign-up failed (HTTP ' + r.status + ')'); }
-        if (!j.access_token) noSession = true;
-      });
-    }).then(function () { return API.rpc('leader_add', { p_community: LD.community.id, p_name: name, p_alliance: acc.value || null, p_role: role.value }); })
+    const pw = ldTempPassword();
+    API.rpc('leader_add', { p_community: LD.community.id, p_name: name, p_alliance: acc.value || null, p_role: role.value, p_password: pw })
       .then(function (r) {
         if (!r.ok) throw new Error(LD_ERR[r.error] || r.error);
-        const notes = []; if (noSession) notes.push('Supabase is asking for an email confirmation, so this person cannot log in yet. Turn off "Confirm email" in Supabase (Authentication > Sign In / Providers > Email), then use "New password" next to their name.');
-        return ldReload(null, existed ? { title: name + ' now has access', name: name, password: null, notes: ['This name already had an account, so its password was not changed.'] } : { title: 'Account created for ' + name, name: name, password: pw, notes: notes });
+        return ldReload(null, r.created ? { title: 'Account created for ' + name, name: name, password: pw, notes: [] } : { title: name + ' now has access', name: name, password: null, notes: ['This name already had an account on this server, so its password was not changed.'] });
       }).catch(function (e) { b.disabled = false; msg.textContent = 'Not created: ' + ldMsg(e); msg.hidden = false; });
   });
 }
