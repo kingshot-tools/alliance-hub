@@ -39,9 +39,10 @@ function renderLeadHome(server) {
       const manageable = r.allies.filter(function (a) { return r.all || r.mine[a.id]; });
       if (manageable.length) swCreateCard(box, server, r.c.id, manageable);
       { const bc = el('div', 'card ev'); const bh = el('div', 'ev-head'); bh.appendChild(el('strong', '', 'Buffs')); bc.appendChild(bh); const ba = el('a', 'btn', 'Open Buffs'); ba.href = '#/' + server + '/lead/buffs'; bc.appendChild(ba); box.appendChild(bc); }
-      acLeadCard(box, r.c);
+      { const pc = el('div', 'card ev'); const ph = el('div', 'ev-head'); ph.appendChild(el('strong', '', 'Players')); const pb = el('span', 'chip', '…'); ph.appendChild(pb); pc.appendChild(ph); const pa = el('a', 'btn', 'Confirm players'); pa.href = '#/' + server + '/lead/players'; pc.appendChild(pa); box.appendChild(pc);
+        API.rpc('pl_list', { p_community: r.c.id }).then(function (l) { const n = l.filter(function (p) { return p.status === 'pending'; }).length; pb.textContent = n ? n + ' waiting' : 'none waiting'; pb.className = 'chip ' + (n ? 'warn' : 'ok'); }).catch(function () { pb.remove(); }); }
       r.events.forEach(function (ev) {
-        if (ev.alliance_id ? !(r.all || r.mine[ev.alliance_id]) : !r.all) return;
+        if (ev.alliance_id && !(r.all || r.mine[ev.alliance_id])) return;
         const card = el('div', 'card ev'); const head = el('div', 'ev-head'); head.appendChild(el('strong', '', ev.name));
         head.appendChild(el('span', 'chip ' + (ev.status === 'open' ? 'ok' : ev.status === 'published' ? 'ok' : ''), ev.status)); card.appendChild(head);
         const a = el('a', 'btn', 'Manage'); a.href = '#/' + server + '/lead/' + ev.id; card.appendChild(a);

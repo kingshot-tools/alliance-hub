@@ -6,23 +6,26 @@ function route() {
   if (PAGE_LEAVE) PAGE_LEAVE();
   if (typeof rcLeave === 'function' && !/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) rcLeave();
   let m;
-  if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?e\/([0-9a-f-]{36})$/i))) renderRegister(m[2], m[1] ? Number(m[1]) : null);
+  if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?e\/([0-9a-f-]{36})$/i))) { const ev = m[2], sv = m[1] ? Number(m[1]) : null; guard(sv, function () { renderRegister(ev, sv); }); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/schedule(?:\/([^/]+))?\/?$/))) renderLeadSchedule(Number(m[1]), m[2] ? decodeURIComponent(m[2]) : null);
-  else if ((m = h.match(/^#\/([0-9]{1,5})\/schedule(?:\/([^/]+))?\/?$/))) renderSchedule(Number(m[1]), m[2] ? decodeURIComponent(m[2]) : null);
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/schedule(?:\/([^/]+))?\/?$/))) { const sv = Number(m[1]), tg = m[2] ? decodeURIComponent(m[2]) : null; guard(sv, function () { renderSchedule(sv, tg); }); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/people\/?$/))) renderLeaders(Number(m[1]));
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/players\/?$/))) renderLeadPlayers(Number(m[1]));
   else if (h === '#/account') renderAccount();
   else if (/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) renderRally();
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/buffs\/?$/))) renderLeadBuffs(Number(m[1]));
-  else if ((m = h.match(/^#\/([0-9]{1,5})\/buffs\/?$/))) renderBuffs(Number(m[1]));
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/buffs\/?$/))) { const sv = Number(m[1]); guard(sv, function () { renderBuffs(sv); }); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/([0-9a-f-]{36})$/i))) renderLeadEvent(Number(m[1]), m[2]);
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/?$/))) renderLeadHome(Number(m[1]));
-  else if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?p\/([0-9a-f-]{36})$/i))) renderPlanView(m[2], m[1] ? Number(m[1]) : null);
+  else if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?p\/([0-9a-f-]{36})$/i))) { const ev = m[2], sv = m[1] ? Number(m[1]) : null; guard(sv, function () { renderPlanView(ev, sv); }); }
   else if (h === '#/setup') renderSetup();
   else if (h === '#/admin') renderAdmin();
-  else if ((m = h.match(/^#\/([0-9]{1,5})\/?$/))) renderHome(Number(m[1]));
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/?$/))) { const sv = Number(m[1]); guard(sv, function () { renderHome(sv); }); }
   else renderServerPicker();
   window.scrollTo(0, 0);
 }
+/* every page with data of a server needs a confirmed player (or a leader) */
+function guard(server, fn) { playerGate(server, document.getElementById('app'), fn); }
 function renderSetup() {
   const app = document.getElementById('app'); app.textContent = '';
   const cfg = window.APP_CONFIG || {};

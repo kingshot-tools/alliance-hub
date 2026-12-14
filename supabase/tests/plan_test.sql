@@ -53,9 +53,9 @@ end $$;
 -- table privileges (006): what the public site and leadership can reach at all
 do $$ begin
   perform t.act(null, 'anon');
-  perform t.ok('anon can read servers, alliances, events', (select count(*) from public.communities) > 0 and (select count(*) from public.alliances) > 0 and (select count(*) >= 0 from public.events));
-  perform t.fails('anon cannot read registrations', 'select id from public.fd_registrations', 'permission denied');
-  perform t.fails('anon cannot read memberships', 'select id from public.memberships', 'permission denied');
+  perform t.ok('anon can read servers and alliances', (select count(*) from public.communities) > 0 and (select count(*) from public.alliances) > 0);
+  perform t.hidden('player anon cannot read registrations', 'public.fd_registrations');
+  perform t.hidden('player anon cannot read memberships', 'public.memberships');
   reset role;
   perform t.act('00000000-0000-0000-0000-0000000000aa', 'authenticated');
   perform t.ok('leadership can read registrations (listed columns)', (select count(*) from (select id, player_name, troops from public.fd_registrations) x) >= 0);

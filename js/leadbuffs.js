@@ -102,7 +102,8 @@ function lbNewGroup(app) {
 /* ------------------------------------------------------------------ Rules */
 function lbRules(body) {
   const g = LBG(), s = bfSettings(g), p = s.poll;
-  const c = el('div', 'card'); body.appendChild(c);
+  const rg = el('div', 'rulesgrid'); body.appendChild(rg);
+  const c = el('div', 'card'); rg.appendChild(c);
   const nm = document.createElement('input'); nm.type = 'text'; nm.maxLength = 60; nm.value = g.name; lbField(c, 'Group name', nm);
   c.appendChild(el('label', 'lbl', 'Alliances that share the buffs')); const got = lbAllyBoxes(c, g.alliance_ids);
   c.appendChild(el('p', 'hint', 'Players of these alliances can vote. If you also want players to travel to a specific alliance, turn on the option below.'));
@@ -112,7 +113,7 @@ function lbRules(body) {
   const rest = lbNum(s.rest_weeks, 0, 52); lbField(c, 'Rest weeks after travelling', rest, '0 = a player can get buffs every week. 1 = a player who travelled cannot be chosen the next week. A buff counts only when the player is marked Travelled.');
   const vis = lbSel([['public', 'Everyone sees the chosen players'], ['leaders', 'Only leadership sees them']], s.visibility); lbField(c, 'Who sees the chosen players', vis);
   const mode = lbSel([['poll', 'A poll: players write their own name'], ['manual', 'Leadership writes the names']], s.mode); lbField(c, 'How are players chosen', mode);
-  const pc = el('div', 'subcard'); c.appendChild(pc); pc.appendChild(el('strong', '', 'Poll rules (UTC)'));
+  const pc = el('div', 'card'); rg.appendChild(pc); pc.appendChild(el('strong', '', 'Poll rules (UTC)'));
   const auto = lbSel([['1', 'Opens and closes by itself'], ['0', 'Leadership opens and closes it by hand']], p.auto ? '1' : '0'); lbField(pc, 'Opening', auto);
   const od = lbSel(BF_DOW.slice(1).map(function (d, i) { return [i + 1, d]; }), p.open_dow), ot = lbTime(p.open_time);
   const r1 = el('div', 'row2'); r1.appendChild(od); r1.appendChild(ot); lbField(pc, 'Opens', r1);
@@ -123,8 +124,9 @@ function lbRules(body) {
   const full = lbSel([['1', 'Yes, when the votes are full'], ['0', 'No, keep it open until the closing time']], p.close_when_full ? '1' : '0'); lbField(pc, 'Close the poll early', full);
   const sync = function () { pc.hidden = mode.value !== 'poll'; od.disabled = ot.disabled = cd.disabled = ct.disabled = auto.value === '0'; };
   mode.addEventListener('change', sync); auto.addEventListener('change', sync); sync();
-  const msg = el('p', 'msg err'); msg.hidden = true; c.appendChild(msg);
-  const bar = el('div', 'btnrow'); c.appendChild(bar);
+  const foot = el('div', 'card rulesfoot'); body.appendChild(foot);
+  const msg = el('p', 'msg err'); msg.hidden = true; foot.appendChild(msg);
+  const bar = el('div', 'btnrow'); foot.appendChild(bar);
   const save = el('button', 'btn', 'Save rules'); save.type = 'button'; bar.appendChild(save);
   const del = el('button', 'btn ghost', 'Delete group'); del.type = 'button'; bar.appendChild(del);
   save.addEventListener('click', function () {

@@ -27,8 +27,11 @@ do $$ declare cid uuid := '10000000-0000-0000-0000-000000000001'; val uuid := '2
   reset role;
 
   perform t.act(null, 'anon');
-  perform t.ok('anon reads the schedule', (select count(*) from public.sc_events) = 3 and (select count(*) from public.sc_types) = 2);
-  perform t.fails('anon cannot write', format($q$insert into public.sc_events (community_id, alliance_id, title, time_utc, start_date) values (%L, %L, 'x', '10:00', '2026-12-20')$q$, cid, val), 'permission denied');
+  perform t.fails('anon cannot read the schedule', 'select * from public.sc_events', 'permission denied');
+  reset role;
+  perform t.act('00000000-0000-0000-0000-000000000005', 'authenticated');
+  perform t.ok('approved player of the server reads the schedule', (select count(*) from public.sc_events) = 3 and (select count(*) from public.sc_types) = 2);
+  perform t.fails('player cannot write', format($q$insert into public.sc_events (community_id, alliance_id, title, time_utc, start_date) values (%L, %L, 'x', '10:00', '2026-12-20')$q$, cid, val), 'row-level security');
   reset role;
   perform t.act('00000000-0000-0000-0000-0000000000ee', 'authenticated');
   perform t.fails('a logged-in nobody cannot write', format($q$insert into public.sc_events (community_id, alliance_id, title, time_utc, start_date) values (%L, %L, 'x', '10:00', '2026-12-20')$q$, cid, val), 'row-level security');

@@ -15,3 +15,4 @@ create extension if not exists pgcrypto with schema extensions;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
+create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid);

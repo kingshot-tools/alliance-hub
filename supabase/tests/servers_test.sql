@@ -34,7 +34,7 @@ do $$ declare r jsonb; c657 uuid; c569 uuid; begin
   reset role;
   perform t.act(null, 'anon');
   perform t.ok('anon finds a server by number', (select count(*) from public.communities where server_number = 657) = 1);
-  perform t.ok('anon sees no draft events of new servers', (select count(*) from public.events where community_id in (c569, c657)) = 0);
+  perform t.fails('anon cannot read events of any server', 'select * from public.events', 'permission denied');
   perform t.fails('anon cannot read platform_admins', 'select * from public.platform_admins', 'permission denied');
   reset role;
 end $$;

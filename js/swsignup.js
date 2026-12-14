@@ -18,7 +18,7 @@ function swTypeName(ty) { return ty === 'Summit' ? t('swSummit') : ty === 'Showd
 function swHourTxt(h) { h = String(h || '').trim(); return h && !/utc/i.test(h) ? h + ' UTC' : h; }
 
 function initSwSignup(ev) {
-  if (!SW || SW.eventId !== ev.id) SW = { eventId: ev.id, name: '', prev: '', showPrev: false, legion: null, tele: 0, squad: '', token: null, saved: null, shownAt: Date.now(), busy: false, msg: null };
+  if (!SW || SW.eventId !== ev.id) { SW = { eventId: ev.id, name: '', prev: '', showPrev: false, legion: null, tele: 0, squad: '', token: null, saved: null, shownAt: Date.now(), busy: false, msg: null }; if (window.PL_NAME) SW.name = window.PL_NAME; }
   SW.ev = ev; SW.shownAt = Date.now();
   const st = swStored(ev.id), app = document.getElementById('app');
   if (st && st.token) {
@@ -85,7 +85,7 @@ function drawSwSignup(app) {
   form.addEventListener('submit', function (e) { e.preventDefault(); submitSw(trap.value); });
 }
 
-const SW_ERR = { closed: 'fErrClosed', too_fast: 'suErr_too_fast', busy: 'suErr_busy', bad_name: 'suNameBad', name_taken: 'fErrNameTaken', bad_legion: 'suPickLegion', bad_tele: 'suPickTele', bad_squad: 'suErr_bad_squad', full_event: 'suErr_full', need_code: 'acNeedShort' };
+const SW_ERR = { closed: 'fErrClosed', too_fast: 'suErr_too_fast', busy: 'suErr_busy', bad_name: 'suNameBad', name_taken: 'fErrNameTaken', bad_legion: 'suPickLegion', bad_tele: 'suPickTele', bad_squad: 'suErr_bad_squad', full_event: 'suErr_full', not_member: 'plErrMember' };
 function swMsg(key, kind, vars) { SW.msg = key ? { text: t(key, vars), kind: kind || 'err' } : null; }
 
 function submitSw(trapValue) {

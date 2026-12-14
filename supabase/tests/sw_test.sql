@@ -8,8 +8,10 @@ do $$ declare cid uuid; al uuid; ev uuid; r jsonb; tok text; n int; begin
      '{"types":["Summit","Not playing"],"hours":["12:00","20:00"]}') returning id into ev;
   perform t.ok('admin can create a swordland event', ev is not null);
   reset role;
+  insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000009','swplayer@x');
+  insert into public.players (user_id, community_id, alliance_id, name, name_key, status) values ('00000000-0000-0000-0000-000000000009', cid, al, 'Sw Player', 'swplayer', 'approved');
 
-  perform t.act(null, 'anon');
+  perform t.act('00000000-0000-0000-0000-000000000009', 'authenticated');
   r := public.sw_signup(ev, 'Alpha One', '', 1, 3, 12500000, null, '', 3000);
   perform t.ok('signup works', (r ->> 'ok')::boolean and (r ->> 'updated')::boolean = false, r::text); tok := r ->> 'token';
   perform t.ok('too fast refused', (public.sw_signup(ev, 'Fast One', '', 1, 3, 0, null, '', 100) ->> 'error') = 'too_fast');
@@ -29,9 +31,8 @@ do $$ declare cid uuid; al uuid; ev uuid; r jsonb; tok text; n int; begin
   perform t.ok('rename with previous name and token moves the answer', (r ->> 'ok')::boolean and (r ->> 'updated')::boolean, r::text);
   r := public.sw_signup(ev, 'Thief Name', 'Alpha Renamed', 1, 5, 0, 'wrong', '', 3000);
   perform t.ok('rename without the right token refused', (r ->> 'error') = 'name_taken');
-  perform t.fails('anon cannot read answers', 'select id from public.sw_answers', 'permission denied');
-  perform t.fails('anon cannot read power', 'select id from public.sw_power', 'permission denied');
-  perform t.ok('anon cannot read state', (select count(*) from public.events) >= 0);
+  perform t.hidden('player cannot read answers', 'public.sw_answers');
+  perform t.hidden('player cannot read power', 'public.sw_power');
   reset role;
 
   -- leadership
@@ -48,10 +49,10 @@ do $$ declare cid uuid; al uuid; ev uuid; r jsonb; tok text; n int; begin
   perform public.sw_publish(ev, '{"legions":[{"name":"Legion 1","groups":[]}]}'::jsonb);
   perform t.ok('published: event status', (select status from public.events where id = ev) = 'published');
   reset role;
-  perform t.act(null, 'anon');
-  perform t.ok('anon reads the published snapshot', (select count(*) from public.sw_published where event_id = ev) = 1);
+  perform t.act('00000000-0000-0000-0000-000000000009', 'authenticated');
+  perform t.ok('approved player reads the published snapshot', (select count(*) from public.sw_published where event_id = ev) = 1);
   perform t.ok('after publish signup is closed', (public.sw_signup(ev, 'Late Joiner', '', 1, 3, 0, null, '', 3000) ->> 'error') = 'closed');
-  perform t.fails('anon cannot read state', 'select event_id from public.sw_state', 'permission denied');
+  perform t.hidden('player cannot read state', 'public.sw_state');
   reset role;
   perform t.act('00000000-0000-0000-0000-0000000000aa', 'authenticated');
   perform public.sw_unpublish(ev);

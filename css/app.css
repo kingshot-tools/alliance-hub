@@ -307,3 +307,12 @@ button.chip.on{border-color:var(--acc)}
 .accard .chips { margin: 8px 0; }
 .acrow { padding: 12px 0; border-top: 1px solid var(--line, rgba(128,128,128,.25)); }
 .acrow input { margin: 8px 0; }
+
+/* Buffs rules on a big screen: two cards side by side instead of one very wide form */
+.rulesgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.rulesgrid .fld select,.rulesgrid .fld input[type=text],.rulesgrid .fld input[type=number]{max-width:none}
+
+@media(max-width:900px){.rulesgrid{grid-template-columns:1fr}}
+
+/* very small phones: the top bar must fit when somebody is logged in */
+@media(max-width:420px){.top{padding:8px 10px;gap:6px}.tools{gap:6px}.tools .iconbtn{padding:0 8px;gap:6px}#acct .iconbtn span{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.langs select{max-width:80px}.langs{gap:2px}}

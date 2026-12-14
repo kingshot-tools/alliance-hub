@@ -8,7 +8,7 @@ do $$
 declare ev constant uuid := '31000000-0000-0000-0000-000000000001'; tr constant jsonb := '{"infantry":{"tg":8,"tier":11},"cavalry":{"tg":7,"tier":10},"archer":{"tg":0,"tier":9}}';
         r jsonb; tok text; i int; ok_count int := 0;
 begin
-  perform t.act(null, 'anon');
+  perform t.act('00000000-0000-0000-0000-000000000005', 'authenticated');
   perform set_config('request.headers', '{"x-forwarded-for":"9.9.9.9, 10.0.0.1"}', true);
   r := public.fd_register(ev, 'Ravenmoor', 'val', '{"all":false,"hours":[1,3,3]}', true, 'max', tr, null, '', 3000);
   perform t.ok('registration works for anon', (r ->> 'ok')::boolean and length(r ->> 'token') >= 32, r::text);
@@ -16,14 +16,14 @@ begin
   reset role;
   perform t.ok('saved: hours deduplicated, alliance matched case-insensitively', (select hours = '{1,3}' and teleport and objective = 'max' from public.fd_registrations where name_key = 'ravenmoor'));
   perform t.ok('token stored only as a hash', (select edit_token_hash <> tok and length(edit_token_hash) = 64 from public.fd_registrations where name_key = 'ravenmoor'));
-  perform t.act(null, 'anon');
+  perform t.act('00000000-0000-0000-0000-000000000005', 'authenticated');
   perform t.ok('same name without token refused', (public.fd_register(ev, 'RAVENMOOR', 'VAL', '{"all":true}', false, 'max', tr, null, '', 3000) ->> 'error') = 'name_taken');
   perform t.ok('same name with wrong token refused', (public.fd_register(ev, 'Ravenmoor', 'VAL', '{"all":true}', false, 'max', tr, 'nope', '', 3000) ->> 'error') = 'name_taken');
   r := public.fd_register(ev, 'Ravenmoor', 'ICE', '{"all":true}', true, 'max', tr, tok, '', 3000);
   perform t.ok('same name with the right token updates', (r ->> 'ok')::boolean and (r ->> 'updated')::boolean, r::text);
   reset role;
   perform t.ok('update applied; All the time clears teleport and hours', (select avail_all and not teleport and hours = '{}' and alliance_id = '20000000-0000-0000-0000-000000000002' from public.fd_registrations where name_key = 'ravenmoor'));
-  perform t.act(null, 'anon');
+  perform t.act('00000000-0000-0000-0000-000000000005', 'authenticated');
   perform t.ok('my registration readable with token', (public.fd_my_registration(ev, 'ravenmoor', tok) ->> 'alliance') = 'ICE');
   perform t.ok('my registration not readable without token', (public.fd_my_registration(ev, 'ravenmoor', 'bad') ->> 'error') = 'not_found');
   perform t.fails('token hash column is not readable through the API', 'select edit_token_hash from public.fd_registrations', 'permission denied');
@@ -46,7 +46,7 @@ begin
   perform t.ok('robot and bad attempts wrote nothing', (select count(*) from public.fd_registrations where event_id = ev) = 2, (select count(*)::text from public.fd_registrations where event_id = ev));
 
   -- spam limits: the same visitor (same IP) hits the per-visitor limit; a different IP is not affected
-  perform t.act(null, 'anon');
+  perform t.act('00000000-0000-0000-0000-000000000005', 'authenticated');
   for i in 1..40 loop
     r := public.fd_register(ev, 'Spam' || i, 'VAL', '{"hours":[1]}', true, 'max', tr, null, '', 3000);
     if (r ->> 'ok')::boolean then ok_count := ok_count + 1; end if;

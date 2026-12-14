@@ -47,7 +47,7 @@ const Shell = {
     new MutationObserver(Shell.layout).observe(Shell.$('app'), { attributes: true, attributeFilter: ['class'] });
     /* redraw when somebody logs in or out */
     const ss = API.setSession; API.setSession = function () { ss.apply(API, arguments); Shell.authChanged(); };
-    const lo = API.logout; API.logout = function () { lo.apply(API, arguments); Shell.isAdmin = null; Shell.ev = {}; Shell.authChanged(); };
+    const lo = API.logout; API.logout = function () { lo.apply(API, arguments); Shell.isAdmin = null; Shell.ev = {}; Shell.me = {}; Shell.pend = {}; Shell.authChanged(); };
     if (window.APP_CONFIG && APP_CONFIG.supabaseUrl) API.hasSession().then(function () {}, function () {});   // continues an earlier "stay logged in"
     Shell.layout();
   },
@@ -88,13 +88,25 @@ const Shell = {
     const n = Shell.server; if (!n || !window.APP_CONFIG || !APP_CONFIG.supabaseUrl) return;
     const c = Shell.ev[n]; if (!force && c && Date.now() - c.at < 20000) return;
     Shell.ev[n] = { at: Date.now(), list: c ? c.list : [] };
-    DB.communityByNumber(n).then(function (co) { return co ? Promise.all([DB.events(co.id), DB.alliances(co.id)]) : [[], []]; }).then(function (x) {
+    DB.communityByNumber(n).then(function (co) {
+      if (!co) return [[], []];
+      const ask = API.token ? API.rpc('pl_me', { p_server: n }).catch(function () { return { status: 'none' }; }) : Promise.resolve({ status: 'none' });
+      return ask.then(function (me) {
+        Shell.me[n] = me;
+        const ok = me.status === 'leader' || me.status === 'approved';
+        if (me.status === 'leader') API.rpc('pl_list', { p_community: co.id }).then(function (l) { Shell.pend[n] = l.filter(function (p) { return p.status === 'pending'; }).length; Shell.drawNav(); }).catch(function () {});
+        return Promise.all([ok ? DB.events(co.id) : [], DB.alliances(co.id)]);
+      });
+    }).then(function (x) {
       const list = x[0]; Shell.al[n] = x[1];
       Shell.ev[n] = { at: Date.now(), list: list.filter(function (e) { return e.status !== 'draft'; }) };
       if (Shell.server === n) Shell.drawChrome();
     }).catch(function () {});
   },
-  al: {},
+  al: {}, me: {}, pend: {},
+  setMe: function (n, me) { const was = Shell.me[n] && Shell.me[n].status; Shell.me[n] = me; if (was !== me.status) { Shell.loadEvents(true); Shell.drawChrome(); } },
+  isMember: function () { const m = Shell.me[Shell.server]; return !!m && (m.status === 'leader' || m.status === 'approved'); },
+  isLeader: function () { const m = Shell.me[Shell.server]; return Shell.isAdmin || (!!m && m.status === 'leader'); },
   allies: function () { return Shell.al[Shell.server] || []; },
   events: function () { const c = Shell.ev[Shell.server]; return c ? c.list : []; },
   drawChrome: function () { Shell.drawNav(); Shell.drawCrumbs(); Shell.drawAcct(); Shell.drawTheme(); Shell.labels(); },
@@ -117,21 +129,23 @@ const Shell = {
         link(href, ev.type === 'swordland' ? 'sword' : 'flame', ev.name, h.indexOf('/lead/') === -1 && h.indexOf(ev.id) !== -1, 'sub');
       });
     }
-    if (n) {
+    if (n && Shell.isMember()) {
       nav.appendChild(el('div', 'navh', t('navBuffs')));
       link('#/' + n + '/buffs', 'spark', t('navBuffsWeek'), /\/buffs\/?$/.test(h) && h.indexOf('/lead') === -1);
     }
     nav.appendChild(el('div', 'navh', t('navTools')));
     link(n ? '#/' + n + '/rally' : '#/rally', 'tool', t('rcName'), /\/rally\/?$/.test(h));
-    if (n) { const al = Shell.allies(); if (al.length < 2) link('#/' + n + '/schedule' + (al[0] ? '/' + encodeURIComponent(al[0].tag) : ''), 'clock', t('navSchedule'), /\/schedule/.test(h) && h.indexOf('/lead') === -1);
+    if (n && Shell.isMember()) { const al = Shell.allies(); if (al.length < 2) link('#/' + n + '/schedule' + (al[0] ? '/' + encodeURIComponent(al[0].tag) : ''), 'clock', t('navSchedule'), /\/schedule/.test(h) && h.indexOf('/lead') === -1);
              else al.forEach(function (a) { link('#/' + n + '/schedule/' + encodeURIComponent(a.tag), 'clock', t('navSchedule') + ' · ' + a.tag, h.indexOf('/schedule/' + a.tag) !== -1 && h.indexOf('/lead') === -1); }); }
-    else off('clock', t('navSchedule')); off('users', t('navFormation')); off('chart', t('navKvk')); off('book', t('navGuide'));
-    if (n || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
-    if (n) {
+    else if (!n) off('clock', t('navSchedule'));
+    if (!n || Shell.isMember()) { off('users', t('navFormation')); off('chart', t('navKvk')); off('book', t('navGuide')); }
+    if ((n && Shell.isLeader()) || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
+    if (n && Shell.isLeader()) {
       link('#/' + n + '/lead', 'lock', t('lnLead'), /\/lead\/?$/.test(h));
       Shell.events().forEach(function (ev) { link('#/' + n + '/lead/' + ev.id, ev.type === 'swordland' ? 'sword' : 'flame', ev.name, h.indexOf('/lead/' + ev.id) !== -1, 'sub'); });
       link('#/' + n + '/lead/schedule', 'clock', t('navSchedule'), /\/lead\/schedule/.test(h), 'sub');
       link('#/' + n + '/lead/buffs', 'spark', t('lnBuffs'), /\/lead\/buffs/.test(h), 'sub');
+      { const pl = link('#/' + n + '/lead/players', 'users', 'Players', /\/lead\/players/.test(h), 'sub'); if (Shell.pend[n]) pl.appendChild(el('span', 'soon', String(Shell.pend[n]))); }
       link('#/' + n + '/lead/people', 'users', 'Leaders', /\/lead\/people/.test(h), 'sub');
     }
     if (Shell.isAdmin) link('#/admin', 'shield', t('navAdmin'), h === '#/admin');
