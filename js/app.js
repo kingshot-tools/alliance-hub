@@ -1,5 +1,6 @@
 /* app.js - starts the page and switches between screens (#/ = events, #/e/<id> = registration, #/setup = setup check). */
 function route() {
+  Shell.update();
   const h = location.hash || '#/';
   document.getElementById('app').classList.remove('wide', 'narrow');
   let m;
@@ -31,5 +32,6 @@ window.addEventListener('hashchange', route);
   const cfg = window.APP_CONFIG || {};
   const env = document.getElementById('env');
   if (cfg.env && cfg.env !== 'prod') { env.textContent = cfg.env; env.hidden = false; }      // the test site shows a DEV badge
+  Shell.init();
   setLang(pickLang());
 })();

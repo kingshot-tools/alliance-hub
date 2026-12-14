@@ -1,5 +1,5 @@
 /* core.js - language, small DOM helper and the database client (no libraries). */
-const LANGS = [['en', 'EN'], ['it', 'IT'], ['es', 'ES'], ['de', 'DE'], ['th', 'ไทย'], ['zh', '中文'], ['ar', 'ع']];
+const LANGS = [['en', 'EN', 'English'], ['it', 'IT', 'Italiano'], ['es', 'ES', 'Español'], ['de', 'DE', 'Deutsch'], ['th', 'ไทย', 'ไทย'], ['zh', '中文', '中文'], ['ar', 'ع', 'العربية']];
 const RTL = ['ar'];
 let LANG = 'en';
 
@@ -31,10 +31,11 @@ function setLang(l) {
 }
 function drawLangs() {
   const box = document.getElementById('langs'); box.textContent = '';
-  LANGS.forEach(function (x) {
-    const b = el('button', '', x[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(x[0] === LANG)); b.lang = x[0];
-    b.addEventListener('click', function () { setLang(x[0]); }); box.appendChild(b);
-  });
+  if (typeof Ico === 'function') box.appendChild(Ico('globe'));
+  const sel = document.createElement('select'); sel.id = 'langsel'; sel.setAttribute('aria-label', t('navLanguage'));
+  LANGS.forEach(function (x) { const o = document.createElement('option'); o.value = x[0]; o.textContent = x[2]; o.lang = x[0]; if (x[0] === LANG) o.selected = true; sel.appendChild(o); });
+  sel.addEventListener('change', function () { setLang(sel.value); });
+  box.appendChild(sel);
 }
 function fmtUtc(iso) {
   const d = new Date(iso); if (isNaN(d)) return '';
@@ -63,7 +64,11 @@ const API = {
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.access_token) { API.logout(); throw new Error('session expired'); } API.setSession(j); }); });
   },
   /* true when somebody is logged in (tries to continue an earlier login of this browser) */
-  hasSession: function () { if (API.token) return Promise.resolve(true); return API.refresh().then(function () { return true; }, function () { return false; }); },
+  hasSession: function () {
+    if (API.token) return Promise.resolve(true);
+    if (!API._p) API._p = API.refresh().then(function () { API._p = null; return true; }, function () { API._p = null; return false; });   // one refresh at a time
+    return API._p;
+  },
   request: function (method, path, body, extra, retried) {
     return fetch(API.base() + path, { method: method, headers: API.headers(extra), body: body === undefined ? undefined : JSON.stringify(body) }).then(function (r) {
       if (r.status === 401 && API.refreshToken && !retried) return API.refresh().then(function () { return API.request(method, path, body, extra, true); });

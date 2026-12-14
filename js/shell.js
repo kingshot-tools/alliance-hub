@@ -1,0 +1,151 @@
+/* shell.js - the page frame: side menu, top bar (path, language, light/dark, account). Pages only draw inside #app. */
+const ICONS = {
+  home: '<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>',
+  cal: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',
+  flame: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>',
+  sword: '<path d="M14.5 3.5L20 3l-.5 5.5L9 19l-4-4zM4 20l3-3M9 15l-3 3"/>',
+  tool: '<path d="M14 6a4 4 0 0 0 5 5l-9 9a2.5 2.5 0 0 1-4-4l9-9a4 4 0 0 0-1-1z"/>',
+  lock: '<path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  moon: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  chevL: '<path d="M15 6l-6 6 6 6"/>',
+  chevD: '<path d="M6 9l6 6 6-6"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
+  book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+  spark: '<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.5 4 2.5 4 6"/>'
+};
+function Ico(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ico'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICONS[name] || '';                 // fixed strings from this file only, never database text
+  return s;
+}
+const Shell = {
+  server: null, hash: '#/', isAdmin: null, asking: false, ev: {}, userOff: false,
+  $: function (id) { return document.getElementById(id); },
+  init: function () {
+    try { Shell.userOff = localStorage.getItem('hub_side') === 'off'; } catch (e) {}
+    Shell.$('menubtn').addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+    Shell.$('scrim').addEventListener('click', Shell.closeDrawer);
+    Shell.$('sidehide').addEventListener('click', function () { Shell.userOff = true; try { localStorage.setItem('hub_side', 'off'); } catch (e) {} Shell.layout(); });
+    Shell.$('themebtn').addEventListener('click', Shell.toggleTheme);
+    Shell.$('nav').addEventListener('click', function (e) { if (e.target.closest('a')) Shell.closeDrawer(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { Shell.closeDrawer(); Shell.closeMenu(); } });
+    document.addEventListener('click', function (e) { if (!e.target.closest('#acct')) Shell.closeMenu(); });
+    window.addEventListener('resize', Shell.layout);
+    new MutationObserver(Shell.layout).observe(Shell.$('app'), { attributes: true, attributeFilter: ['class'] });
+    /* redraw when somebody logs in or out */
+    const ss = API.setSession; API.setSession = function () { ss.apply(API, arguments); Shell.authChanged(); };
+    const lo = API.logout; API.logout = function () { lo.apply(API, arguments); Shell.isAdmin = null; Shell.ev = {}; Shell.authChanged(); };
+    if (window.APP_CONFIG && APP_CONFIG.supabaseUrl) API.hasSession().then(function () {}, function () {});   // continues an earlier "stay logged in"
+    Shell.layout();
+  },
+  layout: function () {
+    const w = window.innerWidth, wide = Shell.$('app').classList.contains('wide');
+    const drawer = w < 900 || Shell.userOff || (wide && w < 1600);       // a wide page (plan table) gets the full width
+    document.body.classList.toggle('drawer', drawer);
+    if (!drawer) document.body.classList.remove('nav-open');
+  },
+  closeDrawer: function () { document.body.classList.remove('nav-open'); },
+  closeMenu: function () { const m = document.querySelector('#acct .popmenu'); if (m) { m.hidden = true; const b = document.querySelector('#acct button'); if (b) b.setAttribute('aria-expanded', 'false'); } },
+  openMenuBar: function () { Shell.userOff = false; try { localStorage.removeItem('hub_side'); } catch (e) {} Shell.layout(); },
+  effTheme: function () { return document.documentElement.getAttribute('data-theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); },
+  toggleTheme: function () {
+    const n = Shell.effTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', n); try { localStorage.setItem('hub_theme', n); } catch (e) {}
+    Shell.drawTheme();
+  },
+  drawTheme: function () { const b = Shell.$('themebtn'); b.textContent = ''; b.appendChild(Ico(Shell.effTheme() === 'dark' ? 'sun' : 'moon')); b.setAttribute('aria-label', t('navTheme')); b.title = t('navTheme'); },
+  authChanged: function () {
+    if (API.token && Shell.isAdmin === null && !Shell.asking && window.APP_CONFIG && APP_CONFIG.supabaseUrl) {
+      Shell.asking = true;
+      API.rpc('is_admin_me', {}).then(function (v) { Shell.isAdmin = !!v; }, function () { Shell.isAdmin = false; }).then(function () { Shell.asking = false; Shell.drawChrome(); });
+    }
+    Shell.drawChrome(); Shell.loadEvents(true);
+  },
+  update: function () {
+    const h = location.hash || '#/', m = h.match(/^#\/([0-9]{1,5})(?:\/|$)/);
+    Shell.hash = h; Shell.server = m ? Number(m[1]) : null;
+    Shell.closeDrawer(); Shell.drawChrome(); Shell.loadEvents(false);
+  },
+  /* the events of the current server (for the menu and the path); drafts are never listed */
+  loadEvents: function (force) {
+    const n = Shell.server; if (!n || !window.APP_CONFIG || !APP_CONFIG.supabaseUrl) return;
+    const c = Shell.ev[n]; if (!force && c && Date.now() - c.at < 20000) return;
+    Shell.ev[n] = { at: Date.now(), list: c ? c.list : [] };
+    DB.communityByNumber(n).then(function (co) { return co ? DB.events(co.id) : []; }).then(function (list) {
+      Shell.ev[n] = { at: Date.now(), list: list.filter(function (e) { return e.status !== 'draft'; }) };
+      if (Shell.server === n) Shell.drawChrome();
+    }).catch(function () {});
+  },
+  events: function () { const c = Shell.ev[Shell.server]; return c ? c.list : []; },
+  drawChrome: function () { Shell.drawNav(); Shell.drawCrumbs(); Shell.drawAcct(); Shell.drawTheme(); Shell.labels(); },
+  labels: function () {
+    Shell.$('menubtn').setAttribute('aria-label', t('navMenu')); Shell.$('sidehide').setAttribute('aria-label', t('navHide')); Shell.$('sidehide').title = t('navHide');
+  },
+  drawNav: function () {
+    const nav = Shell.$('nav'), h = Shell.hash, n = Shell.server; nav.textContent = '';
+    function link(href, icon, label, on, cls) {
+      const a = el('a', 'navitem' + (cls ? ' ' + cls : '') + (on ? ' on' : '')); a.href = href; a.appendChild(Ico(icon)); a.appendChild(el('span', '', label));
+      if (on) a.setAttribute('aria-current', 'page'); nav.appendChild(a); return a;
+    }
+    function off(icon, label) { const d = el('div', 'navitem off'); d.appendChild(Ico(icon)); d.appendChild(el('span', '', label)); d.appendChild(el('span', 'soon', t('navSoon'))); nav.appendChild(d); }
+    link('#/', 'home', t('navHome'), h === '#/' || h === '');
+    if (n) {
+      nav.appendChild(el('div', 'navh', t('srvName', { n: n })));
+      link('#/' + n + '/', 'cal', t('evTitle'), h === '#/' + n + '/' || h === '#/' + n);
+      Shell.events().forEach(function (ev) {
+        const href = ev.status === 'published' ? '#/' + n + '/p/' + ev.id : '#/' + n + '/e/' + ev.id;
+        link(href, ev.type === 'swordland' ? 'sword' : 'flame', ev.name, h.indexOf('/lead/') === -1 && h.indexOf(ev.id) !== -1, 'sub');
+      });
+    }
+    nav.appendChild(el('div', 'navh', t('navTools')));
+    off('spark', t('navBuffs')); off('clock', t('navSchedule')); off('users', t('navFormation')); off('chart', t('navKvk')); off('book', t('navGuide'));
+    if (n || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
+    if (n) link('#/' + n + '/lead', 'lock', t('lnLead'), h.indexOf('/lead') !== -1);
+    if (Shell.isAdmin) link('#/admin', 'shield', t('navAdmin'), h === '#/admin');
+  },
+  drawCrumbs: function () {
+    const box = Shell.$('crumbs'), h = Shell.hash, n = Shell.server; box.textContent = '';
+    const parts = [[t('navHome'), '#/']]; let m;
+    function evName(id) { const e = Shell.events().filter(function (x) { return x.id === id; })[0]; return e ? e.name : t('navEvent'); }
+    if (h === '#/admin') parts.push([t('navAdmin')]);
+    else if (h === '#/setup') parts.push([t('navSetup')]);
+    else if (n) {
+      parts.push([t('srvName', { n: n }), '#/' + n + '/']);
+      if ((m = h.match(/\/(?:e|p)\/([0-9a-f-]{36})$/i))) parts.push([evName(m[1])]);
+      else if ((m = h.match(/\/lead\/([0-9a-f-]{36})$/i))) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([evName(m[1])]); }
+      else if (/\/lead\/?$/.test(h)) parts.push([t('lnLead')]);
+    }
+    parts.forEach(function (p, i) {
+      if (i) box.appendChild(el('span', 'sep', '›'));
+      if (i < parts.length - 1 && p[1]) { const a = el('a', '', p[0]); a.href = p[1]; box.appendChild(a); }
+      else box.appendChild(el('span', i === parts.length - 1 ? 'cur' : '', p[0]));
+    });
+  },
+  drawAcct: function () {
+    const box = Shell.$('acct'); box.textContent = '';
+    if (!API.token) {
+      const a = el('a', 'iconbtn'); a.href = Shell.server ? '#/' + Shell.server + '/lead' : '#/admin'; a.appendChild(Ico('user')); a.appendChild(el('span', 'lbl-hide', t('navLogin'))); box.appendChild(a); return;
+    }
+    const who = String(window.LOGIN_EMAIL || '').split('@')[0] || t('navAccount');
+    const b = el('button', 'iconbtn'); b.type = 'button'; b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false');
+    b.appendChild(Ico('user')); b.appendChild(el('span', 'lbl-hide', who)); b.appendChild(Ico('chevD')); box.appendChild(b);
+    const menu = el('div', 'popmenu'); menu.hidden = true; box.appendChild(menu);
+    function item(icon, label, href, fn) {
+      const x = href ? el('a', 'navitem') : el('button', 'navitem'); if (href) x.href = href; else x.type = 'button';
+      x.appendChild(Ico(icon)); x.appendChild(el('span', '', label)); x.addEventListener('click', function () { menu.hidden = true; if (fn) fn(); }); menu.appendChild(x);
+    }
+    if (Shell.server) item('lock', t('lnLead'), '#/' + Shell.server + '/lead');
+    if (Shell.isAdmin) item('shield', t('navAdmin'), '#/admin');
+    item('out', t('navLogout'), null, function () { API.logout(); route(); });
+    b.addEventListener('click', function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; b.setAttribute('aria-expanded', String(!menu.hidden)); });
+  }
+};
