@@ -3,10 +3,12 @@ function route() {
   Shell.update();
   const h = location.hash || '#/';
   document.getElementById('app').classList.remove('wide', 'narrow');
+  if (typeof rcLeave === 'function' && !/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) rcLeave();
   let m;
   if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?e\/([0-9a-f-]{36})$/i))) renderRegister(m[2], m[1] ? Number(m[1]) : null);
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/people\/?$/))) renderLeaders(Number(m[1]));
   else if (h === '#/account') renderAccount();
+  else if (/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) renderRally();
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/buffs\/?$/))) renderLeadBuffs(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/buffs\/?$/))) renderBuffs(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/([0-9a-f-]{36})$/i))) renderLeadEvent(Number(m[1]), m[2]);

@@ -119,6 +119,7 @@ const Shell = {
       link('#/' + n + '/buffs', 'spark', t('navBuffsWeek'), /\/buffs\/?$/.test(h) && h.indexOf('/lead') === -1);
     }
     nav.appendChild(el('div', 'navh', t('navTools')));
+    link(n ? '#/' + n + '/rally' : '#/rally', 'tool', t('rcName'), /\/rally\/?$/.test(h));
     off('clock', t('navSchedule')); off('users', t('navFormation')); off('chart', t('navKvk')); off('book', t('navGuide'));
     if (n || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
     if (n) {
@@ -135,9 +136,11 @@ const Shell = {
     function evName(id) { const e = Shell.events().filter(function (x) { return x.id === id; })[0]; return e ? e.name : t('navEvent'); }
     if (h === '#/admin') parts.push([t('navAdmin')]);
     else if (h === '#/setup') parts.push([t('navSetup')]);
+    else if (h === '#/rally') parts.push([t('rcName')]);
     else if (n) {
       parts.push([t('srvName', { n: n }), '#/' + n + '/']);
       if ((m = h.match(/\/(?:e|p)\/([0-9a-f-]{36})$/i))) parts.push([evName(m[1])]);
+      else if (/\/rally\/?$/.test(h)) parts.push([t('rcName')]);
       else if (/\/lead\/people\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Leaders']); }
       else if (/\/lead\/buffs\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([t('navBuffs')]); }
       else if (/\/buffs\/?$/.test(h)) parts.push([t('navBuffs')]);
