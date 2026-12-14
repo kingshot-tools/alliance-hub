@@ -53,7 +53,7 @@ const Shell = {
   },
   layout: function () {
     const w = window.innerWidth, wide = Shell.$('app').classList.contains('wide');
-    const drawer = w < 900 || Shell.userOff || (wide && w < 1600);       // a wide page (plan table) gets the full width
+    const drawer = w < 900 || Shell.userOff || (wide && w < 1280);       // a wide page (plan table) gets the full width
     document.body.classList.toggle('drawer', drawer);
     if (!drawer) document.body.classList.remove('nav-open');
     const pin = Shell.userOff && w >= 900;                                  // menu was hidden by choice: offer to pin it again
