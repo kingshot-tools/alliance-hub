@@ -102,3 +102,17 @@ exception when undefined_function then
   r := public.ac_event_gate(ev); perform t.ok('event gate shows the alliance of a locked event', r ->> 'tag' is not null and (r ->> 'alliance_id') = val::text, r::text);
   reset role;
 end $$;
+-- Buffs per alliance: VAL-only leader (...03) manages a VAL group, not a VAL+ICE group
+do $$ declare cid uuid := '10000000-0000-0000-0000-000000000001'; val uuid := '20000000-0000-0000-0000-000000000001'; ice uuid := '20000000-0000-0000-0000-000000000002'; g1 uuid; g2 uuid; n int; begin
+  select id into g2 from public.bf_groups where name = 'VAL+ICE' limit 1;
+  perform t.act('00000000-0000-0000-0000-000000000003', 'authenticated');
+  insert into public.bf_groups (community_id, name, alliance_ids) values (cid, 'VAL only', array[val]); perform t.ok('VAL leader creates a VAL-only group', true);
+  perform t.fails('VAL leader cannot create a VAL+ICE group', format('insert into public.bf_groups (community_id, name, alliance_ids) values (%L, ''x'', array[%L::uuid, %L::uuid])', cid, val, ice), 'row-level security');
+  perform t.ok('VAL leader does not manage the shared group', not public.bf_can_manage_group(g2));
+  select id into g1 from public.bf_groups where name = 'VAL only' limit 1;
+  perform t.ok('VAL leader manages the VAL group', public.bf_can_manage_group(g1));
+  reset role;
+  perform t.act('00000000-0000-0000-0000-000000000002', 'authenticated');
+  perform t.ok('leader of all alliances manages both', public.bf_can_manage_group(g1) and public.bf_can_manage_group(g2));
+  reset role;
+end $$;

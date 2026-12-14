@@ -15,9 +15,15 @@ function renderLeadBuffs(server) {
     DB.communityByNumber(server).then(function (c) {
       if (!c) throw new Error('nosrv');
       LB.community = c;
-      return Promise.all([API.rpc('can_manage', { p_community: c.id, p_alliance: null }), DB.alliances(c.id), API.get('/bf_groups?select=id,name,alliance_ids,settings&community_id=eq.' + encodeURIComponent(c.id) + '&order=created_at')]);
+      return Promise.all([API.rpc('can_manage', { p_community: c.id, p_alliance: null }), DB.alliances(c.id), API.get('/bf_groups?select=id,name,alliance_ids,settings&community_id=eq.' + encodeURIComponent(c.id) + '&order=created_at')]).then(function (x) {
+        return Promise.all(x[1].map(function (a) { return x[0] ? true : API.rpc('can_manage', { p_community: c.id, p_alliance: a.id }); })).then(function (oks) { x.push(oks); return x; });
+      });
     }).then(function (x) {
-      if (!x[0]) throw new Error('This login is not leadership of server ' + server + '.');
+      const mine = {}; x[1].forEach(function (a, i) { mine[a.id] = !!x[3][i]; });
+      if (!x[0] && !x[3].some(Boolean)) throw new Error('This login is not leadership of server ' + server + '.');
+      /* a leader manages the groups whose alliances he leads all of */
+      x[2] = x[2].filter(function (g) { return x[0] || ((g.alliance_ids || []).length && g.alliance_ids.every(function (id) { return mine[id]; })); });
+      x[1] = x[1].filter(function (a) { return x[0] || mine[a.id]; });
       LB.allies = x[1]; LB.tag = {}; x[1].forEach(function (a) { LB.tag[a.id] = a.tag; });
       LB.groups = x[2];
       if (!LB.groups.some(function (g) { return g.id === LB.gid; })) LB.gid = LB.groups.length ? LB.groups[0].id : null;

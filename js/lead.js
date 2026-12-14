@@ -24,17 +24,27 @@ function renderLeadHome(server) {
     const box = el('div', 'events'); app.appendChild(box); box.appendChild(el('p', 'muted', t('loading')));
     DB.communityByNumber(server).then(function (c) {
       if (!c) throw new Error('nosrv');
-      return Promise.all([DB.events(c.id), API.rpc('can_manage', { p_community: c.id, p_alliance: null })]);
-    }).then(function (x) {
+      /* a leader of only one alliance is leadership too: check each alliance, and each event by its own alliance */
+      return Promise.all([DB.events(c.id), DB.alliances(c.id), API.rpc('can_manage', { p_community: c.id, p_alliance: null })]).then(function (x) {
+        const ids = x[1].map(function (a) { return a.id; });
+        return Promise.all(ids.map(function (id) { return API.rpc('can_manage', { p_community: c.id, p_alliance: id }); })).then(function (oks) {
+          const mine = {}; ids.forEach(function (id, i) { mine[id] = !!oks[i]; });
+          const all = !!x[2], any = all || oks.some(Boolean);
+          return { c: c, events: x[0], allies: x[1], mine: mine, all: all, any: any };
+        });
+      });
+    }).then(function (r) {
       box.textContent = '';
-      if (!x[1]) { box.appendChild(el('p', 'msg err', 'This login is not leadership of server ' + server + '.')); }
-      if (x[1]) DB.communityByNumber(server).then(function (co) { return DB.alliances(co.id).then(function (al) { if (al.length) swCreateCard(box, server, co.id, al); }); }).catch(function () {});
-      if (x[1]) DB.communityByNumber(server).then(function (co) { if (co) acLeadCard(box, co); }).catch(function () {});
-      if (x[1]) { const bc = el('div', 'card ev'); const bh = el('div', 'ev-head'); bh.appendChild(el('strong', '', 'Buffs')); bc.appendChild(bh); const ba = el('a', 'btn', 'Open Buffs'); ba.href = '#/' + server + '/lead/buffs'; bc.appendChild(ba); box.appendChild(bc); }
-      x[0].forEach(function (ev) {
+      if (!r.any) { box.appendChild(el('p', 'msg err', 'This login is not leadership of server ' + server + '.')); return; }
+      const manageable = r.allies.filter(function (a) { return r.all || r.mine[a.id]; });
+      if (manageable.length) swCreateCard(box, server, r.c.id, manageable);
+      { const bc = el('div', 'card ev'); const bh = el('div', 'ev-head'); bh.appendChild(el('strong', '', 'Buffs')); bc.appendChild(bh); const ba = el('a', 'btn', 'Open Buffs'); ba.href = '#/' + server + '/lead/buffs'; bc.appendChild(ba); box.appendChild(bc); }
+      acLeadCard(box, r.c);
+      r.events.forEach(function (ev) {
+        if (ev.alliance_id ? !(r.all || r.mine[ev.alliance_id]) : !r.all) return;
         const card = el('div', 'card ev'); const head = el('div', 'ev-head'); head.appendChild(el('strong', '', ev.name));
         head.appendChild(el('span', 'chip ' + (ev.status === 'open' ? 'ok' : ev.status === 'published' ? 'ok' : ''), ev.status)); card.appendChild(head);
-        if (x[1]) { const a = el('a', 'btn', 'Manage'); a.href = '#/' + server + '/lead/' + ev.id; card.appendChild(a); }
+        const a = el('a', 'btn', 'Manage'); a.href = '#/' + server + '/lead/' + ev.id; card.appendChild(a);
         box.appendChild(card);
       });
     }).catch(function (e) { box.textContent = ''; box.appendChild(e.message === 'nosrv' ? el('p', 'msg err', t('srvNotFound')) : loadFail(e)); });
