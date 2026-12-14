@@ -121,8 +121,11 @@ const Shell = {
     nav.appendChild(el('div', 'navh', t('navTools')));
     off('clock', t('navSchedule')); off('users', t('navFormation')); off('chart', t('navKvk')); off('book', t('navGuide'));
     if (n || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
-    if (n) link('#/' + n + '/lead', 'lock', t('lnLead'), h.indexOf('/lead') !== -1 && h.indexOf('/lead/buffs') === -1);
-    if (n) link('#/' + n + '/lead/buffs', 'spark', t('lnBuffs'), /\/lead\/buffs/.test(h), 'sub');
+    if (n) {
+      link('#/' + n + '/lead', 'lock', t('lnLead'), /\/lead\/?$/.test(h));
+      Shell.events().forEach(function (ev) { link('#/' + n + '/lead/' + ev.id, ev.type === 'swordland' ? 'sword' : 'flame', ev.name, h.indexOf('/lead/' + ev.id) !== -1, 'sub'); });
+      link('#/' + n + '/lead/buffs', 'spark', t('lnBuffs'), /\/lead\/buffs/.test(h), 'sub');
+    }
     if (Shell.isAdmin) link('#/admin', 'shield', t('navAdmin'), h === '#/admin');
   },
   drawCrumbs: function () {
