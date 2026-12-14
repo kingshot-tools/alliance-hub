@@ -114,8 +114,12 @@ const Shell = {
         link(href, ev.type === 'swordland' ? 'sword' : 'flame', ev.name, h.indexOf('/lead/') === -1 && h.indexOf(ev.id) !== -1, 'sub');
       });
     }
+    if (n) {
+      nav.appendChild(el('div', 'navh', t('navBuffs')));
+      link('#/' + n + '/buffs', 'spark', t('navBuffsWeek'), /\/buffs\/?$/.test(h) && h.indexOf('/lead') === -1);
+    }
     nav.appendChild(el('div', 'navh', t('navTools')));
-    if (n) link('#/' + n + '/buffs', 'spark', t('navBuffs'), /\/buffs\/?$/.test(h) && h.indexOf('/lead') === -1); else off('spark', t('navBuffs')); off('clock', t('navSchedule')); off('users', t('navFormation')); off('chart', t('navKvk')); off('book', t('navGuide'));
+    off('clock', t('navSchedule')); off('users', t('navFormation')); off('chart', t('navKvk')); off('book', t('navGuide'));
     if (n || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
     if (n) link('#/' + n + '/lead', 'lock', t('lnLead'), h.indexOf('/lead') !== -1 && h.indexOf('/lead/buffs') === -1);
     if (n) link('#/' + n + '/lead/buffs', 'spark', t('lnBuffs'), /\/lead\/buffs/.test(h), 'sub');

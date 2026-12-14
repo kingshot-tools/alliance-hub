@@ -182,7 +182,8 @@ window.I18N = {
   "bfErrBusy": "Too many tries. Wait a minute.",
   "bfErrNet": "No connection. Try again.",
   "bfErrServer": "Something went wrong. Try again later.",
-  "lnBuffs": "Buffs"
+  "lnBuffs": "Buffs",
+  "navBuffsWeek": "This week"
  },
  "it": {
   "legion": "Legione {n}",
@@ -366,7 +367,8 @@ window.I18N = {
   "bfErrBusy": "Troppi tentativi. Attendi un minuto.",
   "bfErrNet": "Nessuna connessione. Riprova.",
   "bfErrServer": "Qualcosa è andato storto. Riprova più tardi.",
-  "lnBuffs": "Buff"
+  "lnBuffs": "Buff",
+  "navBuffsWeek": "Questa settimana"
  },
  "es": {
   "legion": "Legión {n}",
@@ -550,7 +552,8 @@ window.I18N = {
   "bfErrBusy": "Demasiados intentos. Espera un minuto.",
   "bfErrNet": "Sin conexión. Inténtalo de nuevo.",
   "bfErrServer": "Algo salió mal. Inténtalo más tarde.",
-  "lnBuffs": "Mejoras"
+  "lnBuffs": "Mejoras",
+  "navBuffsWeek": "Esta semana"
  },
  "de": {
   "legion": "Legion {n}",
@@ -734,7 +737,8 @@ window.I18N = {
   "bfErrBusy": "Zu viele Versuche. Warte eine Minute.",
   "bfErrNet": "Keine Verbindung. Versuch es nochmal.",
   "bfErrServer": "Etwas ist schiefgelaufen. Versuch es später.",
-  "lnBuffs": "Buffs"
+  "lnBuffs": "Buffs",
+  "navBuffsWeek": "Diese Woche"
  },
  "th": {
   "legion": "กองทัพ {n}",
@@ -918,7 +922,8 @@ window.I18N = {
   "bfErrBusy": "ลองหลายครั้งเกินไป รอสักครู่",
   "bfErrNet": "ไม่มีการเชื่อมต่อ ลองอีกครั้ง",
   "bfErrServer": "เกิดข้อผิดพลาด ลองใหม่ภายหลัง",
-  "lnBuffs": "บัฟ"
+  "lnBuffs": "บัฟ",
+  "navBuffsWeek": "สัปดาห์นี้"
  },
  "zh": {
   "legion": "军团 {n}",
@@ -1102,7 +1107,8 @@ window.I18N = {
   "bfErrBusy": "尝试次数过多,请稍等一分钟。",
   "bfErrNet": "无网络连接,请重试。",
   "bfErrServer": "出错了,请稍后再试。",
-  "lnBuffs": "增益"
+  "lnBuffs": "增益",
+  "navBuffsWeek": "本周"
  },
  "ar": {
   "legion": "الفيلق {n}",
@@ -1286,6 +1292,7 @@ window.I18N = {
   "bfErrBusy": "محاولات كثيرة. انتظر دقيقة.",
   "bfErrNet": "لا يوجد اتصال. حاول مرة أخرى.",
   "bfErrServer": "حدث خطأ. حاول لاحقًا.",
-  "lnBuffs": "البافات"
+  "lnBuffs": "البافات",
+  "navBuffsWeek": "هذا الأسبوع"
  }
 };
