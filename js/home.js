@@ -2,7 +2,7 @@
 function serverHref(n) { return '#/' + n + '/'; }
 function renderServerPicker() {
   const app = document.getElementById('app'); app.textContent = '';
-  const card = el('div', 'card'); app.appendChild(card);
+  const card = el('div', 'card srvcard'); app.appendChild(card);
   card.appendChild(el('h1', '', t('srvTitle')));
   const f = el('form', 'srvform'); card.appendChild(f);
   const inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 5; inp.autocomplete = 'off'; inp.setAttribute('aria-label', t('srvTitle'));

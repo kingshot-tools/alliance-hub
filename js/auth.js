@@ -1,6 +1,6 @@
 /* auth.js - login form shared by leadership and admin. opts: {admin:true} = must be platform admin; {keep:true} = offers "stay logged in". */
 function loginForm(app, opts, onOk) {
-  const card = el('div', 'card'); app.appendChild(card);
+  const card = el('div', 'card login'); app.appendChild(card);
   card.appendChild(el('label', 'lbl', 'Email'));
   const em = document.createElement('input'); em.type = 'text'; em.autocomplete = 'username'; em.inputMode = 'email'; em.value = (window.LOGIN_EMAIL || ''); card.appendChild(em);
   card.appendChild(el('label', 'lbl', 'Password'));

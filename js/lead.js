@@ -13,7 +13,7 @@ function leadGate(app, then) {
   const top = el('a', 'back', t('back')); top.href = '#/'; app.appendChild(top);
   API.hasSession().then(function (ok) {
     if (ok) return then();
-    app.appendChild(el('h1', '', 'Leadership'));
+    app.appendChild(el('h1', 'logintitle', 'Leadership'));
     loginForm(app, { keep: true }, route);
   });
 }
