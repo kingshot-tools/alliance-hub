@@ -179,3 +179,10 @@ body:not(.drawer) .back{display:none}
 }
 body:not(.drawer) .srvbar{display:none}
 .env{flex:none}@media (max-width:699px){.langs select{max-width:96px}}
+
+/* Swordland building matrix */
+.bmatrix{border-collapse:collapse;min-width:100%}
+.bmatrix th,.bmatrix td{border:1px solid var(--line);padding:6px 8px;text-align:center;font-size:.8rem}
+.bmatrix th:first-child{text-align:start;position:sticky;inset-inline-start:0;background:var(--surf2)}
+.bmatrix thead th{background:var(--surf2);font-weight:700;min-width:74px}
+.bmatrix input{width:22px;height:22px}

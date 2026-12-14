@@ -39,6 +39,7 @@ function drawSwSignup(app) {
   const ev = SW.ev, st = regState(ev), open = st === 'open';
   const back = el('a', 'back', t('back')); back.href = RS && RS.server ? '#/' + RS.server + '/' : '#/'; app.appendChild(back);
   app.appendChild(el('h1', '', ev.name));
+  if ((ev.settings || {}).date) app.appendChild(el('p', 'muted', (ev.settings || {}).date + ' UTC'));
   const status = st === 'open' ? (ev.closes_at ? t('fStOpen', { t: fmtUtc(ev.closes_at) }) : '') : st === 'soon' ? t('fStBefore', { t: fmtUtc(ev.opens_at) }) : t('fStClosed');
   if (status) app.appendChild(el('p', 'status ' + (open ? 'ok' : 'warn'), status));
   if (st === 'published') { const pl = el('a', 'btn', t('plSee')); pl.href = '#/' + (RS.server ? RS.server + '/' : '') + 'p/' + ev.id; app.appendChild(pl); }

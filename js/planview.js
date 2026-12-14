@@ -11,6 +11,7 @@ function renderPlanView(eventId, server) {
     if (!x[0]) { app.textContent = ''; app.appendChild(el('p', 'msg err', t('rgNotFound'))); return; }
     return DB.communityById(x[0].community_id).then(function (c) {
       if (c && c.server_number) PV.server = c.server_number;
+      if (x[0].type === 'swordland') return renderSwView(x[0], PV.server, app);
       PV.data = { ev: x[0], pub: x[1][0] || null, notes: x[2] || [] };
       if (location.hash.indexOf(eventId) !== -1) drawPlanView(document.getElementById('app'));
     });

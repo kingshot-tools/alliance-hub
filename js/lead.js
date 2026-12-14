@@ -28,6 +28,7 @@ function renderLeadHome(server) {
     }).then(function (x) {
       box.textContent = '';
       if (!x[1]) { box.appendChild(el('p', 'msg err', 'This login is not leadership of server ' + server + '.')); }
+      if (x[1]) DB.communityByNumber(server).then(function (co) { return DB.alliances(co.id).then(function (al) { if (al.length) swCreateCard(box, server, co.id, al); }); }).catch(function () {});
       x[0].forEach(function (ev) {
         const card = el('div', 'card ev'); const head = el('div', 'ev-head'); head.appendChild(el('strong', '', ev.name));
         head.appendChild(el('span', 'chip ' + (ev.status === 'open' ? 'ok' : ev.status === 'published' ? 'ok' : ''), ev.status)); card.appendChild(head);
@@ -48,7 +49,10 @@ function renderLeadEvent(server, id) {
   if (!LE || LE.id !== id) LE = newLE(server, id);
   leadGate(app, function () {
     app.appendChild(el('p', 'muted', t('loading')));
-    loadLE().then(function () { drawLE(); }).catch(function (e) { app.textContent = ''; app.appendChild(el('p', 'msg err', e.status === 401 ? 'Please log in again.' : 'Could not load: ' + e.message)); });
+    DB.event(id).then(function (ev) {
+      if (ev && ev.type === 'swordland') return renderSwLead(server, ev, app);
+      return loadLE().then(function () { drawLE(); });
+    }).catch(function (e) { app.textContent = ''; app.appendChild(el('p', 'msg err', e.status === 401 ? 'Please log in again.' : 'Could not load: ' + e.message)); });
   });
 }
 function loadLE() {
