@@ -98,7 +98,7 @@ function drawSchedule() {
     const h = el('div', 'dayh'); h.appendChild(el('span', '', scDate(k, { weekday: 'long', day: 'numeric', month: 'short' }))); if (k === today) h.appendChild(el('span', 'td', t('schedToday'))); col.appendChild(h);
     if (!es.length) col.appendChild(el('p', 'muted none', t('schedNothing')));
     es.forEach(function (o) {
-      const e = o.ev, c = el('div', 'ev' + (o.at < Date.now() ? ' past' : '')); c.style.setProperty('--cc', scColor(e));
+      const e = o.ev, c = el('div', 'sev' + (o.at < Date.now() ? ' past' : '')); c.style.setProperty('--cc', scColor(e));
       const tm = el('div', 'tm', scTime(o.at, SC.tz)); tm.appendChild(el('small', '', SC.tz === 'utc' ? 'UTC' : '')); c.appendChild(tm);
       const body = el('div'); body.appendChild(el('div', 'nm', e.title)); if (e.descr) body.appendChild(el('p', 'ds', e.descr));
       const ty = scTypeOf(e); if (ty) body.appendChild(el('span', 'tag', ty.name));

@@ -290,9 +290,9 @@ button.chip.on{border-color:var(--acc)}
 .sgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:8px 0}
 .sgrid .scol{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:6px;min-height:160px}.sgrid .scol.today{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
 .sgrid .dayh{margin:2px 2px 6px;font-size:.85rem;flex-wrap:wrap}.sgrid .none{display:none}
-.ev{display:grid;grid-template-columns:70px 1fr;gap:10px;background:var(--surf);border:1px solid var(--line);border-left:6px solid var(--cc);border-radius:12px;padding:10px 12px;margin:6px 0}
-.ev.past{opacity:.55}.ev .tm{font-weight:800;font-variant-numeric:tabular-nums}.ev .tm small{display:block;color:var(--muted);font-weight:500}.ev .nm{font-weight:700;overflow-wrap:anywhere}.ev .ds{color:var(--muted);font-size:.9rem;margin:2px 0 0;overflow-wrap:anywhere}
-.sgrid .ev{grid-template-columns:1fr;gap:2px;padding:6px 8px;border-radius:8px;border-left-width:4px;font-size:.85rem}.sgrid .ev .tm small{display:inline;margin-left:4px}
+.sev{display:grid;grid-template-columns:70px 1fr;gap:10px;background:var(--surf);border:1px solid var(--line);border-left:6px solid var(--cc);border-radius:12px;padding:10px 12px;margin:6px 0}
+.sev.past{opacity:.55}.sev .tm{font-weight:800;font-variant-numeric:tabular-nums}.sev .tm small{display:block;color:var(--muted);font-weight:500}.sev .nm{font-weight:700;overflow-wrap:anywhere}.sev .ds{color:var(--muted);font-size:.9rem;margin:2px 0 0;overflow-wrap:anywhere}
+.sgrid .sev{grid-template-columns:1fr;gap:2px;padding:6px 8px;border-radius:8px;border-left-width:4px;font-size:.85rem}.sgrid .sev .tm small{display:inline;margin-left:4px}
 .tag{display:inline-block;font-size:.72rem;border-radius:999px;padding:1px 8px;background:var(--surf2);color:var(--muted);margin:2px 4px 0 0}
 @media(max-width:760px){.sgrid{grid-template-columns:1fr}.sgrid .scol{min-height:0}}
 .edit{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}@media(max-width:900px){.edit{grid-template-columns:1fr}}
