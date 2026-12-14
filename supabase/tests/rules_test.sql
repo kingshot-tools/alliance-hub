@@ -37,8 +37,8 @@ do $$ begin
   perform t.ok('anon sees open event but not draft', (select count(*) from public.events) = 1);
   perform t.fails('anon cannot read registrations', 'select * from public.fd_registrations', 'permission denied');
   perform t.fails('anon cannot create events', $q$insert into public.events (community_id,type,name) values ('10000000-0000-0000-0000-000000000001','flamedragon','x y')$q$, 'permission denied');
-  perform t.ok('anon sees no memberships', (select count(*) from public.memberships) = 0);
-  perform t.ok('anon sees no audit log', (select count(*) from public.audit_log) = 0);
+  perform t.fails('anon cannot read memberships', 'select * from public.memberships', 'permission denied');
+  perform t.fails('anon cannot read the audit log', 'select * from public.audit_log', 'permission denied');
   perform t.fails('anon cannot publish', $q$select public.fd_publish('30000000-0000-0000-0000-000000000001')$q$, 'permission denied');
   reset role;
 end $$;
@@ -48,7 +48,7 @@ do $$ begin
   perform t.act('00000000-0000-0000-0000-000000000004', 'authenticated');
   perform t.ok('outsider sees no draft event', (select count(*) from public.events) = 1);
   perform t.ok('outsider sees no registrations', (select count(*) from public.fd_registrations) = 0);
-  perform t.fails('outsider cannot insert registrations', $q$insert into public.fd_registrations (event_id,player_name,name_key,alliance_id,hours,teleport,objective,troops) values ('30000000-0000-0000-0000-000000000001','Evil','evil','20000000-0000-0000-0000-000000000001','{1}',true,'max','{"infantry":{"tg":8,"tier":11},"cavalry":{"tg":8,"tier":11},"archer":{"tg":8,"tier":11}}')$q$, 'row-level security');
+  perform t.fails('outsider cannot insert registrations', $q$insert into public.fd_registrations (event_id,player_name,name_key,alliance_id,hours,teleport,objective,troops) values ('30000000-0000-0000-0000-000000000001','Evil','evil','20000000-0000-0000-0000-000000000001','{1}',true,'max','{"infantry":{"tg":8,"tier":11},"cavalry":{"tg":8,"tier":11},"archer":{"tg":8,"tier":11}}')$q$, 'permission denied');
   perform t.fails('outsider cannot publish', $q$select public.fd_publish('30000000-0000-0000-0000-000000000001')$q$, 'not_allowed');
   reset role;
 end $$;
@@ -68,7 +68,7 @@ declare ev constant uuid := '30000000-0000-0000-0000-000000000001'; val constant
         weak constant text := '{"infantry":{"tg":8,"tier":10},"cavalry":{"tg":8,"tier":11},"archer":{"tg":8,"tier":11}}';
         ins text := 'insert into public.fd_registrations (id,event_id,player_name,name_key,alliance_id,avail_all,hours,teleport,objective,troops) values ';
 begin
-  perform t.act('00000000-0000-0000-0000-000000000002', 'authenticated');
+  -- players are created by fd_register (not by leadership), so the test creates them as the database owner
   execute ins || format('(%L,%L,%L,%L,%L,true,%L,false,%L,%L)', '40000000-0000-0000-0000-000000000001', ev, 'Marco', 'marco', val, '{}', 'max', tr) ;
   execute ins || format('(%L,%L,%L,%L,%L,true,%L,false,%L,%L)', '40000000-0000-0000-0000-000000000002', ev, 'Lena', 'lena', ice, '{}', 'max', tr);
   execute ins || format('(%L,%L,%L,%L,%L,false,%L,true,%L,%L)', '40000000-0000-0000-0000-000000000003', ev, 'Kira', 'kira', ice, '{1,2,3,4,5,6}', 'max', tr);
@@ -77,15 +77,18 @@ begin
   execute ins || format('(%L,%L,%L,%L,%L,false,%L,false,%L,%L)', '40000000-0000-0000-0000-000000000006', ev, 'Nia', 'nia', val, '{1}', 'max', tr);
   execute ins || format('(%L,%L,%L,%L,%L,false,%L,true,%L,%L)', '40000000-0000-0000-0000-000000000007', ev, 'Mina', 'mina', val, '{}', 'min', tr);
   execute ins || format('(%L,%L,%L,%L,%L,false,%L,true,%L,%L)', '40000000-0000-0000-0000-000000000008', ev, 'Part', 'part', ice, '{2,3}', 'max', tr);
+  perform t.act('00000000-0000-0000-0000-000000000002', 'authenticated');
   perform t.ok('leader sees the 8 registrations', (select count(*) from public.fd_registrations) = 8);
 
   -- registration constraints
+  reset role;   -- the data rules (constraints) are tested as the database owner, because leadership cannot insert registrations at all
   perform t.fails('All the time + teleport refused', ins || format('(gen_random_uuid(),%L,%L,%L,%L,true,%L,true,%L,%L)', ev, 'Bad1', 'bad1', val, '{}', 'max', tr), 'violates check');
   perform t.fails('maximum rewards without hours refused', ins || format('(gen_random_uuid(),%L,%L,%L,%L,false,%L,true,%L,%L)', ev, 'Bad2', 'bad2', val, '{}', 'max', tr), 'violates check');
   perform t.fails('invalid troops refused', ins || format('(gen_random_uuid(),%L,%L,%L,%L,false,%L,true,%L,%L)', ev, 'Bad3', 'bad3', val, '{1}', 'max', '{"infantry":{"tg":9,"tier":11}}'), 'violates check');
   perform t.fails('hour 7 refused', ins || format('(gen_random_uuid(),%L,%L,%L,%L,false,%L,true,%L,%L)', ev, 'Bad4', 'bad4', val, '{7}', 'max', tr), 'violates check');
   perform t.fails('duplicate name refused', ins || format('(gen_random_uuid(),%L,%L,%L,%L,false,%L,true,%L,%L)', ev, 'MARCO', 'marco', val, '{1}', 'max', tr), 'duplicate key');
   perform t.fails('name starting with = refused', ins || format('(gen_random_uuid(),%L,%L,%L,%L,false,%L,true,%L,%L)', ev, '=SUM(A1)', 'sum', val, '{1}', 'max', tr), 'violates check');
+  perform t.act('00000000-0000-0000-0000-000000000002', 'authenticated');
 
   -- rallies
   insert into public.fd_rallies (id, event_id, leader_id, rule, sort) values ('50000000-0000-0000-0000-000000000001', ev, '40000000-0000-0000-0000-000000000001', 'any', 1),

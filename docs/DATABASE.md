@@ -32,3 +32,8 @@ Do NOT do this on PROD yet.
 
 ## 004 servers
 `communities.server_number`, `platform_admins`, `event_types`, `create_server(number, name, alliances[], owner_email)` (admin only). Platform admins pass `is_owner` / `can_manage` for every community. Tests: `supabase/tests/servers_test.sql`.
+
+## 006 grants
+Supabase projects do not give tables to the public roles automatically. 006 states exactly what `anon` (public site) and `authenticated` (leadership) may touch; row level security still decides which rows.
+Leadership can read registrations only through an explicit column list that leaves out `edit_token_hash`. The test setup (`supabase_stub.sql`) no longer hands out default privileges, so a missing grant fails the tests.
+Order to run on a new project: 001, 002, 003, 004, 005, 006 (then `seed_admin.sql`, and on dev `seed_dev_event.sql`).

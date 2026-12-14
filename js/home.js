@@ -49,5 +49,5 @@ function renderHome(server) {
       }
       box.appendChild(card);
     });
-  }).catch(function (e) { box.textContent = ''; box.appendChild(el('p', 'msg err', t(e && e.nosrv ? 'srvNotFound' : 'hubLoadFail'))); });
+  }).catch(function (e) { box.textContent = ''; box.appendChild(e && e.nosrv ? el('p', 'msg err', t('srvNotFound')) : loadFail(e)); });
 }

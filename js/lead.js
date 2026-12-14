@@ -34,7 +34,7 @@ function renderLeadHome(server) {
         if (x[1]) { const a = el('a', 'btn', 'Manage'); a.href = '#/' + server + '/lead/' + ev.id; card.appendChild(a); }
         box.appendChild(card);
       });
-    }).catch(function (e) { box.textContent = ''; box.appendChild(el('p', 'msg err', e.message === 'nosrv' ? t('srvNotFound') : t('hubLoadFail'))); });
+    }).catch(function (e) { box.textContent = ''; box.appendChild(e.message === 'nosrv' ? el('p', 'msg err', t('srvNotFound')) : loadFail(e)); });
     const lo = el('button', 'btn', 'Log out'); lo.type = 'button'; lo.addEventListener('click', function () { API.logout(); route(); }); app.appendChild(lo);
   });
 }

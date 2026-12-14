@@ -49,3 +49,18 @@ do $$ declare cid uuid; ev uuid; al uuid; L uuid; P1 uuid; P2 uuid; P3 uuid; PM 
   perform t.fails('normal user cannot save a plan', format($q$select public.fd_save_plan(%L, '[]'::jsonb, '[]'::jsonb)$q$, ev), 'not_allowed');
   reset role;
 end $$;
+
+-- table privileges (006): what the public site and leadership can reach at all
+do $$ begin
+  perform t.act(null, 'anon');
+  perform t.ok('anon can read servers, alliances, events', (select count(*) from public.communities) > 0 and (select count(*) from public.alliances) > 0 and (select count(*) >= 0 from public.events));
+  perform t.fails('anon cannot read registrations', 'select id from public.fd_registrations', 'permission denied');
+  perform t.fails('anon cannot read memberships', 'select id from public.memberships', 'permission denied');
+  reset role;
+  perform t.act('00000000-0000-0000-0000-0000000000aa', 'authenticated');
+  perform t.ok('leadership can read registrations (listed columns)', (select count(*) from (select id, player_name, troops from public.fd_registrations) x) >= 0);
+  perform t.fails('leadership can NOT read the edit-key hash', 'select edit_token_hash from public.fd_registrations', 'permission denied');
+  perform t.fails('leadership can NOT select * from registrations', 'select * from public.fd_registrations', 'permission denied');
+  perform t.fails('leadership cannot insert registrations directly', $q$insert into public.fd_registrations (event_id,player_name,name_key,alliance_id,objective,troops) values (gen_random_uuid(),'Xx','xx',gen_random_uuid(),'max','{}')$q$, 'permission denied');
+  reset role;
+end $$;

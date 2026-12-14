@@ -36,7 +36,7 @@ function renderRegister(eventId, server) {
         }).catch(function () {});
       }
     }).then(function () { if (location.hash.indexOf(eventId) !== -1) drawRegister(app); });
-  }).catch(function () { app.textContent = ''; app.appendChild(el('p', 'msg err', t('hubLoadFail'))); });
+  }).catch(function (e) { app.textContent = ''; app.appendChild(loadFail(e)); });
 }
 
 function chip(label, on, role, fn) {

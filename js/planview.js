@@ -14,7 +14,7 @@ function renderPlanView(eventId, server) {
       PV.data = { ev: x[0], pub: x[1][0] || null, notes: x[2] || [] };
       if (location.hash.indexOf(eventId) !== -1) drawPlanView(document.getElementById('app'));
     });
-  }).catch(function () { app.textContent = ''; app.appendChild(el('p', 'msg err', t('hubLoadFail'))); });
+  }).catch(function (e) { app.textContent = ''; app.appendChild(loadFail(e)); });
 }
 function myName(eventId) { try { const s = JSON.parse(localStorage.getItem('hub_reg_' + eventId) || 'null'); return s && s.name ? String(s.name).toLowerCase().replace(/\s+/g, '') : ''; } catch (e) { return ''; } }
 function drawPlanView(app) {

@@ -88,6 +88,12 @@ const DB = {
   events: function (communityId) { return API.get('/events?select=id,type,name,status,opens_at,closes_at,alliance_id&community_id=eq.' + encodeURIComponent(communityId) + '&order=created_at.desc'); },
   event: function (id) { return API.get('/events?select=id,community_id,alliance_id,type,name,status,opens_at,closes_at&id=eq.' + encodeURIComponent(id)).then(function (a) { return a[0] || null; }); }
 };
+/* error text for the screen: the friendly message plus the technical reason in small print */
+function loadFail(e, key) {
+  const box = el('div', 'msg err'); box.appendChild(el('span', '', t(key || 'hubLoadFail')));
+  const why = (e && e.message) ? String(e.message).slice(0, 200) : ''; if (why && why !== 'nosrv') box.appendChild(el('small', 'why', ' (' + why + ')'));
+  return box;
+}
 /* is registration open right now? */
 function regState(ev) {
   const now = Date.now();
