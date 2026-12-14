@@ -322,3 +322,4 @@ button.chip.on{border-color:var(--acc)}
 .plgate .login{max-width:none;margin-top:0}
 .plgate .tabs{margin-bottom:14px}
 .plwait{max-width:480px;margin:32px auto}
+.edit.solo{grid-template-columns:1fr}

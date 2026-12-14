@@ -44,7 +44,7 @@ function drawLS() {
     const row = el('div', 'chips'); LS.allies.forEach(function (a) { row.appendChild(swChip(a.tag, a.id === LS.aid, function () { LS.aid = a.id; LS.form = null; LS.msg = null; lsLoad().then(drawLS).catch(lsFail); })); }); app.appendChild(row);
   } else app.appendChild(el('p', 'muted', LS.allies[0].tag));
   app.appendChild(el('p', 'hint', 'This schedule belongs to this alliance only. Times are UTC.'));
-  const ed = el('div', 'edit'); app.appendChild(ed);
+  const ed = el('div', 'edit' + (LS.form ? '' : ' solo')); app.appendChild(ed);
   const left = el('div'), right = el('div'); ed.appendChild(left); ed.appendChild(right);
   lsGrid(left); lsForm(right);
   lsTypes(app); lsRepeating(app);
@@ -89,8 +89,8 @@ function lsFormFrom(e, occDate) {
 
 /* ------------------------------------------------------------------ event form */
 function lsForm(box) {
-  const F = LS.form, c = el('div', 'card'); box.appendChild(c);
-  if (!F) { c.appendChild(el('strong', '', 'Event')); c.appendChild(el('p', 'muted', 'Tap + in a day to add an event, or tap an event to change it.')); return; }
+  const F = LS.form; if (!F) return;       // no form until a + or an event is tapped: the week gets the whole width
+  const c = el('div', 'card'); box.appendChild(c);
   c.appendChild(el('strong', '', F.id ? 'Edit event' : 'New event'));
   const ev = F.id ? lsEv(F.id) : null, rep = ev && ev.repeat_every;
   const title = document.createElement('input'); title.type = 'text'; title.maxLength = 80; title.value = F.title; title.addEventListener('input', function () { F.title = title.value; }); lbField(c, 'Title', title);
