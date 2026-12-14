@@ -136,7 +136,8 @@ window.I18N = {
   "navLogout": "Log out",
   "navSetup": "Setup check",
   "navEvent": "Event",
-  "navAccount": "Account"
+  "navAccount": "Account",
+  "navShow": "Keep menu open"
  },
  "it": {
   "legion": "Legione {n}",
@@ -274,7 +275,8 @@ window.I18N = {
   "navLogout": "Esci",
   "navSetup": "Verifica setup",
   "navEvent": "Evento",
-  "navAccount": "Account"
+  "navAccount": "Account",
+  "navShow": "Tieni il menu aperto"
  },
  "es": {
   "legion": "Legión {n}",
@@ -412,7 +414,8 @@ window.I18N = {
   "navLogout": "Salir",
   "navSetup": "Comprobación",
   "navEvent": "Evento",
-  "navAccount": "Cuenta"
+  "navAccount": "Cuenta",
+  "navShow": "Mantener menú abierto"
  },
  "de": {
   "legion": "Legion {n}",
@@ -550,7 +553,8 @@ window.I18N = {
   "navLogout": "Abmelden",
   "navSetup": "Einrichtungscheck",
   "navEvent": "Event",
-  "navAccount": "Konto"
+  "navAccount": "Konto",
+  "navShow": "Menü angeheftet lassen"
  },
  "th": {
   "legion": "กองทัพ {n}",
@@ -688,7 +692,8 @@ window.I18N = {
   "navLogout": "ออกจากระบบ",
   "navSetup": "ตรวจสอบการตั้งค่า",
   "navEvent": "กิจกรรม",
-  "navAccount": "บัญชี"
+  "navAccount": "บัญชี",
+  "navShow": "ปักหมุดเมนู"
  },
  "zh": {
   "legion": "军团 {n}",
@@ -826,7 +831,8 @@ window.I18N = {
   "navLogout": "退出登录",
   "navSetup": "设置检查",
   "navEvent": "活动",
-  "navAccount": "账户"
+  "navAccount": "账户",
+  "navShow": "固定菜单"
  },
  "ar": {
   "legion": "الفيلق {n}",
@@ -964,6 +970,7 @@ window.I18N = {
   "navLogout": "تسجيل الخروج",
   "navSetup": "فحص الإعداد",
   "navEvent": "الفعالية",
-  "navAccount": "الحساب"
+  "navAccount": "الحساب",
+  "navShow": "تثبيت القائمة"
  }
 };

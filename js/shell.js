@@ -12,6 +12,7 @@ const ICONS = {
   moon: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   chevL: '<path d="M15 6l-6 6 6 6"/>',
+  chevR: '<path d="M9 6l6 6-6 6"/>',
   chevD: '<path d="M6 9l6 6 6-6"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
@@ -34,7 +35,10 @@ const Shell = {
     try { Shell.userOff = localStorage.getItem('hub_side') === 'off'; } catch (e) {}
     Shell.$('menubtn').addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
     Shell.$('scrim').addEventListener('click', Shell.closeDrawer);
-    Shell.$('sidehide').addEventListener('click', function () { Shell.userOff = true; try { localStorage.setItem('hub_side', 'off'); } catch (e) {} Shell.layout(); });
+    Shell.$('sidehide').addEventListener('click', function () {
+      if (Shell.userOff) { Shell.openMenuBar(); return; }          // the same button pins the menu again
+      Shell.userOff = true; try { localStorage.setItem('hub_side', 'off'); } catch (e) {} Shell.layout();
+    });
     Shell.$('themebtn').addEventListener('click', Shell.toggleTheme);
     Shell.$('nav').addEventListener('click', function (e) { if (e.target.closest('a')) Shell.closeDrawer(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { Shell.closeDrawer(); Shell.closeMenu(); } });
@@ -52,6 +56,10 @@ const Shell = {
     const drawer = w < 900 || Shell.userOff || (wide && w < 1600);       // a wide page (plan table) gets the full width
     document.body.classList.toggle('drawer', drawer);
     if (!drawer) document.body.classList.remove('nav-open');
+    const pin = Shell.userOff && w >= 900;                                  // menu was hidden by choice: offer to pin it again
+    document.body.classList.toggle('canpin', pin);
+    const b = Shell.$('sidehide'); b.textContent = ''; b.appendChild(Ico(pin ? 'chevR' : 'chevL'));
+    const lab = t(pin ? 'navShow' : 'navHide'); b.setAttribute('aria-label', lab); b.title = lab;
   },
   closeDrawer: function () { document.body.classList.remove('nav-open'); },
   closeMenu: function () { const m = document.querySelector('#acct .popmenu'); if (m) { m.hidden = true; const b = document.querySelector('#acct button'); if (b) b.setAttribute('aria-expanded', 'false'); } },
@@ -88,7 +96,7 @@ const Shell = {
   events: function () { const c = Shell.ev[Shell.server]; return c ? c.list : []; },
   drawChrome: function () { Shell.drawNav(); Shell.drawCrumbs(); Shell.drawAcct(); Shell.drawTheme(); Shell.labels(); },
   labels: function () {
-    Shell.$('menubtn').setAttribute('aria-label', t('navMenu')); Shell.$('sidehide').setAttribute('aria-label', t('navHide')); Shell.$('sidehide').title = t('navHide');
+    Shell.$('menubtn').setAttribute('aria-label', t('navMenu')); Shell.layout();
   },
   drawNav: function () {
     const nav = Shell.$('nav'), h = Shell.hash, n = Shell.server; nav.textContent = '';

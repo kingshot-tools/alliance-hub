@@ -169,7 +169,7 @@ html[dir=rtl] body.drawer .side{transform:translateX(100%)}
 body.drawer.nav-open .side{transform:none;visibility:visible}
 body.drawer.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:55}
 body.drawer .menubtn{display:inline-flex}
-body.drawer .sidehide{display:none}
+body.drawer:not(.canpin) .sidehide{display:none}
 body:not(.drawer) .back{display:none}
 @media (max-width:699px){
   body.drawer .topbrand{display:inline-flex}
