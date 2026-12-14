@@ -49,7 +49,7 @@ const API = {
   token: null, refreshToken: null,
   base: function () { return String(APP_CONFIG.supabaseUrl).replace(/\/$/, '') + '/rest/v1'; },
   authBase: function () { return String(APP_CONFIG.supabaseUrl).replace(/\/$/, '') + '/auth/v1'; },
-  headers: function (extra) { const h = { apikey: APP_CONFIG.supabaseKey, 'Content-Type': 'application/json' }; if (API.token) h.Authorization = 'Bearer ' + API.token; if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; }); return h; },
+  headers: function (extra) { const h = { apikey: APP_CONFIG.supabaseKey, 'Content-Type': 'application/json' }; if (API.token) h.Authorization = 'Bearer ' + API.token; if (typeof AC !== 'undefined') { const ac = AC.header(); if (ac) h['x-alliance-codes'] = ac; } if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; }); return h; },
   setSession: function (j, keep) {
     API.token = j.access_token; API.refreshToken = j.refresh_token || API.refreshToken; if (j.user) API.user = j.user;
     if (keep !== undefined) API.keep = keep;

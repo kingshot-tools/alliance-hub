@@ -8,7 +8,7 @@ function renderPlanView(eventId, server) {
   app.textContent = ''; app.appendChild(el('p', 'muted', t('loading')));
   const q = encodeURIComponent(eventId);
   Promise.all([DB.event(eventId), API.get('/fd_published?select=plan,published_at&event_id=eq.' + q), API.get('/fd_notes?select=rally_id,body&event_id=eq.' + q)]).then(function (x) {
-    if (!x[0]) { app.textContent = ''; app.appendChild(el('p', 'msg err', t('rgNotFound'))); return; }
+    if (!x[0]) return acEventGate(eventId, app).then(function (done) { if (!done) { app.textContent = ''; app.appendChild(el('p', 'msg err', t('rgNotFound'))); } });
     return DB.communityById(x[0].community_id).then(function (c) {
       if (c && c.server_number) PV.server = c.server_number;
       if (x[0].type === 'swordland') return renderSwView(x[0], PV.server, app);

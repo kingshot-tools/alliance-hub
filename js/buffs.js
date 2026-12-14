@@ -16,7 +16,7 @@ function renderBuffs(server) {
     return Promise.all([API.get('/bf_groups?select=id,name,alliance_ids,settings&community_id=eq.' + encodeURIComponent(c.id) + '&order=created_at'), DB.alliances(c.id)]);
   }).then(function (x) {
     BF.groups = x[0]; BF.allies = {}; x[1].forEach(function (a) { BF.allies[a.id] = a.tag; });
-    if (!BF.groups.length) { box.textContent = ''; box.appendChild(el('h1', '', t('bfTitle'))); box.appendChild(el('p', 'muted', t('bfNotSetup'))); return; }
+    if (!BF.groups.length) { box.textContent = ''; box.appendChild(el('h1', '', t('bfTitle'))); box.appendChild(el('p', 'muted', t('bfNotSetup'))); acHomeCard(box, BF.community); return; }
     if (!BF.gid || !BF.groups.some(function (g) { return g.id === BF.gid; })) BF.gid = BF.groups[0].id;
     return loadBuffsRound().then(function () { drawBuffs(); });
   }).catch(function (e) { box.textContent = ''; box.appendChild(e.message === 'nosrv' ? el('p', 'msg err', t('srvNotFound')) : loadFail(e)); });
@@ -89,7 +89,7 @@ function drawBuffs() {
     }
   }
 }
-const BF_ERR = { empty: 'bfErrEmpty', too_long: 'bfErrLong', too_fast: 'bfErrFast', busy: 'bfErrBusy', closed: 'bfClosedNow', full: 'bfFull', none: 'bfNoBuffs', not_eligible: 'bfNotEligible', no_poll: 'bfErrServer' };
+const BF_ERR = { empty: 'bfErrEmpty', too_long: 'bfErrLong', too_fast: 'bfErrFast', busy: 'bfErrBusy', closed: 'bfClosedNow', full: 'bfFull', none: 'bfNoBuffs', not_eligible: 'bfNotEligible', no_poll: 'bfErrServer', need_code: 'acNeedShort' };
 function submitBuffsVote(trap) {
   if (BF.busy) return;
   const name = BF.name.trim();

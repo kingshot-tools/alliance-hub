@@ -3,9 +3,12 @@ function route() {
   Shell.update();
   const h = location.hash || '#/';
   document.getElementById('app').classList.remove('wide', 'narrow');
+  if (PAGE_LEAVE) PAGE_LEAVE();
   if (typeof rcLeave === 'function' && !/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) rcLeave();
   let m;
   if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?e\/([0-9a-f-]{36})$/i))) renderRegister(m[2], m[1] ? Number(m[1]) : null);
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/schedule(?:\/([^/]+))?\/?$/))) renderLeadSchedule(Number(m[1]), m[2] ? decodeURIComponent(m[2]) : null);
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/schedule(?:\/([^/]+))?\/?$/))) renderSchedule(Number(m[1]), m[2] ? decodeURIComponent(m[2]) : null);
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/people\/?$/))) renderLeaders(Number(m[1]));
   else if (h === '#/account') renderAccount();
   else if (/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) renderRally();

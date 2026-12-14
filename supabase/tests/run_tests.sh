@@ -13,4 +13,6 @@ psql -d $DB -q -v ON_ERROR_STOP=1 -f "$here/plan_test.sql"
 psql -d $DB -q -v ON_ERROR_STOP=1 -f "$here/sw_test.sql"
 psql -d $DB -q -v ON_ERROR_STOP=1 -f "$here/buffs_test.sql" > /dev/null
 psql -d $DB -q -v ON_ERROR_STOP=1 -f "$here/leaders_test.sql" > /dev/null
+psql -d $DB -q -v ON_ERROR_STOP=1 -f "$here/schedule_test.sql" > /dev/null
+psql -d $DB -q -v ON_ERROR_STOP=1 -f "$here/codes_test.sql" > /dev/null
 psql -d $DB -q -t -f "$here/report.sql" | grep -v '^$'

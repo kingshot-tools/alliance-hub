@@ -88,11 +88,14 @@ const Shell = {
     const n = Shell.server; if (!n || !window.APP_CONFIG || !APP_CONFIG.supabaseUrl) return;
     const c = Shell.ev[n]; if (!force && c && Date.now() - c.at < 20000) return;
     Shell.ev[n] = { at: Date.now(), list: c ? c.list : [] };
-    DB.communityByNumber(n).then(function (co) { return co ? DB.events(co.id) : []; }).then(function (list) {
+    DB.communityByNumber(n).then(function (co) { return co ? Promise.all([DB.events(co.id), DB.alliances(co.id)]) : [[], []]; }).then(function (x) {
+      const list = x[0]; Shell.al[n] = x[1];
       Shell.ev[n] = { at: Date.now(), list: list.filter(function (e) { return e.status !== 'draft'; }) };
       if (Shell.server === n) Shell.drawChrome();
     }).catch(function () {});
   },
+  al: {},
+  allies: function () { return Shell.al[Shell.server] || []; },
   events: function () { const c = Shell.ev[Shell.server]; return c ? c.list : []; },
   drawChrome: function () { Shell.drawNav(); Shell.drawCrumbs(); Shell.drawAcct(); Shell.drawTheme(); Shell.labels(); },
   labels: function () {
@@ -120,11 +123,14 @@ const Shell = {
     }
     nav.appendChild(el('div', 'navh', t('navTools')));
     link(n ? '#/' + n + '/rally' : '#/rally', 'tool', t('rcName'), /\/rally\/?$/.test(h));
-    off('clock', t('navSchedule')); off('users', t('navFormation')); off('chart', t('navKvk')); off('book', t('navGuide'));
+    if (n) { const al = Shell.allies(); if (al.length < 2) link('#/' + n + '/schedule' + (al[0] ? '/' + encodeURIComponent(al[0].tag) : ''), 'clock', t('navSchedule'), /\/schedule/.test(h) && h.indexOf('/lead') === -1);
+             else al.forEach(function (a) { link('#/' + n + '/schedule/' + encodeURIComponent(a.tag), 'clock', t('navSchedule') + ' · ' + a.tag, h.indexOf('/schedule/' + a.tag) !== -1 && h.indexOf('/lead') === -1); }); }
+    else off('clock', t('navSchedule')); off('users', t('navFormation')); off('chart', t('navKvk')); off('book', t('navGuide'));
     if (n || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
     if (n) {
       link('#/' + n + '/lead', 'lock', t('lnLead'), /\/lead\/?$/.test(h));
       Shell.events().forEach(function (ev) { link('#/' + n + '/lead/' + ev.id, ev.type === 'swordland' ? 'sword' : 'flame', ev.name, h.indexOf('/lead/' + ev.id) !== -1, 'sub'); });
+      link('#/' + n + '/lead/schedule', 'clock', t('navSchedule'), /\/lead\/schedule/.test(h), 'sub');
       link('#/' + n + '/lead/buffs', 'spark', t('lnBuffs'), /\/lead\/buffs/.test(h), 'sub');
       link('#/' + n + '/lead/people', 'users', 'Leaders', /\/lead\/people/.test(h), 'sub');
     }
@@ -141,6 +147,8 @@ const Shell = {
       parts.push([t('srvName', { n: n }), '#/' + n + '/']);
       if ((m = h.match(/\/(?:e|p)\/([0-9a-f-]{36})$/i))) parts.push([evName(m[1])]);
       else if (/\/rally\/?$/.test(h)) parts.push([t('rcName')]);
+      else if (/\/lead\/schedule/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([t('navSchedule')]); }
+      else if (/\/schedule/.test(h)) parts.push([t('navSchedule')]);
       else if (/\/lead\/people\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Leaders']); }
       else if (/\/lead\/buffs\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([t('navBuffs')]); }
       else if (/\/buffs\/?$/.test(h)) parts.push([t('navBuffs')]);

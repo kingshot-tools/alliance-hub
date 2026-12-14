@@ -29,6 +29,7 @@ function renderHome(server) {
   DB.communityByNumber(server).then(function (c) {
     if (!c) { const e = new Error('nosrv'); e.nosrv = true; throw e; }
     try { localStorage.setItem('hub_server', String(server)); } catch (e) {}
+    acHomeCard(app, c);
     return DB.events(c.id);
   }).then(function (list) {
     box.textContent = '';

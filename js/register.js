@@ -20,7 +20,8 @@ function renderRegister(eventId, server) {
   app.textContent = ''; app.appendChild(el('p', 'muted', t('loading')));
   DB.event(eventId).then(function (ev) {
     if (ev && ev.type === 'swordland') { RS.sw = ev; return DB.communityById(ev.community_id).then(function (c) { if (c && c.server_number) RS.server = c.server_number; initSwSignup(ev); }); }
-    if (!ev || ev.type !== 'flamedragon') { app.textContent = ''; app.appendChild(el('p', 'msg err', t('rgNotFound'))); return; }
+    if (!ev) return acEventGate(eventId, app).then(function (done) { if (!done) { app.textContent = ''; app.appendChild(el('p', 'msg err', t('rgNotFound'))); } });
+    if (ev.type !== 'flamedragon') { app.textContent = ''; app.appendChild(el('p', 'msg err', t('rgNotFound'))); return; }
     return DB.communityById(ev.community_id).then(function (c) {
       if (c && c.server_number) RS.server = c.server_number;
       return DB.alliances(ev.community_id);

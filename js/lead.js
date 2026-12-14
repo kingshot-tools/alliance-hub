@@ -29,6 +29,7 @@ function renderLeadHome(server) {
       box.textContent = '';
       if (!x[1]) { box.appendChild(el('p', 'msg err', 'This login is not leadership of server ' + server + '.')); }
       if (x[1]) DB.communityByNumber(server).then(function (co) { return DB.alliances(co.id).then(function (al) { if (al.length) swCreateCard(box, server, co.id, al); }); }).catch(function () {});
+      if (x[1]) DB.communityByNumber(server).then(function (co) { if (co) acLeadCard(box, co); }).catch(function () {});
       if (x[1]) { const bc = el('div', 'card ev'); const bh = el('div', 'ev-head'); bh.appendChild(el('strong', '', 'Buffs')); bc.appendChild(bh); const ba = el('a', 'btn', 'Open Buffs'); ba.href = '#/' + server + '/lead/buffs'; bc.appendChild(ba); box.appendChild(bc); }
       x[0].forEach(function (ev) {
         const card = el('div', 'card ev'); const head = el('div', 'ev-head'); head.appendChild(el('strong', '', ev.name));

@@ -85,7 +85,7 @@ function drawSwSignup(app) {
   form.addEventListener('submit', function (e) { e.preventDefault(); submitSw(trap.value); });
 }
 
-const SW_ERR = { closed: 'fErrClosed', too_fast: 'suErr_too_fast', busy: 'suErr_busy', bad_name: 'suNameBad', name_taken: 'fErrNameTaken', bad_legion: 'suPickLegion', bad_tele: 'suPickTele', bad_squad: 'suErr_bad_squad', full_event: 'suErr_full' };
+const SW_ERR = { closed: 'fErrClosed', too_fast: 'suErr_too_fast', busy: 'suErr_busy', bad_name: 'suNameBad', name_taken: 'fErrNameTaken', bad_legion: 'suPickLegion', bad_tele: 'suPickTele', bad_squad: 'suErr_bad_squad', full_event: 'suErr_full', need_code: 'acNeedShort' };
 function swMsg(key, kind, vars) { SW.msg = key ? { text: t(key, vars), kind: kind || 'err' } : null; }
 
 function submitSw(trapValue) {
