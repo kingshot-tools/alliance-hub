@@ -29,3 +29,6 @@ Flamedragon tables: `fd_registrations`, `fd_rallies`, `fd_assignments`, `fd_note
 5. New query, paste `seed_dev.sql`, replace `YOUR_EMAIL_HERE` with that email, **Run**. The last line shows you as `owner`.
 6. **Table Editor** should now list the tables, each marked with RLS enabled.
 Do NOT do this on PROD yet.
+
+## 004 servers
+`communities.server_number`, `platform_admins`, `event_types`, `create_server(number, name, alliances[], owner_email)` (admin only). Platform admins pass `is_owner` / `can_manage` for every community. Tests: `supabase/tests/servers_test.sql`.
