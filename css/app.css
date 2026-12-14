@@ -326,3 +326,10 @@ button.chip.on{border-color:var(--acc)}
 /* Flamedragon players: cards side by side on wide screens */
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start;margin-top:12px}
 .plist .card{margin:0}.plist .card p{margin:6px 0}.plist>p{grid-column:1/-1}
+/* Swordland players: one small card per player, side by side on wide screens */
+.swgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start;margin-top:12px}
+.swgrid>p{grid-column:1/-1}
+.swgrid .lrow{margin:0;padding:12px 14px;border:1px solid var(--line)}.swgrid .lrow:first-of-type{border-top:1px solid var(--line)}
+.swgrid .lname{flex:1 0 100%;font-size:1.05rem}
+.swgrid .lrow input,.swgrid .lrow select{flex:1 1 130px;min-width:0;width:auto}
+.swgrid .lrow .btn{margin-left:auto}

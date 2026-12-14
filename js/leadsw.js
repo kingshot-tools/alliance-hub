@@ -140,11 +140,11 @@ function swPlayersTab(body) {
   [['all', 'All'], ['1', 'Legion 1'], ['2', 'Legion 2'], ['0', 'Not present']].forEach(function (x) {
     const b = el('button', 'chipbtn', x[1]); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(SL.filter === x[0])); b.addEventListener('click', function () { SL.filter = x[0]; drawSL(); }); chips.appendChild(b);
   });
-  const list = el('div', 'card'); body.appendChild(list);
+  const list = el('div', 'swgrid'); body.appendChild(list);
   const rows = all.filter(function (a) { return SL.filter === 'all' || String(a.legion) === SL.filter; });
   if (!rows.length) list.appendChild(el('p', 'muted', all.length ? 'Nobody in this list.' : 'No answers yet.'));
   rows.forEach(function (a) {
-    const r = el('div', 'lrow'); list.appendChild(r);
+    const r = el('div', 'card lrow'); list.appendChild(r);
     r.appendChild(el('span', 'lname', a.player_name));
     r.appendChild(el('span', 'chip ' + (a.legion ? 'ok' : ''), a.legion ? 'Legion ' + a.legion : 'Not present'));
     if (a.legion) r.appendChild(el('span', 'muted', 'Teleports ' + SW_TELE[a.tele] + (Number(a.squad) ? ' · squad ' + shortPow(Number(a.squad)) : '')));
