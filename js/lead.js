@@ -12,7 +12,7 @@ function fromLocalUtc(v) { return v ? new Date(v + ':00Z').toISOString() : null;
 function leadGate(app, then) {
   const top = el('a', 'back', t('back')); top.href = '#/'; app.appendChild(top);
   API.hasSession().then(function (ok) {
-    if (ok) return then();
+    if (ok) return API.mustChange() ? drawChangePw(app, then, true) : then();
     app.appendChild(el('h1', 'logintitle', 'Leadership'));
     loginForm(app, { keep: true }, route);
   });

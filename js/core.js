@@ -51,12 +51,19 @@ const API = {
   authBase: function () { return String(APP_CONFIG.supabaseUrl).replace(/\/$/, '') + '/auth/v1'; },
   headers: function (extra) { const h = { apikey: APP_CONFIG.supabaseKey, 'Content-Type': 'application/json' }; if (API.token) h.Authorization = 'Bearer ' + API.token; if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; }); return h; },
   setSession: function (j, keep) {
-    API.token = j.access_token; API.refreshToken = j.refresh_token || API.refreshToken;
+    API.token = j.access_token; API.refreshToken = j.refresh_token || API.refreshToken; if (j.user) API.user = j.user;
     if (keep !== undefined) API.keep = keep;
     try { if (API.keep && API.refreshToken) localStorage.setItem('hub_rt', API.refreshToken); } catch (e) {}
   },
-  keep: false,
-  logout: function () { API.token = null; API.refreshToken = null; API.keep = false; try { localStorage.removeItem('hub_rt'); } catch (e) {} },
+  keep: false, user: null,
+  /* leadership logs in with the in-game name (the database turns it into the made-up address of the account) or with a real email */
+  loginEmail: function (txt, server) { txt = String(txt || '').trim(); if (txt.indexOf('@') !== -1) return Promise.resolve(txt); server = parseInt(server, 10); if (!(server >= 1)) return Promise.reject(new Error('server')); return API.rpc('hub_login_email', { p_name: txt, p_server: server }).then(function (e) { if (!e) throw new Error('name'); return e; }); },
+  mustChange: function () { return !!(API.user && API.user.user_metadata && API.user.user_metadata.must_change); },
+  changePassword: function (pw) {
+    return fetch(API.authBase() + '/user', { method: 'PUT', headers: { apikey: APP_CONFIG.supabaseKey, 'Content-Type': 'application/json', Authorization: 'Bearer ' + API.token }, body: JSON.stringify({ password: pw, data: { must_change: false } }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.msg || j.message || j.error_description || 'HTTP ' + r.status); if (API.user) API.user.user_metadata = Object.assign({}, API.user.user_metadata, { must_change: false }); return j; }); });
+  },
+  logout: function () { API.user = null; API.token = null; API.refreshToken = null; API.keep = false; try { localStorage.removeItem('hub_rt'); } catch (e) {} },
   refresh: function () {
     if (!API.refreshToken) { try { API.refreshToken = localStorage.getItem('hub_rt'); API.keep = !!API.refreshToken; } catch (e) {} }
     if (!API.refreshToken) return Promise.reject(new Error('no session'));

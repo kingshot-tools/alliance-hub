@@ -125,6 +125,7 @@ const Shell = {
       link('#/' + n + '/lead', 'lock', t('lnLead'), /\/lead\/?$/.test(h));
       Shell.events().forEach(function (ev) { link('#/' + n + '/lead/' + ev.id, ev.type === 'swordland' ? 'sword' : 'flame', ev.name, h.indexOf('/lead/' + ev.id) !== -1, 'sub'); });
       link('#/' + n + '/lead/buffs', 'spark', t('lnBuffs'), /\/lead\/buffs/.test(h), 'sub');
+      link('#/' + n + '/lead/people', 'users', 'Leaders', /\/lead\/people/.test(h), 'sub');
     }
     if (Shell.isAdmin) link('#/admin', 'shield', t('navAdmin'), h === '#/admin');
   },
@@ -137,6 +138,7 @@ const Shell = {
     else if (n) {
       parts.push([t('srvName', { n: n }), '#/' + n + '/']);
       if ((m = h.match(/\/(?:e|p)\/([0-9a-f-]{36})$/i))) parts.push([evName(m[1])]);
+      else if (/\/lead\/people\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Leaders']); }
       else if (/\/lead\/buffs\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([t('navBuffs')]); }
       else if (/\/buffs\/?$/.test(h)) parts.push([t('navBuffs')]);
       else if ((m = h.match(/\/lead\/([0-9a-f-]{36})$/i))) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([evName(m[1])]); }
@@ -153,7 +155,7 @@ const Shell = {
     if (!API.token) {
       const a = el('a', 'iconbtn'); a.href = Shell.server ? '#/' + Shell.server + '/lead' : '#/admin'; a.appendChild(Ico('user')); a.appendChild(el('span', 'lbl-hide', t('navLogin'))); box.appendChild(a); return;
     }
-    const who = String(window.LOGIN_EMAIL || '').split('@')[0] || t('navAccount');
+    const um = (API.user && API.user.user_metadata) || {}; const who = um.name || String(window.LOGIN_EMAIL || (API.user && API.user.email) || '').split('@')[0] || t('navAccount');
     const b = el('button', 'iconbtn'); b.type = 'button'; b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-expanded', 'false');
     b.appendChild(Ico('user')); b.appendChild(el('span', 'lbl-hide', who)); b.appendChild(Ico('chevD')); box.appendChild(b);
     const menu = el('div', 'popmenu'); menu.hidden = true; box.appendChild(menu);
@@ -163,6 +165,7 @@ const Shell = {
     }
     if (Shell.server) item('lock', t('lnLead'), '#/' + Shell.server + '/lead');
     if (Shell.isAdmin) item('shield', t('navAdmin'), '#/admin');
+    item('lock', 'Change password', '#/account');
     item('out', t('navLogout'), null, function () { API.logout(); route(); });
     b.addEventListener('click', function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; b.setAttribute('aria-expanded', String(!menu.hidden)); });
   }
