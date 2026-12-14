@@ -25,3 +25,7 @@ Run `005_flamedragon_plan.sql` after 004 (it also fixes "All the time" players b
 
 ### Plan screen on a PC
 From 1100 px wide the plan tab shows a table (rows = hours 1-6, columns = rally leaders) with the reserve, "not placed" list and checks in a side panel. Click a player then "Move here" in a cell, or drag. Click an hour row to see that hour's reserve. Below 1100 px (phones) it shows the card view of one hour.
+
+## Swordland (migration 007) - part 1: sign-up
+Each week is one event (type `swordland`, for one alliance). Players answer at `#/<server>/e/<event>`: legion 1/2 (or not present), teleports, optional squad power; power is kept private. `supabase/seed_dev_swordland.sql` creates a test week on server 999.
+Coming next: leadership screens (power, teams, buildings, plan, publish) and the player plan page.

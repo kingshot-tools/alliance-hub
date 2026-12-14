@@ -10,4 +10,5 @@ psql -d $DB -q -v ON_ERROR_STOP=1 -f "$here/rules_test.sql"
 psql -d $DB -q -v ON_ERROR_STOP=1 -f "$here/register_test.sql"
 psql -d $DB -q -v ON_ERROR_STOP=1 -f "$here/servers_test.sql"
 psql -d $DB -q -v ON_ERROR_STOP=1 -f "$here/plan_test.sql"
+psql -d $DB -q -v ON_ERROR_STOP=1 -f "$here/sw_test.sql"
 psql -d $DB -q -t -f "$here/report.sql" | grep -v '^$'

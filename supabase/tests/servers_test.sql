@@ -19,7 +19,7 @@ do $$ declare r jsonb; c657 uuid; c569 uuid; begin
   perform t.ok('duplicate alliance tags refused', (public.create_server(701, 'Seven', array['AA','aa'], null) ->> 'error') = 'bad_alliances');
   perform t.ok('unknown owner email refused', (public.create_server(702, 'Seven', array['AA'], 'ghost@x') ->> 'error') = 'no_user');
   perform t.ok('alliance tags stored upper case', exists (select 1 from public.alliances where community_id = c569 and tag = 'VAL'));
-  perform t.ok('new server has a draft event of every type', (select count(*) from public.events where community_id = c657 and status = 'draft') = (select count(*) from public.event_types));
+  perform t.ok('new server has a draft event of every type', (select count(*) from public.events where community_id = c657 and status = 'draft') = (select count(*) from public.event_types where auto_create));
   perform t.ok('admin can manage any server', public.can_manage(c657, null) and public.is_owner(c569));
   reset role;
   -- the owner of 657 only sees / manages 657

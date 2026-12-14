@@ -86,7 +86,7 @@ const DB = {
   communities: function () { return API.get('/communities?select=id,name,slug,server_number&order=server_number'); },
   alliances: function (communityId) { return API.get('/alliances?select=id,tag,name&community_id=eq.' + encodeURIComponent(communityId) + '&order=tag'); },
   events: function (communityId) { return API.get('/events?select=id,type,name,status,opens_at,closes_at,alliance_id&community_id=eq.' + encodeURIComponent(communityId) + '&order=created_at.desc'); },
-  event: function (id) { return API.get('/events?select=id,community_id,alliance_id,type,name,status,opens_at,closes_at&id=eq.' + encodeURIComponent(id)).then(function (a) { return a[0] || null; }); }
+  event: function (id) { return API.get('/events?select=id,community_id,alliance_id,type,name,status,opens_at,closes_at,settings&id=eq.' + encodeURIComponent(id)).then(function (a) { return a[0] || null; }); }
 };
 /* error text for the screen: the friendly message plus the technical reason in small print */
 function loadFail(e, key) {
