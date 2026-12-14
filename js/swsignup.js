@@ -35,7 +35,7 @@ function swChip(label, on, fn) {
 function swCard(titleKey) { const c = el('div', 'card'); c.appendChild(el('label', 'lbl', t(titleKey))); return c; }
 
 function drawSwSignup(app) {
-  app.textContent = '';
+  app.textContent = ''; app.classList.add('narrow');
   const ev = SW.ev, st = regState(ev), open = st === 'open';
   const back = el('a', 'back', t('back')); back.href = RS && RS.server ? '#/' + RS.server + '/' : '#/'; app.appendChild(back);
   app.appendChild(el('h1', '', ev.name));
