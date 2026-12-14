@@ -1,0 +1,57 @@
+# Publishes the site on GitHub Pages:
+#   branch main -> https://kingshot-tools.github.io/alliance-hub/       (PROD database)
+#   branch dev  -> https://kingshot-tools.github.io/alliance-hub/dev/    (DEV database)
+# Every push to main or dev rebuilds both, so the two addresses always show the latest of each branch.
+name: Deploy site
+
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Get main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: _main
+      - name: Get dev (if it exists)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: dev
+          path: _dev
+      - name: Build the site folder
+        run: |
+          mkdir _site
+          cp -r _main/. _site/
+          rm -rf _site/.git _site/.github _site/supabase _site/docs
+          cp _main/config.prod.js _site/config.js
+          if [ -d _dev ]; then
+            mkdir _site/dev
+            cp -r _dev/. _site/dev/
+            rm -rf _site/dev/.git _site/dev/.github _site/dev/supabase _site/dev/docs
+            cp _dev/config.dev.js _site/dev/config.js
+          fi
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
