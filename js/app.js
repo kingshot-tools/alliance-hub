@@ -5,6 +5,8 @@ function route() {
   document.getElementById('app').classList.remove('wide', 'narrow');
   let m;
   if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?e\/([0-9a-f-]{36})$/i))) renderRegister(m[2], m[1] ? Number(m[1]) : null);
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/buffs\/?$/))) renderLeadBuffs(Number(m[1]));
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/buffs\/?$/))) renderBuffs(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/([0-9a-f-]{36})$/i))) renderLeadEvent(Number(m[1]), m[2]);
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/?$/))) renderLeadHome(Number(m[1]));
   else if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?p\/([0-9a-f-]{36})$/i))) renderPlanView(m[2], m[1] ? Number(m[1]) : null);

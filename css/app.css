@@ -12,7 +12,7 @@ h1{margin:6px 0 10px;font-size:1.4rem}
 .back{display:inline-block;margin-bottom:4px;color:var(--acc);text-decoration:none;font-weight:600;min-height:40px;line-height:40px}
 .lbl{display:block;font-weight:700;margin-bottom:6px}
 .hint{margin:0 0 8px;color:var(--muted);font-size:.88rem}
-input[type=text],input[type=password],input[type=email],input[type=number],select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--surf2);color:var(--fg);font:inherit;padding:8px 12px}
+input[type=text],input[type=search],input[type=password],input[type=email],input[type=number],select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--surf2);color:var(--fg);font:inherit;padding:8px 12px}
 .trap{position:absolute!important;inset-inline-start:0!important;top:0!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;padding:0!important;min-height:0!important;border:0!important}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chipbtn{min-height:44px;border:2px solid var(--line);border-radius:999px;padding:8px 16px;background:var(--surf);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
@@ -57,7 +57,7 @@ input[type=text],input[type=password],input[type=email],input[type=number],selec
 .btn.danger{background:var(--badsoft);color:var(--bad)}
 .linkbox{word-break:break-all;background:var(--surf2);border-radius:8px;padding:8px;font-size:.85rem}
 .chk input{width:22px;height:22px;flex:none}
-input[type=datetime-local],input[type=date],textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--surf2);color:var(--fg);font:inherit;padding:8px 12px}
+input[type=datetime-local],input[type=date],input[type=time],textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--surf2);color:var(--fg);font:inherit;padding:8px 12px}
 .lrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .lrow:first-of-type{border-top:0}.lname{font-weight:700;min-width:120px}
 .lrow select{width:auto;flex:1;min-width:150px}
@@ -187,4 +187,27 @@ body:not(.drawer) .srvbar{display:none}
 .bmatrix thead th{background:var(--surf2);font-weight:700;min-width:74px}
 .bmatrix input{width:22px;height:22px}
 .btnrow{margin-bottom:14px}
-input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block}
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block}
+
+/* ---- Buffs */
+.bfprog{height:10px;border-radius:999px;background:var(--surf2);overflow:hidden;margin:8px 0}
+.bfprog span{display:block;height:100%;background:var(--acc)}
+.bflist{margin:8px 0 12px;padding-left:1.4em}.bflist li{padding:3px 0}
+.bflist li .chip{margin-left:8px}
+.bfform{margin-top:10px}.bfform input[type=text],input[type=search]{width:100%;margin-bottom:10px}
+.fld{margin:12px 0}.fld input[type=text],input[type=search],.fld input[type=number],.fld input[type=search],.fld input[type=date],.fld select{width:100%;max-width:440px}
+.row2{display:flex;gap:8px;flex-wrap:wrap}.row2>*{flex:1 1 140px;min-width:0}
+.subcard{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0}
+.checks{display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 10px}.chk{display:flex;align-items:center;gap:6px;min-height:36px}
+.pickrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pickrow>strong{flex:1 1 140px}.pickrow select,.pickrow input{flex:0 1 200px}
+.tblwrap{overflow-x:auto;margin:8px 0}
+.bftbl{border-collapse:collapse;width:100%;font-size:.92rem}
+.bftbl th,.bftbl td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.bftbl th.wk,.bftbl td.cell{text-align:center;padding:6px 6px}
+.bftbl td.cell.T{color:var(--ok);font-weight:700}.bftbl td.cell.M{color:var(--warn);font-weight:700}.bftbl td.cell.V{color:var(--muted)}
+.bftbl .acts{display:flex;gap:6px}
+.btn.small{min-height:36px;padding:4px 12px;font-size:.9rem}
+.warntxt{color:var(--warn)}
+.banner{border:1px solid var(--warn);background:var(--warnsoft);border-radius:12px;padding:10px 14px;margin:10px 0}
+.chip.warn{margin-left:8px}

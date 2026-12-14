@@ -115,9 +115,10 @@ const Shell = {
       });
     }
     nav.appendChild(el('div', 'navh', t('navTools')));
-    off('spark', t('navBuffs')); off('clock', t('navSchedule')); off('users', t('navFormation')); off('chart', t('navKvk')); off('book', t('navGuide'));
+    if (n) link('#/' + n + '/buffs', 'spark', t('navBuffs'), /\/buffs\/?$/.test(h) && h.indexOf('/lead') === -1); else off('spark', t('navBuffs')); off('clock', t('navSchedule')); off('users', t('navFormation')); off('chart', t('navKvk')); off('book', t('navGuide'));
     if (n || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
-    if (n) link('#/' + n + '/lead', 'lock', t('lnLead'), h.indexOf('/lead') !== -1);
+    if (n) link('#/' + n + '/lead', 'lock', t('lnLead'), h.indexOf('/lead') !== -1 && h.indexOf('/lead/buffs') === -1);
+    if (n) link('#/' + n + '/lead/buffs', 'spark', t('lnBuffs'), /\/lead\/buffs/.test(h), 'sub');
     if (Shell.isAdmin) link('#/admin', 'shield', t('navAdmin'), h === '#/admin');
   },
   drawCrumbs: function () {
@@ -129,6 +130,8 @@ const Shell = {
     else if (n) {
       parts.push([t('srvName', { n: n }), '#/' + n + '/']);
       if ((m = h.match(/\/(?:e|p)\/([0-9a-f-]{36})$/i))) parts.push([evName(m[1])]);
+      else if (/\/lead\/buffs\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([t('navBuffs')]); }
+      else if (/\/buffs\/?$/.test(h)) parts.push([t('navBuffs')]);
       else if ((m = h.match(/\/lead\/([0-9a-f-]{36})$/i))) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([evName(m[1])]); }
       else if (/\/lead\/?$/.test(h)) parts.push([t('lnLead')]);
     }
