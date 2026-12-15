@@ -2,7 +2,7 @@
  * The rules that build the teams live in kvkrules.js. */
 let KL = null;
 function klAvailTxt(a) { return !a ? 'all the time' : a + (a === 1 ? ' hour' : ' hours') + ' from the start'; }
-const KL_TABS = [['reg', 'Registration'], ['pl', 'Players'], ['ral', 'Rallies'], ['team', 'Teams'], ['att', 'Attendance']];
+const KL_TABS = [['reg', 'Registration'], ['pl', 'Players'], ['ral', 'Rallies'], ['team', 'Teams'], ['map', 'Teleport map'], ['opp', 'Opponent'], ['att', 'Attendance']];
 function klSay(text, kind) { KL.msg = text ? { text: text, kind: kind || 'ok' } : null; }
 function klErr(e) { return e && e.status === 401 ? 'Please log in again.' : (e && e.message) || 'failed'; }
 function klId() { return 'r' + Math.random().toString(36).slice(2, 8); }
@@ -24,7 +24,8 @@ function klLoad() {
       API.get('/kv_state?select=state&event_id=eq.' + q), API.get('/kv_attendance?select=name_key,player_name,present&event_id=eq.' + q),
       API.rpc('kv_history', { p_community: ev.community_id }), API.rpc('kv_aliases', { p_community: ev.community_id }),
       API.get('/alliances?select=id,tag&community_id=eq.' + encodeURIComponent(ev.community_id)), API.rpc('is_leader', { p_community: ev.community_id }),
-      API.get('/kv_published?select=published_at&event_id=eq.' + q)
+      API.get('/kv_published?select=published_at&event_id=eq.' + q),
+      API.get('/kv_map?select=zone,cells,groups,stats,kingdom&event_id=eq.' + q), API.get('/kv_opponents?select=id,name,alliance,threat,vals,note,img,created_at&event_id=eq.' + q + '&order=created_at.desc')
     ]);
   }).then(function (y) {
     if (!y[6]) throw new Error('not leadership of this server');
@@ -38,6 +39,7 @@ function klLoad() {
     KL.rows = (y[3] || []).map(function (r) { return { key: r.name_key, name: r.player_name, present: !!r.present, event: r.event_id }; });
     KL.alias = KVR.aliasMap((y[4] || []).map(function (r) { return { key: r.name_key, prev: r.prev_name }; }));
     KL.published = !!y[7][0]; KL.dirty = false;
+    KL.opps = y[9] || []; kvmLoadMap(y[8][0]);
   });
 }
 function klHist(includeThis) { return KVR.history(KL.rows.filter(function (r) { return includeThis || r.event !== KL.id; }), KL.alias); }
@@ -73,7 +75,7 @@ function klDraw() {
   });
   if (KL.msg) { const m = el('p', 'msg ' + KL.msg.kind, KL.msg.text); m.setAttribute('role', 'status'); app.appendChild(m); }
   const body = el('div', 'leadbody'); app.appendChild(body);
-  ({ reg: klRegTab, pl: klPlayersTab, ral: klRalliesTab, team: klTeamsTab, att: klAttTab }[KL.tab])(body);
+  ({ reg: klRegTab, pl: klPlayersTab, ral: klRalliesTab, team: klTeamsTab, map: klMapTab, opp: klOppTab, att: klAttTab }[KL.tab])(body);
   window.scrollTo(0, keepY);
 }
 
@@ -145,6 +147,11 @@ function klRalliesTab(body) {
   intro.appendChild(el('strong', '', 'Who leads the rallies'));
   intro.appendChild(el('p', 'muted', 'Choose the leader of each rally (a registered player, or type any name) and how many players can join it. The Castle rallies take players in the order of the rules; the turret rallies take everybody who is left.'));
   const rules = el('ol', 'kvrules'); KVR.TIER_LABEL.slice(1).forEach(function (x) { rules.appendChild(el('li', '', x)); }); intro.appendChild(rules);
+  { const mc = el('div', 'card'); body.appendChild(mc);
+    mc.appendChild(el('p', 'muted', 'Click a building on the map to add a rally there. A building can have as many rallies as you want. Use the lists below to set the leader and size, or to remove a rally.'));
+    const mo = { sel: null, rallies: KL.state.rallies.map(function (r) { return { id: r.id, kind: r.kind, turret: r.turret, leader: r.leader || '?', count: null }; }) };
+    mo.onBuilding = function (k) { KL.state.rallies.push({ id: klId(), kind: k === 'castle' ? 'castle' : 'turret', turret: k === 'castle' ? null : k, leader: '', cap: klDefCap() }); klDirty(); const y = window.scrollY; klDraw(); window.scrollTo(0, y); };
+    mc.appendChild(KVM.make(mo).el); }
   const cols = el('div', 'kvcols'); body.appendChild(cols);
   function section(title, kind, turret) {
     const c = el('div', 'card'); cols.appendChild(c); c.appendChild(el('strong', '', title));
@@ -187,6 +194,10 @@ function klTeamsTab(body) {
     const r = el('button', 'btn small ghost', 'Undo all hand moves (' + moves + ')'); r.type = 'button';
     r.addEventListener('click', function () { if (!confirm('Go back to the automatic teams?')) return; KL.state.overrides = {}; klDirty(); klDraw(); }); info.appendChild(r);
   }
+  { const mc = el('div', 'card'); body.appendChild(mc);
+    const mo = { sel: null, rallies: cur.rallies.map(function (r) { return { id: r.id, kind: r.kind, turret: r.turret, leader: r.leader || '?', count: r.members.length }; }) };
+    mo.onRally = function (r) { const t0 = document.getElementById('kvr-' + r.id); if (t0) { t0.scrollIntoView({ behavior: 'smooth', block: 'center' }); t0.classList.add('pick'); setTimeout(function () { t0.classList.remove('pick'); }, 1600); } };
+    mc.appendChild(KVM.make(mo).el); mc.appendChild(el('p', 'hint', 'Click a rally tag on the map to jump to its players.')); }
   const grid = el('div', 'kvgrid'); body.appendChild(grid);
   function moveSel(m, from) {
     const s = document.createElement('select'); s.setAttribute('aria-label', 'Move ' + m.name);
@@ -196,7 +207,7 @@ function klTeamsTab(body) {
     s.addEventListener('change', function () { if (s.value) KL.state.overrides[m.key] = s.value; else delete KL.state.overrides[m.key]; klDirty(); klDraw(); }); return s;
   }
   cur.rallies.forEach(function (r) {
-    const c = el('div', 'card kvrally'); grid.appendChild(c);
+    const c = el('div', 'card kvrally'); c.id = 'kvr-' + r.id; grid.appendChild(c);
     const h = el('div', 'ev-head'); h.appendChild(el('strong', '', klRallyName(r, list) + ' · ' + (r.leader || 'no leader')));
     h.appendChild(el('span', 'chip ' + (r.free < 0 ? 'warn' : r.free === 0 ? 'ok' : ''), r.members.length + '/' + r.cap)); c.appendChild(h);
     r.members.forEach(function (m) {

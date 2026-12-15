@@ -114,9 +114,18 @@ function drawLeadPlayers() {
   if (LP.msg) { const m = el('div', 'card copybox'); m.appendChild(el('strong', '', LP.msg.title)); m.appendChild(el('p', '', LP.msg.text)); if (LP.msg.pw) { const code = el('code', '', LP.msg.pw); m.appendChild(code); } app.appendChild(m); }
   const tags = []; LP.list.forEach(function (p) { if (tags.indexOf(p.tag) === -1) tags.push(p.tag); });
   if (tags.length > 1) { const row = el('div', 'chips'); [['all', 'All']].concat(tags.map(function (x) { return [x, x]; })).forEach(function (x) { row.appendChild(swChip(x[1], LP.ally === x[0], function () { LP.ally = x[0]; drawLeadPlayers(); })); }); app.appendChild(row); }
-  const shown = LP.list.filter(function (p) { return LP.ally === 'all' || p.tag === LP.ally; });
-  if (!shown.length) { app.appendChild(el('p', 'muted', 'Nobody has registered yet. Send your players the link of the site and ask them to choose Register.')); return; }
+  const inAlly = LP.list.filter(function (p) { return LP.ally === 'all' || p.tag === LP.ally; });
+  if (!inAlly.length) { app.appendChild(el('p', 'muted', 'Nobody has registered yet. Send your players the link of the site and ask them to choose Register.')); return; }
+  const sf = el('div', 'fld'); const sl = el('label', 'lbl', 'Search a player'); const si = document.createElement('input'); si.type = 'search'; si.value = LP.q || ''; si.placeholder = 'Type part of a name'; si.autocomplete = 'off';
+  sl.appendChild(si); sf.appendChild(sl); app.appendChild(sf);
   const card = el('div', 'card'); app.appendChild(card);
+  si.addEventListener('input', function () { LP.q = si.value; fillPlayers(); });
+  fillPlayers();
+  function fillPlayers() {
+  card.textContent = '';
+  const q = String(LP.q || '').trim().toLowerCase();
+  const shown = inAlly.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) !== -1; });
+  if (!shown.length) { card.appendChild(el('p', 'muted', 'No player matches "' + LP.q + '".')); return; }
   const groups = [['pending', 'Waiting for your confirmation'], ['approved', 'Confirmed'], ['rejected', 'Rejected']];
   groups.forEach(function (g) {
     const rows = shown.filter(function (p) { return p.status === g[0]; }); if (!rows.length) return;
@@ -136,6 +145,7 @@ function drawLeadPlayers() {
       act('Remove', 'small danger', function () { return API.rpc('pl_remove', { p_player: p.id }); }, 'Remove ' + p.name + '? The account is deleted and the name becomes free.');
     });
   });
+  }
 }
 function afterPlayerAction(res, p) {
   LP.msg = res && res.pw ? { title: 'Temporary password for ' + p.name, text: 'Give it to the player. It is shown only now. He must choose his own password at the next login.', pw: res.pw } : null;

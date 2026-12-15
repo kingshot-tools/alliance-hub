@@ -294,7 +294,18 @@ window.I18N = {
   "kvYouLead": "You lead this rally",
   "bnNext": "Next battle",
   "swvMap": "Map",
-  "swvList": "List"
+  "swvList": "List",
+  "kvTabPlan": "Rallies",
+  "kvTabMap": "Teleport map",
+  "kvTabOpp": "Opponent",
+  "kvMapHint": "Where our kingdom teleports. Leadership places the towns; your own town is outlined in white.",
+  "kvTowns": "Towns",
+  "kvYourTown": "Your town is on the map.",
+  "kvKingdom": "Opponent kingdom",
+  "kvOppIntro": "Players of the other kingdom that leadership is watching.",
+  "kvThreatH": "High",
+  "kvThreatM": "Medium",
+  "kvThreatL": "Low"
  },
  "it": {
   "legion": "Legione {n}",
@@ -590,7 +601,18 @@ window.I18N = {
   "kvYouLead": "Guidi tu questo rally",
   "bnNext": "Prossima battaglia",
   "swvMap": "Mappa",
-  "swvList": "Elenco"
+  "swvList": "Elenco",
+  "kvTabPlan": "Rally",
+  "kvTabMap": "Mappa teletrasporto",
+  "kvTabOpp": "Avversario",
+  "kvMapHint": "Dove si teletrasporta il nostro regno. La leadership posiziona le città; la tua è evidenziata in bianco.",
+  "kvTowns": "Città",
+  "kvYourTown": "La tua città è sulla mappa.",
+  "kvKingdom": "Regno avversario",
+  "kvOppIntro": "Giocatori dell'altro regno che la leadership tiene d'occhio.",
+  "kvThreatH": "Alta",
+  "kvThreatM": "Media",
+  "kvThreatL": "Bassa"
  },
  "es": {
   "legion": "Legión {n}",
@@ -886,7 +908,18 @@ window.I18N = {
   "kvYouLead": "Tú diriges este rally",
   "bnNext": "Próxima batalla",
   "swvMap": "Mapa",
-  "swvList": "Lista"
+  "swvList": "Lista",
+  "kvTabPlan": "Rallies",
+  "kvTabMap": "Mapa de teletransporte",
+  "kvTabOpp": "Oponente",
+  "kvMapHint": "Dónde se teletransporta nuestro reino. El liderazgo coloca las ciudades; la tuya está marcada en blanco.",
+  "kvTowns": "Ciudades",
+  "kvYourTown": "Tu ciudad está en el mapa.",
+  "kvKingdom": "Reino oponente",
+  "kvOppIntro": "Jugadores del otro reino que el liderazgo vigila.",
+  "kvThreatH": "Alta",
+  "kvThreatM": "Media",
+  "kvThreatL": "Baja"
  },
  "de": {
   "legion": "Legion {n}",
@@ -1182,7 +1215,18 @@ window.I18N = {
   "kvYouLead": "Du führst diese Rally",
   "bnNext": "Nächste Schlacht",
   "swvMap": "Karte",
-  "swvList": "Liste"
+  "swvList": "Liste",
+  "kvTabPlan": "Rallys",
+  "kvTabMap": "Teleport-Karte",
+  "kvTabOpp": "Gegner",
+  "kvMapHint": "Wohin unser Königreich teleportiert. Die Leitung setzt die Städte; deine eigene ist weiß umrandet.",
+  "kvTowns": "Städte",
+  "kvYourTown": "Deine Stadt ist auf der Karte.",
+  "kvKingdom": "Gegnerisches Königreich",
+  "kvOppIntro": "Spieler des anderen Königreichs, die die Leitung im Blick hat.",
+  "kvThreatH": "Hoch",
+  "kvThreatM": "Mittel",
+  "kvThreatL": "Niedrig"
  },
  "th": {
   "legion": "กองทัพ {n}",
@@ -1478,7 +1522,18 @@ window.I18N = {
   "kvYouLead": "คุณเป็นหัวหน้าแรลลี่นี้",
   "bnNext": "ศึกถัดไป",
   "swvMap": "แผนที่",
-  "swvList": "รายการ"
+  "swvList": "รายการ",
+  "kvTabPlan": "แรลลี่",
+  "kvTabMap": "แผนที่เทเลพอร์ต",
+  "kvTabOpp": "ฝ่ายตรงข้าม",
+  "kvMapHint": "จุดที่อาณาจักรของเราเทเลพอร์ต ผู้นำเป็นคนวางเมือง เมืองของคุณมีกรอบสีขาว",
+  "kvTowns": "เมือง",
+  "kvYourTown": "เมืองของคุณอยู่บนแผนที่",
+  "kvKingdom": "อาณาจักรฝ่ายตรงข้าม",
+  "kvOppIntro": "ผู้เล่นของอีกอาณาจักรที่ผู้นำจับตามอง",
+  "kvThreatH": "สูง",
+  "kvThreatM": "กลาง",
+  "kvThreatL": "ต่ำ"
  },
  "zh": {
   "legion": "军团 {n}",
@@ -1774,7 +1829,18 @@ window.I18N = {
   "kvYouLead": "你是这个集结的队长",
   "bnNext": "下一场战斗",
   "swvMap": "地图",
-  "swvList": "列表"
+  "swvList": "列表",
+  "kvTabPlan": "集结",
+  "kvTabMap": "传送地图",
+  "kvTabOpp": "对手",
+  "kvMapHint": "我们王国传送的位置。由领导层安排城市；你的城市以白框标出。",
+  "kvTowns": "城市",
+  "kvYourTown": "你的城市在地图上。",
+  "kvKingdom": "对手王国",
+  "kvOppIntro": "领导层关注的对方王国玩家。",
+  "kvThreatH": "高",
+  "kvThreatM": "中",
+  "kvThreatL": "低"
  },
  "ar": {
   "legion": "الفيلق {n}",
@@ -2070,6 +2136,17 @@ window.I18N = {
   "kvYouLead": "أنت تقود هذا التجمّع",
   "bnNext": "المعركة القادمة",
   "swvMap": "الخريطة",
-  "swvList": "القائمة"
+  "swvList": "القائمة",
+  "kvTabPlan": "التجمعات",
+  "kvTabMap": "خريطة الانتقال",
+  "kvTabOpp": "الخصم",
+  "kvMapHint": "أين ينتقل مملكتنا. القيادة تضع المدن؛ مدينتك محاطة بالأبيض.",
+  "kvTowns": "المدن",
+  "kvYourTown": "مدينتك على الخريطة.",
+  "kvKingdom": "مملكة الخصم",
+  "kvOppIntro": "لاعبون من المملكة الأخرى تراقبهم القيادة.",
+  "kvThreatH": "عالٍ",
+  "kvThreatM": "متوسط",
+  "kvThreatL": "منخفض"
  }
 };

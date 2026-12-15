@@ -15,7 +15,9 @@ function renderKvk(ev, server) {
   app.textContent = ''; app.appendChild(el('p', 'muted', t('loading')));
   Promise.all([
     API.rpc('kv_my', { p_event: ev.id }).catch(function () { return { ok: false }; }),
-    API.get('/kv_published?select=snapshot,published_at&event_id=eq.' + encodeURIComponent(ev.id)).catch(function () { return []; })
+    API.get('/kv_published?select=snapshot,published_at&event_id=eq.' + encodeURIComponent(ev.id)).catch(function () { return []; }),
+    API.get('/kv_map?select=zone,cells,groups,stats,kingdom&event_id=eq.' + encodeURIComponent(ev.id)).catch(function () { return []; }),
+    API.get('/kv_opponents?select=id,name,alliance,threat,vals,note,img&event_id=eq.' + encodeURIComponent(ev.id) + '&order=created_at.desc').catch(function () { return []; })
   ]).then(function (x) {
     const r = x[0];
     if (r && r.ok && r.found) {
@@ -24,7 +26,7 @@ function renderKvk(ev, server) {
       const up = r.upgrade || {}; KV.upg = Object.keys(up).length > 0;
       KV_TYPES.forEach(function (k) { const v = up[k[0]]; KV.up[k[0]] = v ? { on: true, tg: v.tg, tier: v.tier } : {}; });
     }
-    KV.pub = x[1][0] || null;
+    KV.pub = x[1][0] || null; KV.map = x[2][0] || null; KV.opps = x[3] || [];
     if (location.hash.indexOf(ev.id) !== -1) drawKvk();
   }).catch(function (e) { app.textContent = ''; app.appendChild(loadFail(e)); });
 }
@@ -44,6 +46,17 @@ function drawKvk() {
   app.appendChild(el('h1', '', ev.name));
   const status = st === 'open' ? (ev.closes_at ? t('fStOpen', { t: fmtUtc(ev.closes_at) }) : '') : st === 'soon' ? t('fStBefore', { t: fmtUtc(ev.opens_at) }) : t('fStClosed');
   if (status) app.appendChild(el('p', 'status ' + (open ? 'ok' : 'warn'), status));
+  const hasMap = !!(KV.map && Object.keys(KVB.clean(KV.map.cells)).length), hasOpp = !!(KV.opps && KV.opps.length);
+  if (!hasMap && !hasOpp) KV.tab = 'plan';
+  else {
+    const tb = el('div', 'tabs'); app.appendChild(tb);
+    [['plan', t('kvTabPlan'), true], ['map', t('kvTabMap'), hasMap], ['opp', t('kvTabOpp'), hasOpp]].forEach(function (x) {
+      if (!x[2]) return; const b = el('button', 'tab', x[1]); b.type = 'button'; b.setAttribute('aria-selected', String((KV.tab || 'plan') === x[0]));
+      b.addEventListener('click', function () { KV.tab = x[0]; drawKvk(); }); tb.appendChild(b);
+    });
+    if (KV.tab === 'map' && hasMap) { kvMapView(app); return; }
+    if (KV.tab === 'opp' && hasOpp) { kvOppView(app); return; }
+  }
   if (KV.pub) kvPlan(app);
   else if (st === 'published' || st === 'closed') app.appendChild(el('p', 'muted', t('kvNoPlan')));
   if (!open && !KV.saved) { app.appendChild(el('p', 'hint', t('kvOnlyShown'))); return; }
@@ -167,9 +180,25 @@ function kvPlan(app) {
   const hrs = el('div', 'chips'); hrs.setAttribute('role', 'radiogroup'); app.appendChild(hrs);
   KVR.HOURS.forEach(function (h) { hrs.appendChild(swChip(t('hourN', { n: h }), KV.hour === h, function () { KV.hour = h; drawKvk(); })); });
   const cur = H[KV.hour] || { rallies: [], bench: [] }, mine = where(KV.hour);
-  const grid = el('div', 'kvgrid'); app.appendChild(grid);
+  let vmode = 'map'; try { vmode = localStorage.getItem('hub_kvv') === 'list' ? 'list' : 'map'; } catch (e) {}
+  const vseg = el('div', 'seg'); app.appendChild(vseg);
+  [['map', t('swvMap')], ['list', t('swvList')]].forEach(function (x) {
+    const b = el('button', x[0] === vmode ? 'on' : '', x[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(x[0] === vmode));
+    b.addEventListener('click', function () { try { localStorage.setItem('hub_kvv', x[0]); } catch (e) {} drawKvk(); }); vseg.appendChild(b);
+  });
+  let grid, kmap, kcards = [];
+  if (vmode === 'map') {
+    const lay = el('div', 'swmaplay'); app.appendChild(lay);
+    const mo = { sel: null, rallies: (cur.rallies || []).map(function (r) { return { id: r.id, kind: r.kind, turret: r.turret, leader: r.leader, count: (r.members || []).length + 1, mine: !!(mine && mine.r === r) }; }) };
+    function pick(id) { mo.sel = mo.sel === id ? null : id; kmap.draw(); kcards.forEach(function (x) { x.c.classList.toggle('pick', mo.sel === x.id); }); }
+    mo.onRally = function (r) { pick(r.id); }; mo.onBuilding = function (k, here) { if (here.length) pick(here[0].id); };
+    kmap = KVM.make(mo); lay.appendChild(kmap.el);
+    const side = el('div', 'kvside'); lay.appendChild(side); grid = el('div', 'kvgrid'); side.appendChild(grid);
+    var kvPick = pick;
+  } else { grid = el('div', 'kvgrid'); app.appendChild(grid); }
   (cur.rallies || []).forEach(function (r) {
     const c = el('div', 'card kvrally' + (mine && mine.r === r ? ' mine' : '')); grid.appendChild(c);
+    if (kvPick) { kcards.push({ id: r.id, c: c }); c.style.cursor = 'pointer'; c.addEventListener('click', function () { kvPick(r.id); }); }
     const h = el('div', 'ev-head'); h.appendChild(el('strong', '', label(r))); h.appendChild(el('span', 'chip', (r.members || []).length + '/' + r.cap)); c.appendChild(h);
     c.appendChild(el('p', 'muted', t('kvLeader') + ': ' + r.leader));
     const ul = el('ul', 'kvmem'); (r.members || []).forEach(function (n) { ul.appendChild(el('li', KVR.key(n) === me ? 'me' : '', n)); }); c.appendChild(ul);
@@ -178,4 +207,29 @@ function kvPlan(app) {
     const c = el('div', 'card kvrally'); grid.appendChild(c); c.appendChild(el('strong', '', t('kvWait')));
     const ul = el('ul', 'kvmem'); cur.bench.forEach(function (n) { ul.appendChild(el('li', KVR.key(n) === me ? 'me' : '', n)); }); c.appendChild(ul);
   }
+}
+
+/* the teleport map, read only */
+function kvMapView(app) {
+  const m = KV.map, cells = KVB.clean(m.cells);
+  const me = KVR.key(KV.saved || KV.name || window.PL_NAME || '');
+  app.appendChild(el('p', 'muted', t('kvMapHint')));
+  const lay = el('div', 'kvmaplay player'); app.appendChild(lay);
+  const card = el('div', 'card'); card.style.padding = '8px'; lay.appendChild(card);
+  const hov = el('p', 'hint', '');
+  const b = KVB.make({ cells: cells, groups: m.groups || [], mode: 'view', cur: 0, me: function (n) { return me && KVR.key(n) === me; }, onHint: function (s) { hov.textContent = s; } });
+  card.appendChild(b.el); card.appendChild(hov);
+  const side = el('div', 'card'); lay.appendChild(side); side.appendChild(el('strong', '', t('kvTowns')));
+  const n = KVB.counts(cells, m.groups || []);
+  (m.groups || []).forEach(function (g, i) { if (!n[i]) return; const r = el('div', 'kvcnt'); const sp = el('span', ''); const d = el('span', 'kvdot'); d.style.background = g.c; sp.appendChild(d); sp.appendChild(document.createTextNode(' ' + g.k)); r.appendChild(sp); r.appendChild(el('b', '', String(n[i]))); side.appendChild(r); });
+  if (me && Object.keys(cells).some(function (k) { return KVR.key(cells[k].n) === me; })) side.appendChild(el('p', 'msg ok', t('kvYourTown')));
+}
+/* the opponents, read only */
+function kvOppView(app) {
+  const m = KV.map || {}, stats = m.stats || [];
+  if (m.kingdom) app.appendChild(el('p', 'status', t('kvKingdom') + ': ' + m.kingdom));
+  app.appendChild(el('p', 'muted', t('kvOppIntro')));
+  const grid = el('div', 'kvopps'); app.appendChild(grid);
+  const L = { h: t('kvThreatH'), m: t('kvThreatM'), l: t('kvThreatL') };
+  KV.opps.forEach(function (o) { grid.appendChild(kvOppCard(o, stats, null, L)); });
 }
