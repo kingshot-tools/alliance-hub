@@ -394,3 +394,21 @@ body{background-color:var(--bg);background-image:radial-gradient(1100px 500px at
 .btn.ghost{background:transparent;color:var(--acc);border:1px solid var(--line);box-shadow:none;min-height:42px;padding:8px 16px;cursor:pointer}
 .btn.ghost[hidden]{display:none}
 @media (max-width:480px){.topbrand .crest{width:28px;height:32px}.top .tools{gap:4px}.langs{padding-inline-start:6px;gap:2px}.langs select{max-width:92px;padding:0 2px}.top .env{display:none}}
+/* Swordland map */
+.mapbox{background:linear-gradient(180deg,var(--surf),var(--surf2));border:1px solid var(--line);border-radius:14px;padding:8px}
+.mapbox svg{width:100%;height:auto;display:block}
+.mapbox .b{cursor:pointer;transition:opacity .15s;outline:none}.mapbox .b:focus-visible circle{stroke-width:7}.mapbox .dim{opacity:.22}
+.mapbox .lbl{font:700 23px "Segoe UI",system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#0b1018;stroke-width:6px;stroke-linejoin:round;text-anchor:middle}
+.mapbox .sub{font:600 18px "Segoe UI",system-ui,sans-serif;fill:#f6d77a;paint-order:stroke;stroke:#0b1018;stroke-width:5px;text-anchor:middle}
+.swmaplay{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px;align-items:start;margin-bottom:12px}
+@media (max-width:860px){.swmaplay{grid-template-columns:1fr}}
+.swside{display:grid;gap:10px}
+.swt{--c:#8fa0ba;border-left:5px solid var(--c);cursor:pointer}
+.swt.on{box-shadow:0 0 0 1px var(--c),0 0 18px color-mix(in srgb,var(--c) 40%,transparent)}
+.swt .rhead strong{font-family:var(--serif)}
+.swt .bchips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.swt .bchips span{font-size:.78rem;border:1px solid var(--c);border-radius:999px;padding:1px 9px}
+.swt .pnames{font-size:.9rem;color:var(--muted);margin:4px 0 0}.swt .pnames b{color:var(--acc)}
+.paint{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.paint button{--c:#8fa0ba;border:2px solid var(--c);background:transparent;color:var(--fg);border-radius:999px;padding:6px 14px;font:inherit;font-weight:700;cursor:pointer;min-height:40px}
+.paint button.on{background:var(--c);color:#10151f}
+.mapbox{max-width:820px}.swmaplay .mapbox{max-width:none}

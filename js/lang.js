@@ -292,7 +292,9 @@ window.I18N = {
   "kvJoin": "Join {name}'s rally",
   "kvNotAvail": "Not available",
   "kvYouLead": "You lead this rally",
-  "bnNext": "Next battle"
+  "bnNext": "Next battle",
+  "swvMap": "Map",
+  "swvList": "List"
  },
  "it": {
   "legion": "Legione {n}",
@@ -586,7 +588,9 @@ window.I18N = {
   "kvJoin": "Unisciti al rally di {name}",
   "kvNotAvail": "Non disponibile",
   "kvYouLead": "Guidi tu questo rally",
-  "bnNext": "Prossima battaglia"
+  "bnNext": "Prossima battaglia",
+  "swvMap": "Mappa",
+  "swvList": "Elenco"
  },
  "es": {
   "legion": "Legión {n}",
@@ -880,7 +884,9 @@ window.I18N = {
   "kvJoin": "Únete al rally de {name}",
   "kvNotAvail": "No disponible",
   "kvYouLead": "Tú diriges este rally",
-  "bnNext": "Próxima batalla"
+  "bnNext": "Próxima batalla",
+  "swvMap": "Mapa",
+  "swvList": "Lista"
  },
  "de": {
   "legion": "Legion {n}",
@@ -1174,7 +1180,9 @@ window.I18N = {
   "kvJoin": "Tritt der Rally von {name} bei",
   "kvNotAvail": "Nicht verfügbar",
   "kvYouLead": "Du führst diese Rally",
-  "bnNext": "Nächste Schlacht"
+  "bnNext": "Nächste Schlacht",
+  "swvMap": "Karte",
+  "swvList": "Liste"
  },
  "th": {
   "legion": "กองทัพ {n}",
@@ -1468,7 +1476,9 @@ window.I18N = {
   "kvJoin": "เข้าร่วมแรลลี่ของ {name}",
   "kvNotAvail": "ไม่ว่าง",
   "kvYouLead": "คุณเป็นหัวหน้าแรลลี่นี้",
-  "bnNext": "ศึกถัดไป"
+  "bnNext": "ศึกถัดไป",
+  "swvMap": "แผนที่",
+  "swvList": "รายการ"
  },
  "zh": {
   "legion": "军团 {n}",
@@ -1762,7 +1772,9 @@ window.I18N = {
   "kvJoin": "加入 {name} 的集结",
   "kvNotAvail": "不可用",
   "kvYouLead": "你是这个集结的队长",
-  "bnNext": "下一场战斗"
+  "bnNext": "下一场战斗",
+  "swvMap": "地图",
+  "swvList": "列表"
  },
  "ar": {
   "legion": "الفيلق {n}",
@@ -2056,6 +2068,8 @@ window.I18N = {
   "kvJoin": "انضم إلى تجمّع {name}",
   "kvNotAvail": "غير متاح",
   "kvYouLead": "أنت تقود هذا التجمّع",
-  "bnNext": "المعركة القادمة"
+  "bnNext": "المعركة القادمة",
+  "swvMap": "الخريطة",
+  "swvList": "القائمة"
  }
 };

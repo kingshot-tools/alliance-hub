@@ -285,6 +285,27 @@ function swPlanTab(body) {
   const list = view === 'A' ? SWP.BUILD_A : SWP.BUILD_B.filter(function (b) { return b !== 'Swordshrine'; });
   const bc = el('div', 'card'); body.appendChild(bc); bc.appendChild(el('strong', '', 'Buildings of Plan ' + view + ' (first capture)'));
   if (view === 'B') bc.appendChild(el('p', 'hint', 'In Plan B the Swordshrine is taken at the end by a final rally of the 3 strongest players, so it is not given to a team.'));
+  { /* the map: choose a team, then click buildings to give them to it */
+    if (SL.paint == null || (SL.paint !== 'none' && SL.paint >= g.teams.length)) SL.paint = 0;
+    const own = {}; g.teams.forEach(function (_, ti) { ((g.bld[view][ti]) || []).forEach(function (b) { if (own[b] == null && list.indexOf(b) !== -1) own[b] = ti; }); });
+    const bar = el('div', 'paint'); bc.appendChild(bar);
+    bar.appendChild(el('span', 'muted', 'Click a building on the map to give it to:'));
+    g.teams.concat([null]).forEach(function (_, ti) {
+      const isNone = ti === g.teams.length, key = isNone ? 'none' : ti;
+      const pb = el('button', SL.paint === key ? 'on' : '', isNone ? 'Nobody' : 'Team ' + (ti + 1)); pb.type = 'button'; pb.style.setProperty('--c', isNone ? '#8fa0ba' : SWM.COLORS[ti % SWM.COLORS.length]);
+      pb.setAttribute('aria-pressed', String(SL.paint === key));
+      pb.addEventListener('click', function () { SL.paint = key; const y = window.scrollY; drawSL(); window.scrollTo(0, y); }); bar.appendChild(pb);
+    });
+    const mo = { buildings: view === 'B' ? SWP.BUILD_B : SWP.BUILD_A, teams: g.teams.map(function (_, ti) { return { label: 'Team ' + (ti + 1), lead: '' }; }), own: own, sel: null, special: view === 'B' ? { 'Swordshrine': 'Final rally' } : {} };
+    mo.onClick = function (b) {
+      if (list.indexOf(b) === -1) return;
+      g.teams.forEach(function (_, ti) { g.bld[view][ti] = ((g.bld[view][ti]) || []).filter(function (x) { return x !== b; }); });
+      if (SL.paint !== 'none') (g.bld[view][SL.paint] = g.bld[view][SL.paint] || []).push(b);
+      swDirty(); const y = window.scrollY; drawSL(); window.scrollTo(0, y);
+    };
+    bc.appendChild(SWM.make(mo).el);
+    bc.appendChild(el('p', 'hint', 'The table below does the same with ticks, and also lets one building belong to more than one team.'));
+  }
   const wrap = el('div', 'gridwrap'); bc.appendChild(wrap);
   const tbl = document.createElement('table'); tbl.className = 'bmatrix'; wrap.appendChild(tbl);
   const hr = tbl.insertRow(); hr.appendChild(el('th', '', 'Team')); list.forEach(function (b) { hr.appendChild(el('th', '', b)); });
