@@ -480,7 +480,11 @@ window.I18N = {
   "fmRFull": "Full text of the rules",
   "fmStartTest": "Start a test",
   "fmBannerT": "Same fight every time. Check the rules in 30 seconds.",
-  "fmBannerGo": "See the rules"
+  "fmBannerGo": "See the rules",
+  "tcNames": "Names",
+  "tcCards": "Cards",
+  "tcLead": "Leader",
+  "tcYou": "You"
  },
  "it": {
   "legion": "Legione {n}",
@@ -962,7 +966,11 @@ window.I18N = {
   "fmRFull": "Testo completo delle regole",
   "fmStartTest": "Inizia un test",
   "fmBannerT": "Stesso combattimento ogni volta. Guarda le regole in 30 secondi.",
-  "fmBannerGo": "Vedi le regole"
+  "fmBannerGo": "Vedi le regole",
+  "tcNames": "Nomi",
+  "tcCards": "Carte",
+  "tcLead": "Leader",
+  "tcYou": "Tu"
  },
  "es": {
   "legion": "Legión {n}",
@@ -1444,7 +1452,11 @@ window.I18N = {
   "fmRFull": "Texto completo de las reglas",
   "fmStartTest": "Empezar una prueba",
   "fmBannerT": "La misma pelea cada vez. Mira las reglas en 30 segundos.",
-  "fmBannerGo": "Ver las reglas"
+  "fmBannerGo": "Ver las reglas",
+  "tcNames": "Nombres",
+  "tcCards": "Tarjetas",
+  "tcLead": "Líder",
+  "tcYou": "Tú"
  },
  "de": {
   "legion": "Legion {n}",
@@ -1926,7 +1938,11 @@ window.I18N = {
   "fmRFull": "Vollständiger Regeltext",
   "fmStartTest": "Test starten",
   "fmBannerT": "Jedes Mal derselbe Kampf. Sieh dir die Regeln in 30 Sekunden an.",
-  "fmBannerGo": "Regeln ansehen"
+  "fmBannerGo": "Regeln ansehen",
+  "tcNames": "Namen",
+  "tcCards": "Karten",
+  "tcLead": "Anführer",
+  "tcYou": "Du"
  },
  "th": {
   "legion": "กองทัพ {n}",
@@ -2408,7 +2424,11 @@ window.I18N = {
   "fmRFull": "กติกาฉบับเต็ม",
   "fmStartTest": "เริ่มทดสอบ",
   "fmBannerT": "ศึกเดิมทุกครั้ง ดูกติกาใน 30 วินาที",
-  "fmBannerGo": "ดูกติกา"
+  "fmBannerGo": "ดูกติกา",
+  "tcNames": "รายชื่อ",
+  "tcCards": "การ์ด",
+  "tcLead": "หัวหน้า",
+  "tcYou": "คุณ"
  },
  "zh": {
   "legion": "军团 {n}",
@@ -2890,7 +2910,11 @@ window.I18N = {
   "fmRFull": "规则全文",
   "fmStartTest": "开始测试",
   "fmBannerT": "每次同一场战斗。30秒看完规则。",
-  "fmBannerGo": "查看规则"
+  "fmBannerGo": "查看规则",
+  "tcNames": "名单",
+  "tcCards": "卡片",
+  "tcLead": "队长",
+  "tcYou": "你"
  },
  "ar": {
   "legion": "الفيلق {n}",
@@ -3372,6 +3396,10 @@ window.I18N = {
   "fmRFull": "النص الكامل للقواعد",
   "fmStartTest": "ابدأ اختبارًا",
   "fmBannerT": "المعركة نفسها كل مرة. اطّلع على القواعد في 30 ثانية.",
-  "fmBannerGo": "اعرض القواعد"
+  "fmBannerGo": "اعرض القواعد",
+  "tcNames": "الأسماء",
+  "tcCards": "بطاقات",
+  "tcLead": "القائد",
+  "tcYou": "أنت"
  }
 };

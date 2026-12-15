@@ -35,6 +35,7 @@ function drawPlanView(app) {
     const b = el('button', 'tab', t('hourN', { n: h })); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(h === PV.hour));
     b.addEventListener('click', function () { PV.hour = h; drawPlanView(document.getElementById('app')); }); tabs.appendChild(b);
   })(hh);
+  { const tr = el('div'); tr.appendChild(TC.toggle(function () { drawPlanView(document.getElementById('app')); })); app.appendChild(tr); TC.warm(PV.server, function () { drawPlanView(document.getElementById('app')); }); }
   const h = PV.hour, board = el('div', 'board'); app.appendChild(board);
   function person(x) { const li = el('div', 'pn2' + (isMe(x.n) ? ' me' : ''), ''); li.appendChild(el('span', '', x.n)); li.appendChild(el('small', '', x.a)); if (isMe(x.n)) li.title = t('plMe'); return li; }
   let any = false;
@@ -44,13 +45,14 @@ function drawPlanView(app) {
     const c = el('div', 'rcard'); const hd = el('div', 'rhead');
     hd.appendChild(el('strong', '', t('plLeader') + ': ' + r.leader + ' · ' + r.alliance)); hd.appendChild(el('span', 'chip', members.length + '/' + plan.size));
     if (r.rule === 'tg8t11') hd.appendChild(el('span', 'chip', t('plRule8'))); c.appendChild(hd);
-    const ul = el('div', 'members col1'); members.forEach(function (m) { ul.appendChild(person(m)); }); c.appendChild(ul);
+    if (TC.mode() === 'cards') c.appendChild(TC.cards(PV.server, members.map(function (m) { return { n: m.n, sub: m.a, me: isMe(m.n) }; })));
+    else { const ul = el('div', 'members col1'); members.forEach(function (m) { ul.appendChild(person(m)); }); c.appendChild(ul); }
     if (notes[r.id]) c.appendChild(el('p', 'notetext', notes[r.id]));
     board.appendChild(c);
   });
   if (!any) board.appendChild(el('p', 'muted', t('plNoRally')));
   const rs = (plan.reserve || {})[String(h)] || [];
-  if (rs.length) { const c = el('div', 'rcard reserve'); c.appendChild(el('strong', '', t('plReserve'))); const ul = el('div', 'members col1'); rs.forEach(function (m) { ul.appendChild(person(m)); }); c.appendChild(ul); board.appendChild(c); }
+  if (rs.length) { const c = el('div', 'rcard reserve'); c.appendChild(el('strong', '', t('plReserve'))); if (TC.mode() === 'cards') c.appendChild(TC.cards(PV.server, rs.map(function (m) { return { n: m.n, sub: m.a, me: isMe(m.n) }; }))); else { const ul = el('div', 'members col1'); rs.forEach(function (m) { ul.appendChild(person(m)); }); c.appendChild(ul); } board.appendChild(c); }
   const pts = plan.points || [];
   if (pts.length) {
     const det = document.createElement('details'); det.className = 'card'; det.appendChild(el('summary', '', t('plPoints') + ' (' + pts.length + ')'));

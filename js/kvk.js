@@ -203,6 +203,7 @@ function kvPlan(app) {
     const b = el('button', x[0] === vmode ? 'on' : '', x[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(x[0] === vmode));
     b.addEventListener('click', function () { try { localStorage.setItem('hub_kvv', x[0]); } catch (e) {} drawKvk(); }); vseg.appendChild(b);
   });
+  vseg.appendChild(TC.toggle(drawKvk)); TC.warm(KV.server, drawKvk);
   let grid;
   if (vmode === 'map') {
     const lay = el('div', 'swmaplay'); colR.appendChild(lay);
@@ -217,7 +218,8 @@ function kvPlan(app) {
     const c = el('div', 'card kvrally' + (mine && mine.r === r ? ' mine' : '')); grid.appendChild(c);
     const h = el('div', 'ev-head'); h.appendChild(el('strong', '', label(r))); h.appendChild(el('span', 'chip', (r.members || []).length + '/' + r.cap)); c.appendChild(h);
     c.appendChild(el('p', 'muted', t('kvLeader') + ': ' + r.leader));
-    const ul = el('ul', 'kvmem'); (r.members || []).forEach(function (n) { ul.appendChild(el('li', KVR.key(n) === me ? 'me' : '', n)); }); c.appendChild(ul);
+    if (TC.mode() === 'cards') c.appendChild(TC.cards(KV.server, [{ n: r.leader, lead: true, me: KVR.key(r.leader) === me }].concat((r.members || []).map(function (n) { return { n: n, me: KVR.key(n) === me }; }))));
+    else { const ul = el('ul', 'kvmem'); (r.members || []).forEach(function (n) { ul.appendChild(el('li', KVR.key(n) === me ? 'me' : '', n)); }); c.appendChild(ul); }
   });
 }
 

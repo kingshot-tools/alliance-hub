@@ -40,6 +40,7 @@ function drawSwView(app) {
     const b = el('button', o[0] === vmode ? 'on' : '', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(o[0] === vmode));
     b.addEventListener('click', function () { try { localStorage.setItem('hub_swv', o[0]); } catch (e) {} drawSwView(document.getElementById('app')); }); vseg.appendChild(b);
   });
+  vseg.appendChild(TC.toggle(function () { drawSwView(document.getElementById('app')); })); TC.warm(SV.server, function () { drawSwView(document.getElementById('app')); });
   if (vmode === 'map') swvMapBlock(app, L, isMe, notes);
   const board = el('div', 'board'); app.appendChild(board);
   function person(n, lead) { const li = el('div', 'pn2' + (isMe(n) ? ' me' : '')); li.appendChild(el('span', '', n)); if (lead) li.appendChild(el('small', '', '★ ' + t('swvLead'))); return li; }
@@ -47,13 +48,14 @@ function drawSwView(app) {
     const c = el('div', 'rcard'), hd = el('div', 'rhead'); hd.appendChild(el('strong', '', t('swvTeam', { n: g.key.slice(1) }))); hd.appendChild(el('span', 'chip', String(g.members.length))); c.appendChild(hd);
     const b = ((L.plans || {})[L.plan] || {})[g.key] || [];
     if (b.length) c.appendChild(el('p', 'prob', t('swvFirst') + ': ' + b.join(', ')));
-    const ul = el('div', 'members col1'); g.members.forEach(function (m) { ul.appendChild(person(m.n, m.lead)); }); c.appendChild(ul);
+    if (TC.mode() === 'cards') c.appendChild(TC.cards(SV.server, g.members.map(function (m) { return { n: m.n, lead: m.lead, me: isMe(m.n) }; })));
+    else { const ul = el('div', 'members col1'); g.members.forEach(function (m) { ul.appendChild(person(m.n, m.lead)); }); c.appendChild(ul); }
     if (notes[g.key]) c.appendChild(el('p', 'notetext', notes[g.key]));
     board.appendChild(c);
   });
   function plain(title, names, text, cls) {
     if (!names || !names.length) return; const c = el('div', 'rcard' + (cls ? ' ' + cls : '')); c.appendChild(el('strong', '', title)); if (text) c.appendChild(el('p', 'hint', text));
-    const ul = el('div', 'members col1'); names.forEach(function (n) { ul.appendChild(person(n)); }); c.appendChild(ul); board.appendChild(c);
+    if (TC.mode() === 'cards') c.appendChild(TC.cards(SV.server, names.map(function (n) { return { n: n, me: isMe(n) }; }))); else { const ul = el('div', 'members col1'); names.forEach(function (n) { ul.appendChild(person(n)); }); c.appendChild(ul); } board.appendChild(c);
   }
   if (L.plan === 'B') plain(t('swvFinal'), L.finalRally, t('swvFinalText', { m: tm.b }));
   plain(t('swvCarts').split(':')[0], L.carts, t('swvCarts').indexOf(':') !== -1 ? t('swvCarts').split(':').slice(1).join(':').trim() : '', 'reserve');
@@ -79,7 +81,8 @@ function swvMapBlock(app, L, isMe, notes) {
     const c = el('div', 'card swt'); c.style.setProperty('--c', SWM.COLORS[i % SWM.COLORS.length]);
     const hd = el('div', 'rhead'); hd.appendChild(el('strong', '', teams[i].label)); hd.appendChild(el('span', 'chip', String(g.members.length))); c.appendChild(hd);
     const bl = el('div', 'bchips'); (plans[g.key] || []).forEach(function (b) { bl.appendChild(el('span', '', b)); }); if (bl.childNodes.length) c.appendChild(bl);
-    const pn = el('p', 'pnames'); g.members.forEach(function (mm, k) { if (k) pn.appendChild(document.createTextNode(', ')); const nm = el(isMe(mm.n) ? 'b' : 'span', '', mm.n + (mm.lead ? ' ★' : '')); pn.appendChild(nm); }); c.appendChild(pn);
+    if (TC.mode() === 'cards') c.appendChild(TC.cards(SV.server, g.members.map(function (mm) { return { n: mm.n, lead: mm.lead, me: isMe(mm.n) }; })));
+    else { const pn = el('p', 'pnames'); g.members.forEach(function (mm, k) { if (k) pn.appendChild(document.createTextNode(', ')); const nm = el(isMe(mm.n) ? 'b' : 'span', '', mm.n + (mm.lead ? ' ★' : '')); pn.appendChild(nm); }); c.appendChild(pn); }
     if (notes[g.key]) c.appendChild(el('p', 'notetext', notes[g.key]));
     c.addEventListener('click', function () { pick(i); }); side.appendChild(c); cards.push(c);
   });
