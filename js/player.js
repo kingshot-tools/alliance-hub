@@ -103,8 +103,8 @@ function renderLeadPlayers(server) {
     app.appendChild(el('p', 'muted', t('loading')));
     DB.communityByNumber(server).then(function (c) {
       if (!c) throw new Error('nosrv'); LP.c = c; return Promise.all([API.rpc('pl_list', { p_community: c.id }), API.rpc('pl_move_list', { p_community: c.id }).catch(function () { return []; }),
-        API.rpc('kv_history', { p_community: c.id }).catch(function () { return []; }), API.rpc('kv_aliases', { p_community: c.id }).catch(function () { return []; }), Faces.load(server)]);
-    }).then(function (x) { LP.list = x[0]; LP.moves = x[1] || []; lpHistory(x[2], x[3]); drawLeadPlayers(); })
+        API.rpc('kv_history', { p_community: c.id }).catch(function () { return []; }), API.rpc('kv_aliases', { p_community: c.id }).catch(function () { return []; }), Faces.load(server), API.rpc('fm_counts', { p_community: c.id }).catch(function () { return []; })]);
+    }).then(function (x) { LP.list = x[0]; LP.moves = x[1] || []; LP.fm = {}; (x[5] || []).forEach(function (r) { LP.fm[r.player_id] = r.tests; }); lpHistory(x[2], x[3]); drawLeadPlayers(); })
       .catch(function (e) { app.textContent = ''; app.appendChild(e.message === 'nosrv' ? el('p', 'msg err', t('srvNotFound')) : loadFail(e)); });
   });
 }
@@ -136,7 +136,8 @@ function drawLeadPlayers() {
   lpMoves(app);
   const tags = []; LP.list.forEach(function (p) { if (tags.indexOf(p.tag) === -1) tags.push(p.tag); });
   if (tags.length > 1) { const row = el('div', 'chips'); [['all', 'All']].concat(tags.map(function (x) { return [x, x]; })).forEach(function (x) { row.appendChild(swChip(x[1], LP.ally === x[0], function () { LP.ally = x[0]; drawLeadPlayers(); })); }); app.appendChild(row); }
-  const inAlly = LP.list.filter(function (p) { return LP.ally === 'all' || p.tag === LP.ally; });
+  const inAlly = LP.list.filter(function (p) { return (LP.ally === 'all' || p.tag === LP.ally) && (!LP.noTest || (p.status === 'approved' && !(LP.fm && LP.fm[p.id]))); });
+  { const nt = el('label', 'fmchk lpnotest'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!LP.noTest; cb.addEventListener('change', function () { LP.noTest = cb.checked; drawLeadPlayers(); }); nt.appendChild(cb); nt.appendChild(el('span', '', 'Show only players who never did a formation test')); app.appendChild(nt); }
   if (!inAlly.length) { app.appendChild(el('p', 'muted', 'Nobody has registered yet. Send your players the link of the site and ask them to choose Register.')); return; }
   const sf = el('div', 'fld'); const sl = el('label', 'lbl', 'Search a player'); const si = document.createElement('input'); si.type = 'search'; si.value = LP.q || ''; si.placeholder = 'Type part of a name'; si.autocomplete = 'off';
   sl.appendChild(si); sf.appendChild(sl); app.appendChild(sf);
@@ -157,6 +158,7 @@ function drawLeadPlayers() {
       const h = el('div', 'ev-head'); const nm = el('span', 'nmgrp'); nm.appendChild(Faces.el(LP.server, KVR.key(p.name), p.name)); nm.appendChild(el('strong', '', p.name)); h.appendChild(nm); h.appendChild(el('span', 'chip', p.tag));
       const hs = p.status === 'approved' && LP.hist ? LP.hist[KVR.key(p.name)] : null;
       if (hs && hs.assigned) h.appendChild(el('span', 'chip rel ' + (hs.rate >= 0.8 ? 'ok' : hs.rate < 0.5 ? 'warn' : ''), 'Reliability ' + Math.round(hs.rate * 100) + '% (' + hs.present + '/' + hs.assigned + ')'));
+      if (p.status === 'approved' && LP.fm) { const n = LP.fm[p.id] || 0; h.appendChild(el('span', 'chip fmtests ' + (n ? 'ok' : 'warn'), n ? 'Formation test: ' + n : 'No formation test yet')); }
       r.appendChild(h);
       const bar = el('div', 'btnrow'); r.appendChild(bar);
       function act(label, cls, fn, confirmText) {

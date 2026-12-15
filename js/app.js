@@ -12,6 +12,7 @@ function route() {
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/people\/?$/))) renderLeaders(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/players\/?$/))) renderLeadPlayers(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/me\/?$/))) { const sv = Number(m[1]); guard(sv, function () { renderProfile(sv); }); }
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/formation\/?$/))) { const sv = Number(m[1]); guard(sv, function () { renderFormation(sv); }); }
   else if (h === '#/account') renderAccount();
   else if (/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) renderRally();
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/crests\/?$/))) renderLeadCrests(Number(m[1]));

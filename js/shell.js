@@ -157,7 +157,9 @@ const Shell = {
     nav.appendChild(el('div', 'navh', t('navTools')));
     link(n ? '#/' + n + '/rally' : '#/rally', 'tool', t('rcName'), /\/rally\/?$/.test(h));
     if (!n) off('clock', t('navSchedule'));
-    if (!n || Shell.isMember()) { off('users', t('navFormation')); off('book', t('navGuide')); }
+    if (n && Shell.isMember()) link('#/' + n + '/formation', 'users', t('navFormation'), /\/formation\/?$/.test(h));
+    else if (!n) off('users', t('navFormation'));
+    if (!n || Shell.isMember()) off('book', t('navGuide'));
     if ((n && Shell.isLeader()) || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
     if (n && Shell.isLeader()) {
       link('#/' + n + '/lead', 'lock', t('lnLead'), /\/lead\/?$/.test(h));
@@ -185,6 +187,7 @@ const Shell = {
       else if (/\/lead\/people\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Leaders']); }
       else if (/\/lead\/buffs\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([t('navBuffs')]); }
       else if (/\/buffs\/?$/.test(h)) parts.push([t('navBuffs')]);
+      else if (/\/formation\/?$/.test(h)) parts.push([t('navFormation')]);
       else if ((m = h.match(/\/lead\/([0-9a-f-]{36})$/i))) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([evName(m[1])]); }
       else if (/\/lead\/?$/.test(h)) parts.push([t('lnLead')]);
     }

@@ -13,7 +13,7 @@ function uiDialog(text, opt, done) {
   const p = document.createElement('p'); p.textContent = text; d.appendChild(p);
   let inp = null; if (opt.prompt) { inp = document.createElement('input'); inp.type = 'text'; inp.value = opt.value || ''; inp.maxLength = 40; d.appendChild(inp); }
   const row = document.createElement('div'); row.className = 'btnrow'; d.appendChild(row);
-  const no = document.createElement('button'); no.type = 'button'; no.className = 'btn small'; no.textContent = 'Cancel';
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'btn small'; no.textContent = opt.cancel || 'Cancel';
   const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn small dlg-ok' + (opt.danger ? ' danger' : ''); ok.textContent = opt.ok || 'OK';
   row.appendChild(no); row.appendChild(ok);
   function close(v) { document.removeEventListener('keydown', key, true); if (ov.parentNode) ov.parentNode.removeChild(ov); if (prev && prev.focus) prev.focus(); done(v); }
@@ -43,7 +43,7 @@ function uiPick(opt) {
   const add = document.createElement('div'); add.className = 'pickrow'; const ni = document.createElement('input'); ni.type = 'text'; ni.maxLength = 40; ni.placeholder = 'A name that is not in the list'; add.appendChild(ni);
   const ab = document.createElement('button'); ab.type = 'button'; ab.className = 'btn small'; ab.textContent = 'Add name'; add.appendChild(ab); d.appendChild(add);
   const row = document.createElement('div'); row.className = 'btnrow'; d.appendChild(row);
-  const no = document.createElement('button'); no.type = 'button'; no.className = 'btn small'; no.textContent = 'Cancel';
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'btn small'; no.textContent = opt.cancel || 'Cancel';
   const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn small dlg-ok'; ok.textContent = 'Save'; row.appendChild(no); row.appendChild(ok);
   const all = opt.roster.slice().sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; }).concat(extra.map(function (n) { return { name: n, tag: '' }; }));
   function nsel() { return Object.keys(sel).length; }
