@@ -2,7 +2,7 @@
 let FM = null;
 function renderFormation(server) {
   const app = document.getElementById('app'); app.textContent = ''; app.classList.add('narrow');
-  if (!FM || FM.server !== server) FM = { server: server, tab: 'new', checks: [0, 0, 0, 0, 0, 0, 0], inf: 50, cav: 5, arc: 45, heroes: ['', '', ''], opp: '', note: '', runs: [[], [], [], [], []].map(function () { return ['', '']; }), pick: [], opened: {}, oppFilter: '', busy: false };
+  if (!FM || FM.server !== server) FM = { server: server, tab: 'new', checks: [0, 0, 0, 0, 0, 0], inf: 50, cav: 5, arc: 45, heroes: ['', '', ''], opp: '', note: '', runs: [[], [], [], [], []].map(function () { return ['', '']; }), pick: [], opened: {}, oppFilter: '', busy: false };
   app.appendChild(el('p', 'muted', t('loading')));
   DB.communityByNumber(server).then(function (c) {
     if (!c) throw new Error('nosrv'); FM.c = c;
@@ -15,7 +15,7 @@ function fmNum(v) { const s = String(v == null ? '' : v).replace(/[^0-9]/g, '');
 function fmFmt(x) { return x == null ? '–' : Math.round(x).toLocaleString('en-US'); }
 function fmRunsNow() { return FM.runs.map(function (r) { return { k: fmNum(r[0]), l: fmNum(r[1]) }; }); }
 function drawFormation() {
-  const app = document.getElementById('app'); app.textContent = ''; app.classList.remove('narrow', 'wide'); app.classList.add(FM.tab === 'rules' ? 'narrow' : 'wide');
+  const app = document.getElementById('app'); app.textContent = ''; app.classList.remove('narrow', 'wide'); app.classList.add('wide');
   app.appendChild(el('h1', '', t('navFormation')));
   app.appendChild(el('p', 'muted', t('fmIntro')));
   const tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist'); app.appendChild(tabs);
@@ -29,9 +29,11 @@ function drawFormation() {
 /* ---------- new test ---------- */
 function fmNew(root) {
   root.className = 'fmcols'; const box = el('div', 'fmleft'); root.appendChild(box); const rbox = el('div', 'fmright'); root.appendChild(rbox);
+  if (!FM.tests.length) { const bn = el('div', 'fmbanner'); bn.appendChild(el('span', '', t('fmBannerT'))); const go = el('button', 'btn small', t('fmBannerGo')); go.type = 'button'; go.addEventListener('click', function () { FM.tab = 'rules'; drawFormation(); }); bn.appendChild(go); box.appendChild(bn); }
   const c1 = el('div', 'card'); box.appendChild(c1); c1.appendChild(el('strong', '', t('fmStep1'))); c1.appendChild(el('p', 'muted', t('fmLockIntro')));
+  const ICO = ['⚔️', '🪖', '⭐', '🏰', '🐾', '🎯'];
   FM.checks.forEach(function (on, i) {
-    const l = el('label', 'fmchk'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!on; cb.className = 'fmcheck';
+    const l = el('label', 'fmchk'); l.appendChild(el('span', 'fmico', ICO[i])); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!on; cb.className = 'fmcheck';
     cb.addEventListener('change', function () { FM.checks[i] = cb.checked ? 1 : 0; }); l.appendChild(cb); l.appendChild(el('span', '', t('fmC' + (i + 1)))); c1.appendChild(l);
   });
   const c2 = el('div', 'card'); box.appendChild(c2); c2.appendChild(el('strong', '', t('fmStep2')));
@@ -53,7 +55,7 @@ function fmNew(root) {
   oi.addEventListener('input', function () { FM.opp = oi.value; }); c2.appendChild(oi);
   c2.appendChild(el('label', 'lbl', t('fmNote'))); const ni = document.createElement('input'); ni.type = 'text'; ni.maxLength = 80; ni.placeholder = t('fmNotePh'); ni.className = 'fm-note'; ni.value = FM.note; ni.addEventListener('input', function () { FM.note = ni.value; }); c2.appendChild(ni);
 
-  const c3 = el('div', 'card'); rbox.appendChild(c3); c3.appendChild(el('strong', '', t('fmStep3'))); c3.appendChild(el('p', 'muted', t('fmRunsHint')));
+  const c3 = el('div', 'card'); rbox.appendChild(c3); c3.appendChild(el('strong', '', t('fmStep3'))); c3.appendChild(el('p', 'muted', t('fmRunsHint'))); c3.appendChild(el('p', 'fmheal', '❤️‍🩹 ' + t('fmHealTip')));
   const grid = el('div', 'fmruns'); c3.appendChild(grid);
   const res = el('div', 'fmres'); c3.appendChild(res);
   function drawRuns() {
@@ -99,7 +101,7 @@ function fmNew(root) {
     API.request('POST', '/fm_tests', { community_id: FM.c.id, inf: inf, cav: cav, arc: arc, heroes: heroes, opponent: FMR.norm(FM.opp).slice(0, 40), note: FMR.norm(FM.note).slice(0, 80), runs: rn.map(function (r) { return [r.k, r.l]; }) }, { Prefer: 'return=representation' }).then(function (r) {
       const row = Array.isArray(r) ? r[0] : r; FM.busy = false;
       FM.tests.unshift(FMR.prep(row || { inf: inf, cav: cav, arc: arc, heroes: heroes, opponent: FM.opp, note: FM.note, runs: rn.map(function (x) { return [x.k, x.l]; }) }));
-      FM.runs = [0, 1, 2, 3, 4].map(function () { return ['', '']; }); FM.checks = [0, 0, 0, 0, 0, 0, 0]; FM.tab = 'res'; uiToast(t('fmSaved'), 'ok'); drawFormation();
+      FM.runs = [0, 1, 2, 3, 4].map(function () { return ['', '']; }); FM.checks = [0, 0, 0, 0, 0, 0]; FM.tab = 'res'; uiToast(t('fmSaved'), 'ok'); drawFormation();
     }).catch(function (e) { FM.busy = false; save.disabled = false; say('fmErrSave'); });
   });
   drawRuns();
@@ -188,6 +190,23 @@ function fmAnalysis(box) {
   a.heroes.forEach(function (x) { const r = el('div', 'fmhero'); r.appendChild(el('strong', '', x.name)); r.appendChild(el('span', 'chip ' + (x.label === 'above' ? 'ok' : x.label === 'below' ? 'warn' : ''), t(x.label === 'above' ? 'fmAbvA' : x.label === 'below' ? 'fmBelA' : 'fmAvgA'))); r.appendChild(el('span', 'muted', 'EI ' + FMR.f3(x.ei) + ' · ' + t('fmInTests', { c: fmCnt(x.n), k: fmFmt(x.kill) }))); ch.appendChild(r); });
 }
 function fmRules(box) {
-  const c = el('div', 'card'); box.appendChild(c); c.appendChild(el('strong', '', t('fmRulesH')));
-  for (let i = 1; i <= 5; i++) c.appendChild(el('p', '', t('fmRules' + i)));
+  const hero = el('div', 'fmrhero'); hero.appendChild(el('b', '', t('fmRBanner'))); hero.appendChild(el('span', '', t('fmRBannerS'))); box.appendChild(hero);
+  const lc = el('div', 'card'); box.appendChild(lc); lc.appendChild(el('h2', 'fmrh', '🔒 ' + t('fmRLocked')));
+  const lk = el('div', 'fmlocks'); lc.appendChild(lk);
+  [['⚔️', 1], ['🪖', 2], ['⭐', 3], ['🏰', 4], ['🐾', 5], ['🎯', 6]].forEach(function (x) { const d = el('div', 'fmlock'); d.appendChild(el('span', 'e', x[0])); d.appendChild(el('b', '', t('fmL' + x[1]))); d.appendChild(el('small', '', t('fmL' + x[1] + 's'))); lk.appendChild(d); });
+  lc.appendChild(el('p', 'fmheal', '❤️‍🩹 ' + t('fmHealTip')));
+  const g = el('div', 'fmrgrid'); box.appendChild(g);
+  const c1 = el('div', 'card'); g.appendChild(c1); c1.appendChild(el('h2', 'fmrh', '🔁 ' + t('fmREach')));
+  const st = el('div', 'fmsteps'); c1.appendChild(st); [1, 2, 3, 4].forEach(function (i) { const d = el('div', 'fmst'); d.appendChild(el('div', 'n', String(i))); d.appendChild(el('span', '', t('fmS' + i))); st.appendChild(d); });
+  const c2 = el('div', 'card'); g.appendChild(c2); c2.appendChild(el('h2', 'fmrh', '📊 ' + t('fmRScore'))); c2.appendChild(el('div', 'fmformula', t('fmFormula')));
+  const tri = el('div', 'fmtri'); c2.appendChild(tri); [['g', 'fmAbove1', 'fmWinT'], ['e0', null, 'fmEqualT'], ['r', 'fmBelow1', 'fmLoseT']].forEach(function (x) { const d = el('div', x[0], x[1] ? t(x[1]) : '1.00'); d.appendChild(el('small', '', t(x[2]))); tri.appendChild(d); });
+  const c3 = el('div', 'card'); g.appendChild(c3); c3.appendChild(el('h2', 'fmrh', '🍀 ' + t('fmRLuck'))); c3.appendChild(el('p', 'muted', t('fmRLuckS')));
+  const sp = el('div', 'fmstrip'); c3.appendChild(sp); [['0.95', 'fmLowest'], ['1.12'], ['1.18'], ['1.20'], ['1.35', 'fmHighest']].forEach(function (x) { const d = el('div', x[1] ? 'x' : '', x[0]); if (x[1]) d.appendChild(el('small', '', t(x[1]))); sp.appendChild(d); });
+  const fin = el('div', 'fmfinal', t('fmFinalEi') + ' '); fin.appendChild(el('b', '', '1.167')); c3.appendChild(fin);
+  const c4 = el('div', 'card'); g.appendChild(c4); c4.appendChild(el('h2', 'fmrh', '🏅 ' + t('fmRWins')));
+  const vs = el('div', 'fmvs'); c4.appendChild(vs); [['fmSetupA', '1.18', 'win'], null, ['fmSetupB', '1.16', '']].forEach(function (x) { if (!x) { vs.appendChild(el('span', '', 'vs')); return; } const d = el('div', 'box ' + x[2]); d.appendChild(el('small', '', t(x[0]))); d.appendChild(el('b', '', x[1])); vs.appendChild(d); });
+  c4.appendChild(el('div', 'fmverdict2', t('fmRVerdict')));
+  box.appendChild(el('div', 'fmkey', t('fmRClose')));
+  const dt = document.createElement('details'); dt.className = 'fmfull'; dt.appendChild(el('summary', '', t('fmRFull'))); for (let i = 1; i <= 5; i++) dt.appendChild(el('p', '', t('fmRules' + i))); box.appendChild(dt);
+  const go = el('button', 'btn fmsave', t('fmStartTest')); go.type = 'button'; go.addEventListener('click', function () { FM.tab = 'new'; drawFormation(); window.scrollTo(0, 0); }); box.appendChild(go);
 }
