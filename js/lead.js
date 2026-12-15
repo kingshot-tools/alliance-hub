@@ -79,7 +79,7 @@ function loadLE() {
     API.get('/fd_assignments?select=registration_id,hour,rally_id&event_id=eq.' + q), API.get('/fd_notes?select=rally_id,body&event_id=eq.' + q)
   ]).then(function (x) {
     LE.ev = x[0][0]; if (!LE.ev) throw new Error('event not found');
-    return Promise.all([API.get('/alliances?select=id,tag&community_id=eq.' + encodeURIComponent(LE.ev.community_id)), API.rpc('can_manage', { p_community: LE.ev.community_id, p_alliance: LE.ev.alliance_id })]).then(function (y) {
+    return Promise.all([API.get('/alliances?select=id,tag&community_id=eq.' + encodeURIComponent(LE.ev.community_id)), API.rpc('can_manage_event', { p_event: LE.id })]).then(function (y) {
       if (!y[1]) throw new Error('not leadership of this server');
       LE.allies = {}; y[0].forEach(function (a) { LE.allies[a.id] = a.tag; });
       LE.players = x[1].map(function (r) {
@@ -99,7 +99,7 @@ function loadLE() {
 function pById(id) { return LE.players.filter(function (p) { return p.id === id; })[0]; }
 function sizeOf() { const n = Number((LE.ev.settings || {}).rally_size); return n >= 1 && n <= 30 ? n : 8; }
 function planOpt() { return { partialFirst: (LE.ev.settings || {}).partial_needs_first_hour !== false, fillWeak: LE.fillWeak }; }
-function say(text, kind) { LE.msg = text ? { text: text, kind: kind || 'ok' } : null; }
+function say(text, kind) { LE.msg = text ? { text: text, kind: kind || 'ok' } : null; if (text) uiToast(text, kind); }
 
 function drawLE() {
   const app = document.getElementById('app'); const keepY = window.scrollY; app.textContent = '';
@@ -155,21 +155,20 @@ function drawPlayersTab(body) {
     LE.players.forEach(function (p) {
       if (q && p.name.toLowerCase().indexOf(q) === -1) return; n++;
       const c = el('div', 'card prow'); const top = el('div', 'ev-head');
-      top.appendChild(el('strong', '', p.name + ' · ' + p.ally)); top.appendChild(el('span', 'chip ' + (p.obj === 'max' ? 'ok' : 'warn'), p.obj === 'max' ? 'Maximum' : 'Minimum')); c.appendChild(top);
+      const nm = el('span', 'nmgrp'); nm.appendChild(Faces.el(LE.server, KVR.key(p.name), p.name)); nm.appendChild(el('strong', '', p.name + ' · ' + p.ally)); top.appendChild(nm); top.appendChild(el('span', 'chip ' + (p.obj === 'max' ? 'ok' : 'warn'), p.obj === 'max' ? 'Maximum' : 'Minimum')); c.appendChild(top);
       c.appendChild(el('p', 'muted', availTxt(p.raw))); c.appendChild(el('p', 'muted', troopsTxt(p.raw.troops)));
       const d = el('button', 'btn small danger', 'Delete'); d.type = 'button';
       d.addEventListener('click', function () {
-        if (!confirm('Delete the registration of ' + p.name + '? The player can register again.')) return;
-        API.del('/fd_registrations?id=eq.' + encodeURIComponent(p.id)).then(function () {
+        uiConfirm('Delete the registration of ' + p.name + '? The player can register again.', () => { API.del('/fd_registrations?id=eq.' + encodeURIComponent(p.id)).then(function () {
           LE.players = LE.players.filter(function (x) { return x.id !== p.id; });
           LE.rallies = LE.rallies.filter(function (r) { return r.id !== p.id; });
           Plan.HOURS.forEach(function (h) { delete LE.assign[h][p.id]; Object.keys(LE.assign[h]).forEach(function (k) { if (LE.assign[h][k] === p.id) delete LE.assign[h][k]; }); });
           say(p.name + ' deleted.'); drawLE();
-        }).catch(function (e) { say('Not deleted: ' + e.message, 'err'); drawLE(); });
-      });
+        }).catch(function (e) { say('Not deleted: ' + e.message, 'err'); drawLE(); }); }); });
       c.appendChild(d); list.appendChild(c);
     });
     if (!n) list.appendChild(el('p', 'muted', LE.players.length ? 'Nobody matches.' : 'No registrations yet.'));
   }
   f.addEventListener('input', function () { LE.filter = f.value; fill(); }); fill();
+  Faces.load(LE.server).then(function () { if (list.isConnected) fill(); });
 }

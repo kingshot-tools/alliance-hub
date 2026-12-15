@@ -13,6 +13,7 @@ function renderBuffs(server) {
   DB.communityByNumber(server).then(function (c) {
     if (!c) throw new Error('nosrv');
     BF.community = c;
+    API.rpc('pl_me', { p_server: server }).then(function (m) { BF.me = m && m.name || ''; if (BF.groups) drawBuffs(); }).catch(function () {});
     return Promise.all([API.get('/bf_groups?select=id,name,alliance_ids,settings&community_id=eq.' + encodeURIComponent(c.id) + '&order=created_at'), DB.alliances(c.id)]);
   }).then(function (x) {
     BF.groups = x[0]; BF.allies = {}; x[1].forEach(function (a) { BF.allies[a.id] = a.tag; });
@@ -62,9 +63,7 @@ function drawBuffs() {
     else { const ol = el('ol', 'bflist'); BF.votes.forEach(function (v) { ol.appendChild(el('li', '', v.player_name)); }); c.appendChild(ol); }
     if (st.open) {
       const form = el('form', 'bfform'); form.noValidate = true;
-      form.appendChild(el('label', 'lbl', t('bfYourName')));
-      const nm = document.createElement('input'); nm.type = 'text'; nm.maxLength = 40; nm.value = BF.name; nm.autocomplete = 'off'; nm.autocapitalize = 'off'; nm.spellcheck = false; nm.setAttribute('aria-label', t('bfYourName'));
-      nm.addEventListener('input', function () { BF.name = nm.value; }); form.appendChild(nm);
+      form.appendChild(el('p', 'bfas', BF.me ? t('bfVoteAs', { n: BF.me }) : ''));
       const trap = document.createElement('input'); trap.type = 'text'; trap.name = 'website'; trap.tabIndex = -1; trap.autocomplete = 'off'; trap.className = 'trap'; trap.setAttribute('aria-hidden', 'true'); form.appendChild(trap);
       const msg = el('p', 'msg' + (BF.msg ? ' ' + BF.msg.kind : ''), BF.msg ? BF.msg.text : ''); msg.setAttribute('role', 'status'); msg.hidden = !BF.msg; form.appendChild(msg);
       const send = el('button', 'send', BF.busy ? t('bfSending') : t('bfVote')); send.type = 'submit'; send.disabled = BF.busy; form.appendChild(send);
@@ -92,10 +91,9 @@ function drawBuffs() {
 const BF_ERR = { empty: 'bfErrEmpty', too_long: 'bfErrLong', too_fast: 'bfErrFast', busy: 'bfErrBusy', closed: 'bfClosedNow', full: 'bfFull', none: 'bfNoBuffs', not_eligible: 'bfNotEligible', no_poll: 'bfErrServer', not_member: 'plErrMember' };
 function submitBuffsVote(trap) {
   if (BF.busy) return;
-  const name = BF.name.trim();
-  if (!name) { BF.msg = { text: t('bfErrEmpty'), kind: 'err' }; return drawBuffs(); }
+  const name = BF.me || '';
   BF.busy = true; BF.msg = null; drawBuffs();
-  API.rpc('bf_vote', { p_round: BF.rid, p_name: name, p_hp: trap || '', p_ms: Date.now() - BF.shownAt }).then(function (r) {
+  API.rpc('bf_vote_me', { p_round: BF.rid, p_hp: trap || '', p_ms: Date.now() - BF.shownAt }).then(function (r) {
     BF.busy = false;
     if (r && r.ok) { BF.msg = { text: t(r.duplicate ? 'bfAlready' : 'bfThanks', { n: name }), kind: 'ok' }; if (!r.duplicate) BF.name = ''; }
     else BF.msg = { text: t(BF_ERR[r && r.error] || 'bfErrServer'), kind: 'err' };

@@ -16,8 +16,10 @@ const KVM = (function () {
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 780 725'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'KvK map'); box.appendChild(svg);
     function draw() {
       const rs = o.rallies, idx = {}; rs.forEach(function (r, i) { idx[r.id] = i; });
+      const nS = rs.filter(function (r) { return bkey(r) === 'S'; }).length, H = Math.max(725, 600 + 94 + Math.min(nS, 4) * 28 + (nS > 4 ? 24 : 0) + 40);
+      svg.setAttribute('viewBox', '0 0 780 ' + H);
       let h = '<defs><radialGradient id="kvg" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#6b4a2a"/><stop offset="1" stop-color="#3d2a1a"/></radialGradient></defs>';
-      h += '<rect x="20" y="20" width="740" height="650" rx="40" fill="url(#kvg)" stroke="#a9794a" stroke-width="3"/><path d="M390 40L740 345 390 650 40 345z" fill="none" stroke="#e9b44c33" stroke-width="2" stroke-dasharray="6 8"/><path d="M390 95L665 345 390 600 115 345z" fill="none" stroke="#e9b44c22" stroke-width="2"/>';
+      h += '<rect x="20" y="20" width="740" height="' + (H - 55) + '" rx="40" fill="url(#kvg)" stroke="#a9794a" stroke-width="3"/><path d="M390 40L740 345 390 650 40 345z" fill="none" stroke="#e9b44c33" stroke-width="2" stroke-dasharray="6 8"/><path d="M390 95L665 345 390 600 115 345z" fill="none" stroke="#e9b44c22" stroke-width="2"/>';
       Object.keys(B).forEach(function (k) {
         const b = B[k], here = rs.filter(function (r) { return bkey(r) === k; });
         const dim = o.sel != null && !here.some(function (r) { return r.id === o.sel; }) && o.sel !== 'b:' + k;

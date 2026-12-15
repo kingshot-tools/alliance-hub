@@ -39,11 +39,9 @@ function klMapTab(body) {
     const ci = document.createElement('input'); ci.type = 'color'; ci.value = g.c; ci.setAttribute('aria-label', 'Group colour'); ci.addEventListener('input', function () { g.c = ci.value; KM.dirty = true; board.refresh(); kvmBar(); }); r.appendChild(ci);
     const d = el('button', 'btn small danger', 'Remove'); d.type = 'button';
     d.addEventListener('click', function () {
-      if (!confirm('Remove the group ' + g.k + ' and its towns?')) return;
-      M.groups.splice(i, 1);
+      uiConfirm('Remove the group ' + g.k + ' and its towns?', () => { M.groups.splice(i, 1);
       Object.keys(M.cells).forEach(function (k) { const x = M.cells[k]; if (x.g === i) delete M.cells[k]; else if (x.g > i) x.g--; });
-      KM.cur = 0; KM.dirty = true; klDraw();
-    }); r.appendChild(d);
+      KM.cur = 0; KM.dirty = true; klDraw(); }); }); r.appendChild(d);
   });
   if (M.groups.length < 12) {
     const a = el('button', 'btn small ghost', 'Add a group'); a.type = 'button';
@@ -60,7 +58,7 @@ function klMapTab(body) {
   const bar = el('div', 'btnrow'); bar.id = 'kvmbar'; tools.appendChild(bar);
   const sv = el('button', 'btn', 'Save the map'); sv.type = 'button'; bar.appendChild(sv);
   const cl = el('button', 'btn ghost', 'Clear all towns'); cl.type = 'button'; bar.appendChild(cl);
-  cl.addEventListener('click', function () { if (!confirm('Remove all towns from the map?')) return; Object.keys(M.cells).forEach(function (k) { delete M.cells[k]; }); KM.dirty = true; klDraw(); });
+  cl.addEventListener('click', function () { uiConfirm('Remove all towns from the map?', () => { Object.keys(M.cells).forEach(function (k) { delete M.cells[k]; }); KM.dirty = true; klDraw(); }); });
   const st = el('span', 'dirty', ''); bar.appendChild(st);
   tools.appendChild(el('p', 'hint', 'Leadership of the server edit the map. Every confirmed player of the server sees it, read only.'));
   function kvmBar() { st.textContent = KM.dirty ? 'Unsaved changes' : (KM.msg || ''); st.style.color = KM.dirty ? '' : 'var(--ok)'; sv.disabled = !KM.dirty; }
@@ -125,12 +123,16 @@ function klOppTab(body) {
   fc.appendChild(el('strong', '', O.id ? '2 · Edit the opponent' : '2 · Add an opponent'));
   const drop = el('div', 'kvdrop'); fc.appendChild(drop);
   drop.appendChild(el('p', 'hint', 'Screenshot of the player\'s profile (optional). It is shrunk and shown on the card.'));
-  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.setAttribute('aria-label', 'Screenshot'); drop.appendChild(fi);
+  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.hidden = true; fi.setAttribute('aria-label', 'Screenshot'); drop.appendChild(fi);
+  const pick = el('div', 'btnrow'); drop.appendChild(pick);
+  const pb = el('button', 'btn small', O.img || KM.shot ? 'Choose another picture' : 'Choose a picture'); pb.type = 'button'; pick.appendChild(pb);
+  const fn = el('span', 'muted', KM.shot ? KM.shot.name : 'No picture chosen'); pick.appendChild(fn);
+  pb.addEventListener('click', function () { fi.click(); });
   const pv = el('div', 'kvprev'); drop.appendChild(pv); if (O.img) { const im = document.createElement('img'); im.src = O.img; im.alt = ''; pv.appendChild(im); }
   const rd = el('button', 'btn small', 'Read the stats from the screenshot'); rd.type = 'button'; rd.disabled = !KM.shot; drop.appendChild(rd);
   const note = el('p', 'hint', O.info || ''); drop.appendChild(note);
   fi.addEventListener('change', function () {
-    const f = fi.files && fi.files[0]; if (!f) return; KM.shot = f; rd.disabled = false;
+    const f = fi.files && fi.files[0]; if (!f) return; KM.shot = f; rd.disabled = false; fn.textContent = f.name;
     kvmShrink(f).then(function (d) { O.img = d; pv.textContent = ''; const im = document.createElement('img'); im.src = d; im.alt = ''; pv.appendChild(im); }).catch(function (e) { note.textContent = e.message; });
   });
   rd.addEventListener('click', function () {
@@ -175,9 +177,7 @@ function klOppTab(body) {
   KL.opps.forEach(function (o) { grid.appendChild(kvOppCard(o, M.stats, function (c) {
     const e = el('button', 'btn small ghost', 'Edit'); e.type = 'button'; e.addEventListener('click', function () { KM.opp = { id: o.id, name: o.name, alliance: o.alliance, threat: o.threat, vals: Object.assign({}, o.vals), note: o.note, img: o.img, flags: {}, info: '' }; KM.shot = null; klDraw(); window.scrollTo(0, 0); });
     const d = el('button', 'btn small danger', 'Delete'); d.type = 'button'; d.addEventListener('click', function () {
-      if (!confirm('Delete ' + o.name + '?')) return;
-      API.del('/kv_opponents?id=eq.' + encodeURIComponent(o.id)).then(function () { KL.opps = KL.opps.filter(function (x) { return x.id !== o.id; }); klSay(o.name + ' deleted.'); klDraw(); }).catch(function (er) { klSay('Not deleted: ' + klErr(er), 'err'); klDraw(); });
-    });
+      uiConfirm('Delete ' + o.name + '?', () => { API.del('/kv_opponents?id=eq.' + encodeURIComponent(o.id)).then(function () { KL.opps = KL.opps.filter(function (x) { return x.id !== o.id; }); klSay(o.name + ' deleted.'); klDraw(); }).catch(function (er) { klSay('Not deleted: ' + klErr(er), 'err'); klDraw(); }); }); });
     const r = el('div', 'btnrow'); r.appendChild(e); r.appendChild(d); c.appendChild(r);
   })); });
 }

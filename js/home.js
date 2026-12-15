@@ -29,7 +29,7 @@ function renderHome(server) {
   DB.communityByNumber(server).then(function (c) {
     if (!c) { const e = new Error('nosrv'); e.nosrv = true; throw e; }
     try { localStorage.setItem('hub_server', String(server)); } catch (e) {}
-    homeBanner(box, server, c);
+    homeBanner(box, server, c); homePolls(box, server, c);
     return DB.events(c.id);
   }).then(function (list) {
     box.textContent = '';
@@ -55,17 +55,24 @@ function renderHome(server) {
 
 /* the war banner: the next event of the player's alliance schedule, with a live countdown */
 function homeBanner(box, server, c) {
-  const me = Shell.me[server]; let aid = me && me.alliance_id;
+  const me = Shell.me[server];
   const ask = API.token ? (me ? Promise.resolve(me) : API.rpc('pl_me', { p_server: server }).catch(function () { return null; })) : Promise.resolve(null);
   ask.then(function (m) {
     if (m) Shell.me[server] = m;
-    aid = m && m.alliance_id;
-    if (!m || m.status !== 'approved' || !aid) return;
-    return API.get('/sc_events?select=id,title,time_utc,type_id,days,repeat_every,start_date,until_date,skip_dates&alliance_id=eq.' + encodeURIComponent(aid)).then(function (evs) {
+    if (!m) return null;
+    if (m.status === 'approved' && m.alliance_id) return [m.alliance_id];
+    if (m.status !== 'leader') return null;
+    return DB.alliances(c.id).then(function (al) { return Promise.all(al.map(function (a) { return API.rpc('can_manage', { p_community: c.id, p_alliance: a.id }).then(function (ok) { return ok ? a.id : null; }); })); }).then(function (ids) { return ids.filter(Boolean); });
+  }).then(function (ids) {
+    if (!ids || !ids.length) return;
+    return API.get('/sc_events?select=id,title,time_utc,type_id,days,repeat_every,start_date,until_date,skip_dates&alliance_id=in.(' + ids.map(encodeURIComponent).join(',') + ')').then(function (evs) {
       const hit = SCR.nextUp(evs, Date.now()); if (!hit) return;
       const b = el('div', 'banner'), inner = el('div', 'bn');
       inner.appendChild(el('span', 'bnk', t('bnNext')));
       inner.appendChild(el('strong', 'bnt', hit.ev.title));
+      const today = SCR.fmt(Date.now()), day = SCR.fmt(hit.at);
+      const when = day === today ? t('bnToday') : day === SCR.addDays(today, 1) ? t('bnTomorrow') : scDate(day, { weekday: 'long' });
+      inner.appendChild(el('span', 'bnk', when + ' · ' + scTime(hit.at, 'utc') + ' UTC'));
       const cd = el('span', 'bncd'); inner.appendChild(cd); b.appendChild(inner);
       function tick() {
         let d = Math.max(0, Math.floor((hit.at - Date.now()) / 1000));
@@ -74,6 +81,22 @@ function homeBanner(box, server, c) {
       }
       tick(); const iv = setInterval(function () { if (!b.isConnected) { clearInterval(iv); return; } tick(); }, 1000);
       const ev = document.querySelector('#app .events'); if (ev && ev.parentNode) ev.parentNode.insertBefore(b, ev);
+    });
+  }).catch(function () {});
+}
+
+/* an open Buffs poll of the player's alliance is shown at the top of the home page */
+function homePolls(box, server, c) {
+  if (!API.token) return;
+  API.get('/bf_groups?select=id,name,settings&community_id=eq.' + encodeURIComponent(c.id) + '&order=created_at').then(function (gs) {
+    return Promise.all((gs || []).map(function (g) {
+      return API.rpc('bf_round_ensure', { p_group: g.id }).then(function (rid) { return API.rpc('bf_status', { p_round: rid }); }).then(function (st) { return { g: g, st: st }; }).catch(function () { return null; });
+    }));
+  }).then(function (all) {
+    all.filter(function (x) { return x && x.st && x.st.ok && x.st.open && x.st.mode !== 'manual'; }).forEach(function (x) {
+      const card = el('div', 'card homepoll'); card.appendChild(Ico('spark')); card.appendChild(el('span', '', t('homePoll', { g: x.g.name, n: x.st.count, m: x.st.limit })));
+      const a = el('a', 'btn small', t('homePollGo')); a.href = '#/' + server + '/buffs'; card.appendChild(a);
+      const first = box.querySelector('.war, .card'); box.insertBefore(card, box.firstChild);
     });
   }).catch(function () {});
 }

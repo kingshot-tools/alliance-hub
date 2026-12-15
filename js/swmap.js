@@ -17,10 +17,10 @@ const SWM = (function () {
   /* o = { buildings: [names], teams: [{label, lead}], own: {building: teamIndex}, sel: teamIndex|null, onClick(building, teamIndex|undefined) } -> { el, draw() } */
   function make(o) {
     const box = document.createElement('div'); box.className = 'mapbox';
-    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 780 725'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Swordland map'); box.appendChild(svg);
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 780 760'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Swordland map'); box.appendChild(svg);
     function draw() {
       let h = '<defs><radialGradient id="swg" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#6b4a2a"/><stop offset="1" stop-color="#3d2a1a"/></radialGradient></defs>';
-      h += '<rect x="20" y="20" width="740" height="650" rx="40" fill="url(#swg)" stroke="#a9794a" stroke-width="3"/>';
+      h += '<rect x="20" y="20" width="740" height="720" rx="40" fill="url(#swg)" stroke="#a9794a" stroke-width="3"/>';
       h += '<path d="M390 40L740 345 390 650 40 345z" fill="none" stroke="#e9b44c33" stroke-width="2" stroke-dasharray="6 8"/>';
       o.buildings.forEach(function (n) {
         const p = POS[n]; if (!p) return;

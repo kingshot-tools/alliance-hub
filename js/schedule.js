@@ -52,7 +52,7 @@ function scHidden(ev) { return ev.type_id && SC.off[ev.type_id]; }
 function drawSchedule() {
   if (PAGE_LEAVE) PAGE_LEAVE();
   const app = document.getElementById('app'); app.textContent = ''; app.classList.add('wide');
-  app.appendChild(el('h1', '', t('navSchedule') + ' · ' + SC.ally.tag));
+  const h1 = el('h1', 'withcrest', ''); h1.appendChild(crestEl(SC.ally.crest, SC.ally.tag)); h1.appendChild(el('span', '', t('navSchedule') + ' · ' + SC.ally.tag)); app.appendChild(h1);
   const bar = el('div', 'row'); app.appendChild(bar);
   bar.appendChild(scSeg([['utc', t('scUtc')], ['loc', t('scMine')]], SC.tz, function (v) { SC.tz = v; drawSchedule(); }));
   bar.appendChild(scSeg([['list', t('scList')], ['grid', t('scWeekView')]], SC.view, function (v) { SC.view = v; drawSchedule(); }));

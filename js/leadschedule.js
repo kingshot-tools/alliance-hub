@@ -60,10 +60,8 @@ function lsGrid(box) {
   cp.addEventListener('click', function () {
     const once = SCR.week(LS.events, SCR.mondayOf(lsToday())).filter(function (o) { return !o.ev.repeat_every; });
     if (!once.length) { LS.msg = { text: 'Nothing to copy: repeating events already appear every week. Only one-off events of this week are copied.', kind: 'err' }; return drawLS(); }
-    if (!window.confirm('Copy ' + once.length + ' one-off event(s) of this week to next week?')) return;
-    API.request('POST', '/sc_events', once.map(function (o) { const e = o.ev; return { community_id: LS.community.id, alliance_id: LS.aid, title: e.title, descr: e.descr, time_utc: e.time_utc, type_id: e.type_id, days: [], repeat_every: null, start_date: SCR.addDays(o.date, 7), skip_dates: [] }; }))
-      .then(function () { return lsReload('Copied ' + once.length + ' event(s).'); }).catch(lsFail);
-  });
+    uiConfirm('Copy ' + once.length + ' one-off event(s) of this week to next week?', () => { API.request('POST', '/sc_events', once.map(function (o) { const e = o.ev; return { community_id: LS.community.id, alliance_id: LS.aid, title: e.title, descr: e.descr, time_utc: e.time_utc, type_id: e.type_id, days: [], repeat_every: null, start_date: SCR.addDays(o.date, 7), skip_dates: [] }; }))
+      .then(function () { return lsReload('Copied ' + once.length + ' event(s).'); }).catch(lsFail); }); });
   const occ = SCR.week(LS.events, mon), today = lsToday();
   const grid = el('div', 'sgrid');
   for (let i = 0; i < 7; i++) {
@@ -93,7 +91,7 @@ function lsForm(box) {
   const c = el('div', 'card'); box.appendChild(c);
   c.appendChild(el('strong', '', F.id ? 'Edit event' : 'New event'));
   const ev = F.id ? lsEv(F.id) : null, rep = ev && ev.repeat_every;
-  const title = document.createElement('input'); title.type = 'text'; title.maxLength = 80; title.value = F.title; title.addEventListener('input', function () { F.title = title.value; }); lbField(c, 'Title', title);
+  const title = document.createElement('input'); title.type = 'text'; title.maxLength = 80; title.value = F.title; title.addEventListener('input', function () { F.title = title.value; }); const tw = el('div', 'withemoji'); tw.appendChild(title); tw.appendChild(uiEmoji(title)); lbField(c, 'Title', tw);
   const two = el('div', 'two'); c.appendChild(two);
   const tm = document.createElement('input'); tm.type = 'time'; tm.value = F.time; lbField(two, 'Time (UTC)', tm);
   const loc = el('span', 'muted'); const upd = function () { F.time = tm.value; const p = (tm.value || '00:00').split(':'); loc.textContent = '= ' + new Date(Date.UTC(2026, 0, 1, +p[0], +p[1])).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' on your device'; }; tm.addEventListener('input', upd); upd(); two.lastChild.appendChild(loc);
@@ -144,12 +142,8 @@ function lsForm(box) {
   });
   if (del) del.addEventListener('click', function () {
     if (rep && F.occ && F.scope === 'one') {
-      if (!window.confirm('Remove only ' + F.occ + '?')) return;
-      API.patch('/sc_events?id=eq.' + encodeURIComponent(F.id), { skip_dates: (ev.skip_dates || []).concat([F.occ]) }).then(function () { LS.form = null; return lsReload('Removed.'); }).catch(lsFail);
-    } else {
-      if (!window.confirm('Delete "' + F.title + '"' + (rep ? ' and all its repeats' : '') + '?')) return;
-      API.del('/sc_events?id=eq.' + encodeURIComponent(F.id)).then(function () { LS.form = null; return lsReload('Deleted.'); }).catch(lsFail);
-    }
+      uiConfirm('Remove only ' + F.occ + '?', () => { API.patch('/sc_events?id=eq.' + encodeURIComponent(F.id), { skip_dates: (ev.skip_dates || []).concat([F.occ]) }).then(function () { LS.form = null; return lsReload('Removed.'); }).catch(lsFail); }); } else {
+      uiConfirm('Delete "' + F.title + '"' + (rep ? ' and all its repeats' : '') + '?', () => { API.del('/sc_events?id=eq.' + encodeURIComponent(F.id)).then(function () { LS.form = null; return lsReload('Deleted.'); }).catch(lsFail); }); }
   });
 }
 
@@ -163,15 +157,15 @@ function lsTypes(app) {
   const c = el('div', 'card'); app.appendChild(c); c.appendChild(el('strong', '', 'Event types and colours'));
   c.appendChild(el('p', 'hint', 'Make your own types (Bear, Swordland...) and choose a colour for each. An event takes the colour of its type. Players can filter by type.'));
   LS.types.forEach(function (ty) {
-    const row = el('div', 'pickrow'); const nm = document.createElement('input'); nm.type = 'text'; nm.maxLength = 30; nm.value = ty.name; row.appendChild(nm);
+    const row = el('div', 'pickrow'); const nm = document.createElement('input'); nm.type = 'text'; nm.maxLength = 30; nm.value = ty.name; row.appendChild(nm); row.appendChild(uiEmoji(nm));
     row.appendChild(lsSwatches(ty.color, function (col) { API.patch('/sc_types?id=eq.' + encodeURIComponent(ty.id), { color: col }).then(function () { return lsReload('Colour changed.'); }).catch(lsFail); }));
     const sv = el('button', 'btn small', 'Rename'); sv.type = 'button'; row.appendChild(sv);
     sv.addEventListener('click', function () { if (!nm.value.trim()) return; API.patch('/sc_types?id=eq.' + encodeURIComponent(ty.id), { name: nm.value.trim() }).then(function () { return lsReload('Saved.'); }).catch(lsFail); });
     const rm = el('button', 'btn small ghost', 'Delete'); rm.type = 'button'; row.appendChild(rm);
-    rm.addEventListener('click', function () { if (!window.confirm('Delete the type "' + ty.name + '"? Its events stay, in grey.')) return; API.del('/sc_types?id=eq.' + encodeURIComponent(ty.id)).then(function () { return lsReload('Deleted.'); }).catch(lsFail); });
+    rm.addEventListener('click', function () { uiConfirm('Delete the type "' + ty.name + '"? Its events stay, in grey.', () => { API.del('/sc_types?id=eq.' + encodeURIComponent(ty.id)).then(function () { return lsReload('Deleted.'); }).catch(lsFail); }); });
     c.appendChild(row);
   });
-  const add = el('div', 'pickrow'); const ni = document.createElement('input'); ni.type = 'text'; ni.maxLength = 30; ni.placeholder = 'New type'; add.appendChild(ni);
+  const add = el('div', 'pickrow'); const ni = document.createElement('input'); ni.type = 'text'; ni.maxLength = 30; ni.placeholder = 'New type'; add.appendChild(ni); add.appendChild(uiEmoji(ni));
   let col = LS_COLORS[LS.types.length % LS_COLORS.length]; const sw = el('div'); add.appendChild(sw);
   const drawSw = function () { sw.textContent = ''; sw.appendChild(lsSwatches(col, function (x) { col = x; drawSw(); })); }; drawSw();
   const ab = el('button', 'btn small', 'Add type'); ab.type = 'button'; add.appendChild(ab); c.appendChild(add);

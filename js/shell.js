@@ -20,6 +20,7 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
   spark: '<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.5 4 2.5 4 6"/>'
 };
 function Ico(name) {
@@ -147,11 +148,15 @@ const Shell = {
       nav.appendChild(el('div', 'navh', t('navBuffs')));
       link('#/' + n + '/buffs', 'spark', t('navBuffsWeek'), /\/buffs\/?$/.test(h) && h.indexOf('/lead') === -1);
     }
+    if (n && Shell.isMember()) {
+      nav.appendChild(el('div', 'navh', t('navSchedule')));
+      const al = Shell.allies();
+      if (al.length < 2) link('#/' + n + '/schedule' + (al[0] ? '/' + encodeURIComponent(al[0].tag) : ''), 'clock', al[0] ? al[0].tag : t('navSchedule'), /\/schedule/.test(h) && h.indexOf('/lead') === -1);
+      else al.forEach(function (a) { link('#/' + n + '/schedule/' + encodeURIComponent(a.tag), 'clock', a.tag, h.indexOf('/schedule/' + encodeURIComponent(a.tag)) !== -1 && h.indexOf('/lead') === -1); });
+    }
     nav.appendChild(el('div', 'navh', t('navTools')));
     link(n ? '#/' + n + '/rally' : '#/rally', 'tool', t('rcName'), /\/rally\/?$/.test(h));
-    if (n && Shell.isMember()) { const al = Shell.allies(); if (al.length < 2) link('#/' + n + '/schedule' + (al[0] ? '/' + encodeURIComponent(al[0].tag) : ''), 'clock', t('navSchedule'), /\/schedule/.test(h) && h.indexOf('/lead') === -1);
-             else al.forEach(function (a) { link('#/' + n + '/schedule/' + encodeURIComponent(a.tag), 'clock', t('navSchedule') + ' · ' + a.tag, h.indexOf('/schedule/' + a.tag) !== -1 && h.indexOf('/lead') === -1); }); }
-    else if (!n) off('clock', t('navSchedule'));
+    if (!n) off('clock', t('navSchedule'));
     if (!n || Shell.isMember()) { off('users', t('navFormation')); off('book', t('navGuide')); }
     if ((n && Shell.isLeader()) || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
     if (n && Shell.isLeader()) {
@@ -202,8 +207,9 @@ const Shell = {
       const x = href ? el('a', 'navitem') : el('button', 'navitem'); if (href) x.href = href; else x.type = 'button';
       x.appendChild(Ico(icon)); x.appendChild(el('span', '', label)); x.addEventListener('click', function () { menu.hidden = true; if (fn) fn(); }); menu.appendChild(x);
     }
-    if (Shell.server) item('lock', t('lnLead'), '#/' + Shell.server + '/lead');
+    if (Shell.server && Shell.isLeader()) item('lock', t('lnLead'), '#/' + Shell.server + '/lead');
     if (Shell.isAdmin) item('shield', t('navAdmin'), '#/admin');
+    if (Shell.server && Shell.isMember()) item('user', t('navProfile'), '#/' + Shell.server + '/me');
     item('lock', 'Change password', '#/account');
     item('out', t('navLogout'), null, function () { API.logout(); route(); });
     b.addEventListener('click', function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; b.setAttribute('aria-expanded', String(!menu.hidden)); });

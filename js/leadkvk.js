@@ -3,7 +3,7 @@
 let KL = null;
 function klAvailTxt(a) { return !a ? 'all the time' : a + (a === 1 ? ' hour' : ' hours') + ' from the start'; }
 const KL_TABS = [['reg', 'Registration'], ['pl', 'Players'], ['ral', 'Rallies'], ['team', 'Teams'], ['map', 'Teleport map'], ['opp', 'Opponent'], ['att', 'Attendance']];
-function klSay(text, kind) { KL.msg = text ? { text: text, kind: kind || 'ok' } : null; }
+function klSay(text, kind) { KL.msg = text ? { text: text, kind: kind || 'ok' } : null; if (text) uiToast(text, kind); }
 function klErr(e) { return e && e.status === 401 ? 'Please log in again.' : (e && e.message) || 'failed'; }
 function klId() { return 'r' + Math.random().toString(36).slice(2, 8); }
 function upTxt(u) {
@@ -128,11 +128,9 @@ function klPlayersTab(body) {
       c.appendChild(el('p', 'hint', KVR.TIER_LABEL[g]));
       const d = el('button', 'btn small danger', 'Delete'); d.type = 'button';
       d.addEventListener('click', function () {
-        if (!confirm('Delete the registration of ' + p.name + '? The player can register again while registration is open.')) return;
-        API.del('/kv_regs?id=eq.' + encodeURIComponent(p.id)).then(function () {
+        uiConfirm('Delete the registration of ' + p.name + '? The player can register again while registration is open.', () => { API.del('/kv_regs?id=eq.' + encodeURIComponent(p.id)).then(function () {
           KL.regs = KL.regs.filter(function (x) { return x.id !== p.id; }); delete KL.state.overrides[p.key]; klSay(p.name + ' deleted.'); klDraw();
-        }).catch(function (e) { klSay('Not deleted: ' + klErr(e), 'err'); klDraw(); });
-      });
+        }).catch(function (e) { klSay('Not deleted: ' + klErr(e), 'err'); klDraw(); }); }); });
       c.appendChild(d); list.appendChild(c);
     });
     if (!n) list.appendChild(el('p', 'muted', KL.regs.length ? 'Nobody matches.' : 'Nobody registered yet.'));
@@ -192,7 +190,7 @@ function klTeamsTab(body) {
   const moves = Object.keys(KL.state.overrides).length;
   if (moves) {
     const r = el('button', 'btn small ghost', 'Undo all hand moves (' + moves + ')'); r.type = 'button';
-    r.addEventListener('click', function () { if (!confirm('Go back to the automatic teams?')) return; KL.state.overrides = {}; klDirty(); klDraw(); }); info.appendChild(r);
+    r.addEventListener('click', function () { uiConfirm('Go back to the automatic teams?', () => { KL.state.overrides = {}; klDirty(); klDraw(); }); }); info.appendChild(r);
   }
   { const mc = el('div', 'card'); body.appendChild(mc);
     const mo = { sel: null, rallies: cur.rallies.map(function (r) { return { id: r.id, kind: r.kind, turret: r.turret, leader: r.leader || '?', count: r.members.length }; }) };
@@ -240,13 +238,11 @@ function klSnapshot(plan) {
   return { hours: hours, at: new Date().toISOString() };
 }
 function klPublish(plan) {
-  if (!confirm('Publish the teams to the players of this server?')) return;
-  klSave().then(function () {
+  uiConfirm('Publish the teams to the players of this server?', () => { klSave().then(function () {
     return API.request('POST', '/kv_published?on_conflict=event_id', { event_id: KL.id, snapshot: klSnapshot(plan), published_at: new Date().toISOString() }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
   }).then(function () { return API.patch('/events?id=eq.' + encodeURIComponent(KL.id), { status: 'published' }); })
     .then(function (r) { KL.ev = r[0] || Object.assign(KL.ev, { status: 'published' }); KL.published = true; klSay('Published. Players can see their rally now.'); klDraw(); })
-    .catch(function (e) { klSay('Not published: ' + klErr(e), 'err'); klDraw(); });
-}
+    .catch(function (e) { klSay('Not published: ' + klErr(e), 'err'); klDraw(); }); });}
 function klUnpublish() {
   API.del('/kv_published?event_id=eq.' + encodeURIComponent(KL.id)).then(function () { return API.patch('/events?id=eq.' + encodeURIComponent(KL.id), { status: 'closed' }); })
     .then(function (r) { KL.ev = r[0] || Object.assign(KL.ev, { status: 'closed' }); KL.published = false; klSay('Unpublished.'); klDraw(); })

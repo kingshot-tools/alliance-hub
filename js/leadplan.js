@@ -143,7 +143,7 @@ function drawPlanTab(body) {
   const gen = el('button', 'btn', 'Generate (fill free places)'); gen.type = 'button';
   gen.addEventListener('click', function () { LE.assign = Plan.generate(LE.players, LE.rallies, LE.assign, size, planOpt()); markDirty(); say('Free places filled. Check the list below, move players if needed, then save.'); drawLE(); });
   const clr = el('button', 'btn danger', 'Clear all places'); clr.type = 'button';
-  clr.addEventListener('click', function () { if (!confirm('Remove every player from every rally? (Rally leaders stay.)')) return; Plan.HOURS.forEach(function (x) { LE.assign[x] = {}; }); markDirty(); drawLE(); });
+  clr.addEventListener('click', function () { uiConfirm('Remove every player from every rally? (Rally leaders stay.)', () => { Plan.HOURS.forEach(function (x) { LE.assign[x] = {}; }); markDirty(); drawLE(); }); });
   br.appendChild(gen); br.appendChild(clr);
 
   // ---- moving bar
@@ -215,14 +215,12 @@ function drawPlanActions(body) {
   const save = el('button', 'send', 'Save plan'); save.type = 'button'; save.addEventListener('click', function () { savePlanLE().then(function (ok) { if (ok) say('Plan saved.'); drawLE(); }); });
   const pub = el('button', 'btn', LE.ev.status === 'published' ? 'Publish again' : 'Publish to players'); pub.type = 'button';
   pub.addEventListener('click', function () {
-    if (!confirm('Publish the plan? Players will see it on the site.')) return;
-    savePlanLE().then(function (ok) { if (!ok) return drawLE(); return API.rpc('fd_publish', { p_event: LE.id }).then(function () { LE.ev.status = 'published'; say('Published. Players can see the plan now.'); drawLE(); }); })
-      .catch(function (e) { say('Not published: ' + e.message, 'err'); drawLE(); });
-  });
+    uiConfirm('Publish the plan? Players will see it on the site.', () => { savePlanLE().then(function (ok) { if (!ok) return drawLE(); return API.rpc('fd_publish', { p_event: LE.id }).then(function () { LE.ev.status = 'published'; say('Published. Players can see the plan now.'); drawLE(); }); })
+      .catch(function (e) { say('Not published: ' + e.message, 'err'); drawLE(); }); }); });
   bar.appendChild(save); bar.appendChild(pub);
   if (LE.ev.status === 'published') {
     const un = el('button', 'btn danger', 'Unpublish'); un.type = 'button';
-    un.addEventListener('click', function () { if (!confirm('Hide the plan from players?')) return; API.rpc('fd_unpublish', { p_event: LE.id }).then(function () { LE.ev.status = 'closed'; say('Plan hidden.'); drawLE(); }).catch(function (e) { say('Failed: ' + e.message, 'err'); drawLE(); }); });
+    un.addEventListener('click', function () { uiConfirm('Hide the plan from players?', () => { API.rpc('fd_unpublish', { p_event: LE.id }).then(function () { LE.ev.status = 'closed'; say('Plan hidden.'); drawLE(); }).catch(function (e) { say('Failed: ' + e.message, 'err'); drawLE(); }); }); });
     bar.appendChild(un);
   }
 }

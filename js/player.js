@@ -102,9 +102,30 @@ function renderLeadPlayers(server) {
   leadGate(app, function () {
     app.appendChild(el('p', 'muted', t('loading')));
     DB.communityByNumber(server).then(function (c) {
-      if (!c) throw new Error('nosrv'); LP.c = c; return API.rpc('pl_list', { p_community: c.id });
-    }).then(function (list) { LP.list = list; drawLeadPlayers(); })
+      if (!c) throw new Error('nosrv'); LP.c = c; return Promise.all([API.rpc('pl_list', { p_community: c.id }), API.rpc('pl_move_list', { p_community: c.id }).catch(function () { return []; }),
+        API.rpc('kv_history', { p_community: c.id }).catch(function () { return []; }), API.rpc('kv_aliases', { p_community: c.id }).catch(function () { return []; }), Faces.load(server)]);
+    }).then(function (x) { LP.list = x[0]; LP.moves = x[1] || []; lpHistory(x[2], x[3]); drawLeadPlayers(); })
       .catch(function (e) { app.textContent = ''; app.appendChild(e.message === 'nosrv' ? el('p', 'msg err', t('srvNotFound')) : loadFail(e)); });
+  });
+}
+/* reliability = how often a player came when he was put in a KvK rally; only leadership sees it */
+function lpHistory(rows, aliases) {
+  const alias = KVR.aliasMap((aliases || []).map(function (a) { return { key: a.name_key, prev: a.prev_name }; }));
+  LP.hist = KVR.history((rows || []).map(function (r) { return { key: r.name_key, name: r.player_name, present: !!r.present, event: r.event_id }; }), alias);
+}
+function lpMoves(app) {
+  const mv = (LP.moves || []); if (!mv.length) return;
+  const c = el('div', 'card'); app.appendChild(c); c.appendChild(el('h2', 'sub', 'Alliance move requests (' + mv.length + ')'));
+  mv.forEach(function (m) {
+    const r = el('div', 'mvrow'); c.appendChild(r);
+    r.appendChild(el('strong', '', m.name)); r.appendChild(el('span', 'muted', '  ' + m.from_tag + ' → ' + m.to_tag + (m.kind === 'temporary' ? ' until ' + m.until : ' for good')));
+    if (m.note) r.appendChild(el('p', 'muted', '"' + m.note + '"'));
+    const bar = el('div', 'btnrow'); r.appendChild(bar);
+    function go(label, ok, cls) { const b = el('button', 'btn small ' + cls, label); b.type = 'button'; bar.appendChild(b);
+      b.addEventListener('click', function () { b.disabled = true; API.rpc('pl_move_decide', { p_move: m.id, p_approve: ok }).then(function () { return Promise.all([API.rpc('pl_list', { p_community: LP.c.id }), API.rpc('pl_move_list', { p_community: LP.c.id })]); })
+        .then(function (x) { LP.list = x[0]; LP.moves = x[1]; drawLeadPlayers(); }).catch(function (e) { LP.msg = { title: 'Not done', text: String(e.message || e) }; drawLeadPlayers(); }); }); }
+    if (m.can_approve) go('Accept into ' + m.to_tag, true, ''); else r.appendChild(el('p', 'muted', 'The leaders of ' + m.to_tag + ' decide.'));
+    go('Decline', false, 'danger');
   });
 }
 function drawLeadPlayers() {
@@ -112,6 +133,7 @@ function drawLeadPlayers() {
   app.appendChild(el('h1', '', 'Players · server ' + LP.server));
   app.appendChild(el('p', 'muted', 'Players register with their in-game name and alliance. Confirm only people you know are in your alliance. Until you confirm, a person sees nothing of the site.'));
   if (LP.msg) { const m = el('div', 'card copybox'); m.appendChild(el('strong', '', LP.msg.title)); m.appendChild(el('p', '', LP.msg.text)); if (LP.msg.pw) { const code = el('code', '', LP.msg.pw); m.appendChild(code); } app.appendChild(m); }
+  lpMoves(app);
   const tags = []; LP.list.forEach(function (p) { if (tags.indexOf(p.tag) === -1) tags.push(p.tag); });
   if (tags.length > 1) { const row = el('div', 'chips'); [['all', 'All']].concat(tags.map(function (x) { return [x, x]; })).forEach(function (x) { row.appendChild(swChip(x[1], LP.ally === x[0], function () { LP.ally = x[0]; drawLeadPlayers(); })); }); app.appendChild(row); }
   const inAlly = LP.list.filter(function (p) { return LP.ally === 'all' || p.tag === LP.ally; });
@@ -132,11 +154,14 @@ function drawLeadPlayers() {
     card.appendChild(el('h2', 'sub', g[1] + ' (' + rows.length + ')'));
     rows.forEach(function (p) {
       const r = el('div', 'acrow'); card.appendChild(r);
-      const h = el('div', 'ev-head'); h.appendChild(el('strong', '', p.name)); h.appendChild(el('span', 'chip', p.tag)); r.appendChild(h);
+      const h = el('div', 'ev-head'); const nm = el('span', 'nmgrp'); nm.appendChild(Faces.el(LP.server, KVR.key(p.name), p.name)); nm.appendChild(el('strong', '', p.name)); h.appendChild(nm); h.appendChild(el('span', 'chip', p.tag));
+      const hs = p.status === 'approved' && LP.hist ? LP.hist[KVR.key(p.name)] : null;
+      if (hs && hs.assigned) h.appendChild(el('span', 'chip rel ' + (hs.rate >= 0.8 ? 'ok' : hs.rate < 0.5 ? 'warn' : ''), 'Reliability ' + Math.round(hs.rate * 100) + '% (' + hs.present + '/' + hs.assigned + ')'));
+      r.appendChild(h);
       const bar = el('div', 'btnrow'); r.appendChild(bar);
       function act(label, cls, fn, confirmText) {
         const b = el('button', 'btn ' + cls, label); b.type = 'button';
-        b.addEventListener('click', function () { if (confirmText && !confirm(confirmText)) return; b.disabled = true; fn().then(function (res) { return afterPlayerAction(res, p); }).catch(function (e) { LP.msg = { title: 'Not done', text: e.message || 'Error' }; drawLeadPlayers(); }); });
+        b.addEventListener('click', function () { const run = function () { b.disabled = true; fn().then(function (res) { return afterPlayerAction(res, p); }).catch(function (e) { LP.msg = { title: 'Not done', text: e.message || 'Error' }; drawLeadPlayers(); }); }; if (confirmText) uiConfirm(confirmText, run); else run(); });
         bar.appendChild(b);
       }
       if (p.status !== 'approved') act('Confirm', '', function () { return API.rpc('pl_decide', { p_player: p.id, p_approve: true }); });

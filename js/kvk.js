@@ -40,7 +40,7 @@ const KV_TGS = (function () { const a = []; for (let g = 0; g <= 8; g++) a.push(
 const KV_TIERS = TIERS.map(function (r, i) { return [i + 1, 'T ' + r]; });
 
 function drawKvk() {
-  const app = document.getElementById('app'); app.textContent = ''; app.classList.add('narrow');
+  const app = document.getElementById('app'); app.textContent = ''; app.classList.add(KV.pub || (KV.map && KV.tab) ? 'wide' : 'narrow');
   const ev = KV.ev, st = regState(ev), open = st === 'open';
   const back = el('a', 'back', t('back')); back.href = KV.server ? '#/' + KV.server + '/' : '#/'; app.appendChild(back);
   app.appendChild(el('h1', '', ev.name));
@@ -165,7 +165,9 @@ function kvPlan(app) {
     if (!res && me && (d.bench || []).some(function (n) { return KVR.key(n) === me; })) res = { wait: true };
     return res;
   };
-  const box = el('div', 'card kvmine'); app.appendChild(box);
+  const cols = el('div', 'kvcols'); app.appendChild(cols);
+  const colL = el('div', 'kvcol-l'), colR = el('div', 'kvcol-r'); cols.appendChild(colL); cols.appendChild(colR);
+  const box = el('div', 'card kvmine'); colL.appendChild(box);
   box.appendChild(el('strong', '', t('kvYourRally') + (KV.saved || KV.name ? ' · ' + (KV.saved || KV.name) : '')));
   let any = false;
   KVR.HOURS.forEach(function (h) {
@@ -176,37 +178,47 @@ function kvPlan(app) {
     else row.appendChild(el('span', 'muted kvwhat', '– ' + t('kvNotAvail')));
   });
   if (!any) box.appendChild(el('p', 'muted', t('kvNotPlaced')));
-  app.appendChild(el('h2', '', t('kvPlanTitle')));
-  const hrs = el('div', 'chips'); hrs.setAttribute('role', 'radiogroup'); app.appendChild(hrs);
-  KVR.HOURS.forEach(function (h) { hrs.appendChild(swChip(t('hourN', { n: h }), KV.hour === h, function () { KV.hour = h; drawKvk(); })); });
   const cur = H[KV.hour] || { rallies: [], bench: [] }, mine = where(KV.hour);
+  if ((cur.bench || []).length) {
+    const c = el('div', 'card kvrally'); colL.appendChild(c); c.appendChild(el('strong', '', t('kvWait')));
+    const ul = el('ul', 'kvmem'); cur.bench.forEach(function (n) { ul.appendChild(el('li', KVR.key(n) === me ? 'me' : '', n)); }); c.appendChild(ul);
+  }
+  colR.appendChild(el('h2', '', t('kvPlanTitle')));
+  const hrs = el('div', 'chips'); hrs.setAttribute('role', 'radiogroup'); colR.appendChild(hrs);
+  KVR.HOURS.forEach(function (h) { hrs.appendChild(swChip(t('hourN', { n: h }), KV.hour === h, function () { KV.hour = h; KV.bld = null; drawKvk(); })); });
+  // the building to look at: Castle or one of the turrets (starts on my own rally)
+  const rs = cur.rallies || [];
+  const bk = function (r) { return KVM.bkey(r); };
+  if (!KV.bld || !KVM.B[KV.bld]) KV.bld = mine && mine.r ? bk(mine.r) : 'castle';
+  const bchips = el('div', 'chips'); bchips.setAttribute('role', 'radiogroup'); colR.appendChild(bchips);
+  Object.keys(KVM.B).forEach(function (k) {
+    const n = rs.filter(function (r) { return bk(r) === k; }).length;
+    const lb = k === 'castle' ? t('kvCastle') : t('kvTurret', { t: k });
+    const ch = swChip(lb + (n ? ' · ' + n : ''), KV.bld === k, function () { KV.bld = k; drawKvk(); });
+    if (mine && mine.r && bk(mine.r) === k) ch.classList.add('mine'); bchips.appendChild(ch);
+  });
   let vmode = 'map'; try { vmode = localStorage.getItem('hub_kvv') === 'list' ? 'list' : 'map'; } catch (e) {}
-  const vseg = el('div', 'seg'); app.appendChild(vseg);
+  const vseg = el('div', 'seg'); colR.appendChild(vseg);
   [['map', t('swvMap')], ['list', t('swvList')]].forEach(function (x) {
     const b = el('button', x[0] === vmode ? 'on' : '', x[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(x[0] === vmode));
     b.addEventListener('click', function () { try { localStorage.setItem('hub_kvv', x[0]); } catch (e) {} drawKvk(); }); vseg.appendChild(b);
   });
-  let grid, kmap, kcards = [];
+  let grid;
   if (vmode === 'map') {
-    const lay = el('div', 'swmaplay'); app.appendChild(lay);
-    const mo = { sel: null, rallies: (cur.rallies || []).map(function (r) { return { id: r.id, kind: r.kind, turret: r.turret, leader: r.leader, count: (r.members || []).length + 1, mine: !!(mine && mine.r === r) }; }) };
-    function pick(id) { mo.sel = mo.sel === id ? null : id; kmap.draw(); kcards.forEach(function (x) { x.c.classList.toggle('pick', mo.sel === x.id); }); }
-    mo.onRally = function (r) { pick(r.id); }; mo.onBuilding = function (k, here) { if (here.length) pick(here[0].id); };
-    kmap = KVM.make(mo); lay.appendChild(kmap.el);
+    const lay = el('div', 'swmaplay'); colR.appendChild(lay);
+    const mo = { sel: 'b:' + KV.bld, rallies: rs.map(function (r) { return { id: r.id, kind: r.kind, turret: r.turret, leader: r.leader, count: (r.members || []).length + 1, mine: !!(mine && mine.r === r) }; }) };
+    mo.onRally = function (r) { KV.bld = bk(r); drawKvk(); }; mo.onBuilding = function (k) { KV.bld = k; drawKvk(); };
+    lay.appendChild(KVM.make(mo).el);
     const side = el('div', 'kvside'); lay.appendChild(side); grid = el('div', 'kvgrid'); side.appendChild(grid);
-    var kvPick = pick;
-  } else { grid = el('div', 'kvgrid'); app.appendChild(grid); }
-  (cur.rallies || []).forEach(function (r) {
+  } else { grid = el('div', 'kvgrid'); colR.appendChild(grid); }
+  const shown = rs.filter(function (r) { return bk(r) === KV.bld; });
+  if (!shown.length) grid.appendChild(el('p', 'muted', t('kvNoRallyHere')));
+  shown.forEach(function (r) {
     const c = el('div', 'card kvrally' + (mine && mine.r === r ? ' mine' : '')); grid.appendChild(c);
-    if (kvPick) { kcards.push({ id: r.id, c: c }); c.style.cursor = 'pointer'; c.addEventListener('click', function () { kvPick(r.id); }); }
     const h = el('div', 'ev-head'); h.appendChild(el('strong', '', label(r))); h.appendChild(el('span', 'chip', (r.members || []).length + '/' + r.cap)); c.appendChild(h);
     c.appendChild(el('p', 'muted', t('kvLeader') + ': ' + r.leader));
     const ul = el('ul', 'kvmem'); (r.members || []).forEach(function (n) { ul.appendChild(el('li', KVR.key(n) === me ? 'me' : '', n)); }); c.appendChild(ul);
   });
-  if ((cur.bench || []).length) {
-    const c = el('div', 'card kvrally'); grid.appendChild(c); c.appendChild(el('strong', '', t('kvWait')));
-    const ul = el('ul', 'kvmem'); cur.bench.forEach(function (n) { ul.appendChild(el('li', KVR.key(n) === me ? 'me' : '', n)); }); c.appendChild(ul);
-  }
 }
 
 /* the teleport map, read only */

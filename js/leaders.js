@@ -82,14 +82,12 @@ function drawLeaders() {
     if (p.by_name && !p.me) {
       const rs = el('button', 'btn small ghost', 'New password'); rs.type = 'button'; row.appendChild(rs);
       rs.addEventListener('click', function () {
-        if (!window.confirm('Make a new temporary password for ' + p.name + '? Their old password stops working.')) return;
-        const pw = ldTempPassword();
-        API.rpc('leader_reset_password', { p_membership: p.id, p_password: pw }).then(function (r) { if (!r.ok) throw new Error(LD_ERR[r.error] || r.error); return ldReload(null, { title: 'New password for ' + p.name, name: p.name, password: pw }); }).catch(ldFail);
-      });
+        uiConfirm('Make a new temporary password for ' + p.name + '? Their old password stops working.', () => { const pw = ldTempPassword();
+        API.rpc('leader_reset_password', { p_membership: p.id, p_password: pw }).then(function (r) { if (!r.ok) throw new Error(LD_ERR[r.error] || r.error); return ldReload(null, { title: 'New password for ' + p.name, name: p.name, password: pw }); }).catch(ldFail); }); });
     }
     if (!p.me) {
       const rm = el('button', 'btn small ghost', 'Remove'); rm.type = 'button'; row.appendChild(rm);
-      rm.addEventListener('click', function () { if (!window.confirm('Remove ' + p.name + ' from this server?')) return; API.rpc('leader_remove', { p_membership: p.id }).then(function (r) { if (!r.ok) throw new Error(LD_ERR[r.error] || r.error); return ldReload('Removed.'); }).catch(ldFail); });
+      rm.addEventListener('click', function () { uiConfirm('Remove ' + p.name + ' from this server?', () => { API.rpc('leader_remove', { p_membership: p.id }).then(function (r) { if (!r.ok) throw new Error(LD_ERR[r.error] || r.error); return ldReload('Removed.'); }).catch(ldFail); }); });
     }
     c.appendChild(row);
   });

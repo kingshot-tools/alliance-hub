@@ -3,7 +3,7 @@ let SL = null;
 const SW_TELE = ['', '< 5', '5 to 10', '10 to 20', '20 to 30', 'More than 30'];
 const SW_TYPES = ['Summit', 'Showdown', 'Not playing'];
 function shortPow(n) { return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'm' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n || 0); }
-function swSay(text, kind) { SL.msg = text ? { text: text, kind: kind || 'ok' } : null; }
+function swSay(text, kind) { SL.msg = text ? { text: text, kind: kind || 'ok' } : null; if (text) uiToast(text, kind); }
 
 function renderSwLead(server, ev, app) {
   if (!SL || SL.id !== ev.id) SL = { server: server, id: ev.id, tab: 'week', leg: 1, sel: null, filter: 'all', planView: null, keepLeads: true, dirty: false, msg: null };
@@ -141,11 +141,12 @@ function swPlayersTab(body) {
     const b = el('button', 'chipbtn', x[1]); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(SL.filter === x[0])); b.addEventListener('click', function () { SL.filter = x[0]; drawSL(); }); chips.appendChild(b);
   });
   const list = el('div', 'swgrid'); body.appendChild(list);
+  if (!Faces.at[SL.server]) Faces.load(SL.server).then(function () { if (list.isConnected) drawSL(); });
   const rows = all.filter(function (a) { return SL.filter === 'all' || String(a.legion) === SL.filter; });
   if (!rows.length) list.appendChild(el('p', 'muted', all.length ? 'Nobody in this list.' : 'No answers yet.'));
   rows.forEach(function (a) {
     const r = el('div', 'card lrow'); list.appendChild(r);
-    r.appendChild(el('span', 'lname', a.player_name));
+    r.appendChild(Faces.el(SL.server, a.name_key, a.player_name)); r.appendChild(el('span', 'lname', a.player_name));
     r.appendChild(el('span', 'chip ' + (a.legion ? 'ok' : ''), a.legion ? 'Legion ' + a.legion : 'Not present'));
     if (a.legion) r.appendChild(el('span', 'muted', 'Teleports ' + SW_TELE[a.tele] + (Number(a.squad) ? ' · squad ' + shortPow(Number(a.squad)) : '')));
     if (a.legion) {
@@ -159,13 +160,11 @@ function swPlayersTab(body) {
     }
     const d = el('button', 'btn small danger', 'Delete'); d.type = 'button';
     d.addEventListener('click', function () {
-      if (!confirm('Delete the answer of ' + a.player_name + '? The player can answer again.')) return;
-      API.del('/sw_answers?id=eq.' + encodeURIComponent(a.id)).then(function () {
+      uiConfirm('Delete the answer of ' + a.player_name + '? The player can answer again.', () => { API.del('/sw_answers?id=eq.' + encodeURIComponent(a.id)).then(function () {
         SL.answers = SL.answers.filter(function (x) { return x.id !== a.id; });
         [1, 2].forEach(function (i) { const g = LG(i); ['teams'].forEach(function () { g.teams = g.teams.map(function (t) { return t.filter(function (k) { return k !== a.name_key; }); }); }); ['subs', 'out', 'carts', 'leads'].forEach(function (f) { g[f] = g[f].filter(function (k) { return k !== a.name_key; }); }); });
         delete SL.state.override[a.name_key]; swSay(a.player_name + ' deleted. Press Save to keep the teams without this player.'); swDirty(); drawSL();
-      }).catch(function (e) { swSay('Not deleted: ' + swErr(e), 'err'); drawSL(); });
-    });
+      }).catch(function (e) { swSay('Not deleted: ' + swErr(e), 'err'); drawSL(); }); }); });
     r.appendChild(d);
   });
 }
@@ -226,7 +225,7 @@ function swTeamsTab(body) {
   if (miss) top.appendChild(el('p', 'warnmark', miss + ' player(s) have no power yet (Players tab). They count as 0 when the teams are built.'));
   const kl = el('label', 'chk'); const kc = document.createElement('input'); kc.type = 'checkbox'; kc.checked = SL.keepLeads; kc.addEventListener('change', function () { SL.keepLeads = kc.checked; }); kl.appendChild(kc); kl.appendChild(el('span', '', 'Keep the rally leads I chose (otherwise the strongest of each team leads)')); top.appendChild(kl);
   const bb = el('button', 'btn', g.teams.length ? 'Build teams again' : 'Build teams'); bb.type = 'button';
-  bb.addEventListener('click', function () { if (!pl.length) { swSay('Nobody answered for this legion yet.', 'err'); drawSL(); return; } if (g.teams.length && !confirm('Build the teams again? Your moves in this legion are replaced.')) return; swBuild(); drawSL(); });
+  bb.addEventListener('click', function () { if (!pl.length) { swSay('Nobody answered for this legion yet.', 'err'); drawSL(); return; } const go = function () { swBuild(); drawSL(); }; if (g.teams.length) uiConfirm('Build the teams again? Your moves in this legion are replaced.', go); else go(); });
   top.appendChild(bb);
   if (!pl.length) return;
 
@@ -321,9 +320,9 @@ function swPlanTab(body) {
   const sg = el('button', 'btn small', 'Suggest an even split'); sg.type = 'button';
   sg.addEventListener('click', function () {
     const has = Object.keys(g.bld[view]).some(function (k) { return (g.bld[view][k] || []).length; });
-    if (has && !confirm('Replace the ticks of Plan ' + view + ' with an even split?')) return;
-    const nb = {}; g.teams.forEach(function (_, ti) { nb[ti] = []; }); list.forEach(function (b, bi) { nb[bi % g.teams.length].push(b); }); g.bld[view] = nb; swDirty(); drawSL();
-  }); bc.appendChild(sg);
+    const go = function () { const nb = {}; g.teams.forEach(function (_, ti) { nb[ti] = []; }); list.forEach(function (b, bi) { nb[bi % g.teams.length].push(b); }); g.bld[view] = nb; swDirty(); drawSL(); };
+    if (has) uiConfirm('Replace the ticks of Plan ' + view + ' with an even split?', go); else go();
+  }); const sgw = el('div', 'sg-row'); bc.appendChild(sgw); sgw.appendChild(sg);
 
   const nc = el('div', 'card'); body.appendChild(nc); nc.appendChild(el('strong', '', 'Notes for players, Plan ' + view + ' (heroes, tips; max ' + SWP.NOTE_MAX + ' characters each)'));
   nc.appendChild(el('p', 'hint', 'Players see these notes. Do not write the word "power": publishing refuses it, to keep power private.'));

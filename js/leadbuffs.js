@@ -39,6 +39,7 @@ function loadLB() {
     return API.get('/bf_rounds?select=id,week_start,week_type,hand_state,rule_all,rule_allow&group_id=eq.' + encodeURIComponent(LB.gid) + '&order=week_start.desc&limit=30').then(function (rounds) {
       LB.rid = rid; LB.rounds = rounds; LB.round = rounds.filter(function (r) { return r.id === rid; })[0];
       const ids = rounds.map(function (r) { return r.id; }).join(',');
+      API.rpc('pl_list', { p_community: LB.community.id }).then(function (l) { const ids = (LBG().alliance_ids || []); LB.roster = (l || []).filter(function (p) { return p.status === 'approved' && (!ids.length || ids.indexOf(p.alliance_id) !== -1); }).map(function (p) { return { name: p.name, tag: p.tag }; }); }).catch(function () { LB.roster = []; });
       return Promise.all([API.rpc('bf_status', { p_round: rid }),
         API.get('/bf_picks?select=id,round_id,player_name,name_key,dest_alliance_id,status&round_id=in.(' + ids + ')&order=created_at'),
         API.get('/bf_votes?select=id,round_id,player_name,name_key,voted_at&round_id=in.(' + ids + ')&order=voted_at')]);
@@ -67,7 +68,7 @@ function drawLB() {
     b.addEventListener('click', function () { LB.tab = x[0]; LB.msg = null; drawLB(); }); tabs.appendChild(b);
   });
   app.appendChild(tabs);
-  const body = el('div'); app.appendChild(body);
+  const body = el('div', LB.tab === 'track' ? '' : 'lbgrid'); app.appendChild(body);
   (LB.tab === 'rules' ? lbRules : LB.tab === 'track' ? lbTrack : lbWeek)(body);
 }
 
@@ -142,12 +143,10 @@ function lbRules(body) {
     }).catch(function (e) { save.disabled = false; msg.textContent = 'Not saved: ' + bfErrText(e); msg.hidden = false; });
   });
   del.addEventListener('click', function () {
-    if (!window.confirm('Delete the group "' + g.name + '" with all its votes and history? This cannot be undone.')) return;
-    API.del('/bf_groups?id=eq.' + encodeURIComponent(g.id)).then(function () {
+    uiConfirm('Delete the group "' + g.name + '" with all its votes and history? This cannot be undone.', () => { API.del('/bf_groups?id=eq.' + encodeURIComponent(g.id)).then(function () {
       LB.groups = LB.groups.filter(function (x) { return x.id !== g.id; }); LB.gid = LB.groups.length ? LB.groups[0].id : null; LB.newGroup = !LB.gid;
       return LB.gid ? loadLB() : null;
-    }).then(function () { LB.msg = { text: 'Group deleted.', kind: 'ok' }; drawLB(); }).catch(lbFail);
-  });
+    }).then(function () { LB.msg = { text: 'Group deleted.', kind: 'ok' }; drawLB(); }).catch(lbFail); }); });
 }
 
 /* ------------------------------------------------------------------ history helpers */
@@ -190,13 +189,21 @@ function lbWeek(body) {
       b.addEventListener('click', function () { patchRound({ hand_state: x[0] || null }, 'Saved.'); }); bar.appendChild(b);
     });
     lbField(c, 'Poll', bar);
-    const ra = document.createElement('input'); ra.type = 'text'; ra.value = (r.rule_allow || []).join(', '); ra.placeholder = 'names, separated by commas';
+    if (LB.allowFor !== LB.rid) { LB.allowFor = LB.rid; LB.allow = (r.rule_allow || []).slice(); }
+    const ra = el('div', 'allowbox'); (function () {
+      const nm = {}; (LB.roster || []).forEach(function (p) { nm[bfKey(p.name)] = p.name; });
+      const ch = el('div', 'chips mini'); ra.appendChild(ch);
+      LB.allow.forEach(function (k, i) { const x = el('button', 'chipbtn', (nm[k] || k) + ' ✕'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + (nm[k] || k)); x.addEventListener('click', function () { LB.allow.splice(i, 1); drawLB(); }); ch.appendChild(x); });
+      if (!LB.allow.length) ch.appendChild(el('span', 'muted', 'Nobody added.'));
+      const ap = el('button', 'btn small', '+ Add players'); ap.type = 'button'; ra.appendChild(ap);
+      ap.addEventListener('click', function () { uiPick({ title: 'Players allowed to vote this week', roster: LB.roster || [], selected: LB.allow.map(function (k) { return nm[k] || k; }), onSave: function (names) { LB.allow = names.map(bfKey).filter(Boolean); drawLB(); } }); });
+    })();
     const all = lbSel([['0', 'Rule on'], ['1', 'Rule off for everyone this week']], r.rule_all ? '1' : '0');
     if (s.rest_weeks > 0) {
       const w = el('div', 'row2'); w.appendChild(all); lbField(c, 'Rest rule this week', w);
-      lbField(c, 'Allow these players anyway', ra, 'Names of players who may vote this week although they rest. Write the name as they write it.');
+      lbField(c, 'Allow these players anyway', ra, 'Players who may vote this week although they rest. Press Save rest rule to keep the list.');
       const sv = el('button', 'btn ghost', 'Save rest rule'); sv.type = 'button'; c.appendChild(sv);
-      sv.addEventListener('click', function () { patchRound({ rule_all: all.value === '1', rule_allow: ra.value.split(',').map(bfKey).filter(Boolean) }, 'Saved.'); });
+      sv.addEventListener('click', function () { patchRound({ rule_all: all.value === '1', rule_allow: LB.allow.slice() }, 'Saved.'); });
     }
   }
 
@@ -216,7 +223,7 @@ function lbWeek(body) {
       const pick = el('button', 'btn small', 'Choose'); pick.type = 'button'; pick.disabled = LB.picks.some(function (x) { return bfKey(x.name) === v.name_key; });
       pick.addEventListener('click', function () { if (LB.picks.length >= st.slots) { LB.msg = { text: 'All ' + st.slots + ' places are taken. Remove a chosen player first.', kind: 'err' }; return drawLB(); } LB.picks.push({ name: v.player_name, dest: lbDefaultDest(), status: 'planned' }); LB.dirty = true; drawLB(); });
       const rn = el('button', 'btn small ghost', 'Rename'); rn.type = 'button';
-      rn.addEventListener('click', function () { const n = window.prompt('New name', v.player_name); if (!n || !n.trim()) return; API.patch('/bf_votes?id=eq.' + encodeURIComponent(v.id), { player_name: n.trim() }).then(function () { return reloadLB('Renamed.'); }).catch(lbFail); });
+      rn.addEventListener('click', function () { uiPrompt('New name', v.player_name, function (n) { if (!n.trim()) return; API.patch('/bf_votes?id=eq.' + encodeURIComponent(v.id), { player_name: n.trim() }).then(function () { return reloadLB('Renamed.'); }).catch(lbFail); }); });
       const rm = el('button', 'btn small ghost', 'Remove'); rm.type = 'button';
       rm.addEventListener('click', function () { API.del('/bf_votes?id=eq.' + encodeURIComponent(v.id)).then(function () { return reloadLB('Vote removed.'); }).catch(lbFail); });
       ac.appendChild(pick); ac.appendChild(rn); ac.appendChild(rm); tr.appendChild(ac); tb.appendChild(tr);
@@ -235,12 +242,13 @@ function lbWeek(body) {
     const x = el('button', 'btn small ghost', 'Remove'); x.type = 'button'; x.addEventListener('click', function () { LB.picks.splice(i, 1); LB.dirty = true; drawLB(); }); row.appendChild(x);
     cc.appendChild(row);
   });
-  if (LB.picks.length < st.slots) {
-    const add = el('div', 'pickrow'); const ni = document.createElement('input'); ni.type = 'text'; ni.maxLength = 40; ni.placeholder = 'Add a name'; add.appendChild(ni);
-    const ab = el('button', 'btn small', 'Add'); ab.type = 'button'; add.appendChild(ab); cc.appendChild(add);
-    const doAdd = function () { const n = ni.value.trim(); if (!n) return; if (LB.picks.some(function (x) { return bfKey(x.name) === bfKey(n); })) { LB.msg = { text: 'That player is already chosen.', kind: 'err' }; return drawLB(); } LB.picks.push({ name: n, dest: lbDefaultDest(), status: 'planned' }); LB.dirty = true; drawLB(); };
-    ab.addEventListener('click', doAdd); ni.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doAdd(); } });
-  }
+  const addp = el('button', 'btn small', '+ Add players'); addp.type = 'button'; cc.appendChild(addp);
+  addp.addEventListener('click', function () {
+    uiPick({ title: 'Choose the players (' + st.slots + ' places)', roster: LB.roster || [], selected: LB.picks.map(function (p) { return p.name; }), max: st.slots, onSave: function (names) {
+      const old = {}; LB.picks.forEach(function (p) { old[bfKey(p.name)] = p; });
+      LB.picks = names.map(function (n) { return old[bfKey(n)] || { name: n, dest: lbDefaultDest(), status: 'planned' }; }); LB.dirty = true; drawLB();
+    } });
+  });
   const sv = el('button', 'btn', 'Save chosen players'); sv.type = 'button'; cc.appendChild(sv);
   sv.addEventListener('click', function () {
     sv.disabled = true;
