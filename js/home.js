@@ -43,7 +43,7 @@ function renderHome(server) {
       card.appendChild(head);
       if (ev.closes_at && st === 'open') card.appendChild(el('p', 'muted', t('fStOpen', { t: fmtUtc(ev.closes_at) })));
       if (ev.opens_at && st === 'soon') card.appendChild(el('p', 'muted', t('fStBefore', { t: fmtUtc(ev.opens_at) })));
-      if (ev.type === 'flamedragon' || ev.type === 'swordland') {
+      if (ev.type === 'flamedragon' || ev.type === 'swordland' || ev.type === 'kvk') {
         if (st === 'published') { const a = el('a', 'btn', t('plSee')); a.href = '#/' + server + '/p/' + ev.id; card.appendChild(a); }
         else { const a = el('a', 'btn', t('evRegister')); a.href = '#/' + server + '/e/' + ev.id; card.appendChild(a); }
       }
