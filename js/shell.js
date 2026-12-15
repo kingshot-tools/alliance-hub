@@ -90,6 +90,7 @@ const Shell = {
     Shell.ev[n] = { at: Date.now(), list: c ? c.list : [] };
     DB.communityByNumber(n).then(function (co) {
       if (!co) return [[], []];
+      Shell.co[n] = co;
       const ask = API.token ? API.rpc('pl_me', { p_server: n }).catch(function () { return { status: 'none' }; }) : Promise.resolve({ status: 'none' });
       return ask.then(function (me) {
         Shell.me[n] = me;
@@ -103,13 +104,26 @@ const Shell = {
       if (Shell.server === n) Shell.drawChrome();
     }).catch(function () {});
   },
-  al: {}, me: {}, pend: {},
+  al: {}, me: {}, pend: {}, co: {},
   setMe: function (n, me) { const was = Shell.me[n] && Shell.me[n].status; Shell.me[n] = me; if (was !== me.status) { Shell.loadEvents(true); Shell.drawChrome(); } },
   isMember: function () { const m = Shell.me[Shell.server]; return !!m && (m.status === 'leader' || m.status === 'approved'); },
   isLeader: function () { const m = Shell.me[Shell.server]; return Shell.isAdmin || (!!m && m.status === 'leader'); },
   allies: function () { return Shell.al[Shell.server] || []; },
   events: function () { const c = Shell.ev[Shell.server]; return c ? c.list : []; },
-  drawChrome: function () { Shell.drawNav(); Shell.drawCrumbs(); Shell.drawAcct(); Shell.drawTheme(); Shell.labels(); },
+  drawBrand: function () {
+    const n = Shell.server, co = n ? Shell.co[n] : null, me = n ? Shell.me[n] : null;
+    let name = t('appName'), src = '', tag = 'AH';
+    if (co) {
+      const a = me && me.status === 'approved' && me.tag ? (Shell.al[n] || []).filter(function (x) { return x.tag === me.tag; })[0] : null;
+      if (a) { name = a.tag + ' Hub'; src = a.crest; tag = a.tag; }
+      else { name = (co.name || ('Server ' + n)) + ' Hub'; if (/ Hub$/.test(co.name || '')) name = co.name; src = co.crest; tag = 'S' + n; }
+    }
+    const key = name + '|' + (src || '') + '|' + tag; if (Shell.brandKey === key) return; Shell.brandKey = key;
+    const nm = Shell.$('brandname'); nm.removeAttribute('data-i18n'); nm.textContent = name;
+    ['brandlogo', 'brandlogo2'].forEach(function (id) { const b = Shell.$(id); b.textContent = ''; b.appendChild(crestEl(src, tag)); });
+    document.title = name;
+  },
+  drawChrome: function () { Shell.drawBrand(); Shell.drawNav(); Shell.drawCrumbs(); Shell.drawAcct(); Shell.drawTheme(); Shell.labels(); },
   labels: function () {
     Shell.$('menubtn').setAttribute('aria-label', t('navMenu')); Shell.layout();
   },

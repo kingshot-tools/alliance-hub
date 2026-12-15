@@ -291,7 +291,8 @@ window.I18N = {
   "kvErrAvail": "Choose how long you can play.",
   "kvJoin": "Join {name}'s rally",
   "kvNotAvail": "Not available",
-  "kvYouLead": "You lead this rally"
+  "kvYouLead": "You lead this rally",
+  "bnNext": "Next battle"
  },
  "it": {
   "legion": "Legione {n}",
@@ -584,7 +585,8 @@ window.I18N = {
   "kvErrAvail": "Scegli per quanto tempo puoi giocare.",
   "kvJoin": "Unisciti al rally di {name}",
   "kvNotAvail": "Non disponibile",
-  "kvYouLead": "Guidi tu questo rally"
+  "kvYouLead": "Guidi tu questo rally",
+  "bnNext": "Prossima battaglia"
  },
  "es": {
   "legion": "Legión {n}",
@@ -877,7 +879,8 @@ window.I18N = {
   "kvErrAvail": "Elige cuánto tiempo puedes jugar.",
   "kvJoin": "Únete al rally de {name}",
   "kvNotAvail": "No disponible",
-  "kvYouLead": "Tú diriges este rally"
+  "kvYouLead": "Tú diriges este rally",
+  "bnNext": "Próxima batalla"
  },
  "de": {
   "legion": "Legion {n}",
@@ -1170,7 +1173,8 @@ window.I18N = {
   "kvErrAvail": "Wähle, wie lange du spielen kannst.",
   "kvJoin": "Tritt der Rally von {name} bei",
   "kvNotAvail": "Nicht verfügbar",
-  "kvYouLead": "Du führst diese Rally"
+  "kvYouLead": "Du führst diese Rally",
+  "bnNext": "Nächste Schlacht"
  },
  "th": {
   "legion": "กองทัพ {n}",
@@ -1463,7 +1467,8 @@ window.I18N = {
   "kvErrAvail": "เลือกว่าคุณเล่นได้นานแค่ไหน",
   "kvJoin": "เข้าร่วมแรลลี่ของ {name}",
   "kvNotAvail": "ไม่ว่าง",
-  "kvYouLead": "คุณเป็นหัวหน้าแรลลี่นี้"
+  "kvYouLead": "คุณเป็นหัวหน้าแรลลี่นี้",
+  "bnNext": "ศึกถัดไป"
  },
  "zh": {
   "legion": "军团 {n}",
@@ -1756,7 +1761,8 @@ window.I18N = {
   "kvErrAvail": "请选择你可以参加多长时间。",
   "kvJoin": "加入 {name} 的集结",
   "kvNotAvail": "不可用",
-  "kvYouLead": "你是这个集结的队长"
+  "kvYouLead": "你是这个集结的队长",
+  "bnNext": "下一场战斗"
  },
  "ar": {
   "legion": "الفيلق {n}",
@@ -2049,6 +2055,7 @@ window.I18N = {
   "kvErrAvail": "اختر المدة التي يمكنك اللعب فيها.",
   "kvJoin": "انضم إلى تجمّع {name}",
   "kvNotAvail": "غير متاح",
-  "kvYouLead": "أنت تقود هذا التجمّع"
+  "kvYouLead": "أنت تقود هذا التجمّع",
+  "bnNext": "المعركة القادمة"
  }
 };

@@ -13,6 +13,7 @@ function route() {
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/players\/?$/))) renderLeadPlayers(Number(m[1]));
   else if (h === '#/account') renderAccount();
   else if (/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) renderRally();
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/crests\/?$/))) renderLeadCrests(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/buffs\/?$/))) renderLeadBuffs(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/buffs\/?$/))) { const sv = Number(m[1]); guard(sv, function () { renderBuffs(sv); }); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/([0-9a-f-]{36})$/i))) renderLeadEvent(Number(m[1]), m[2]);

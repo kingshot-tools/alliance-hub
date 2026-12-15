@@ -39,6 +39,7 @@ function renderLeadHome(server) {
       const manageable = r.allies.filter(function (a) { return r.all || r.mine[a.id]; });
       if (manageable.length) swCreateCard(box, server, r.c.id, manageable);
       klCreateCard(box, server, r.c.id);
+      { const cc = el('div', 'card ev'); const ch = el('div', 'ev-head'); ch.appendChild(el('strong', '', 'Crests')); cc.appendChild(ch); const ca = el('a', 'btn', 'Set crests'); ca.href = '#/' + server + '/lead/crests'; cc.appendChild(ca); box.appendChild(cc); }
       { const bc = el('div', 'card ev'); const bh = el('div', 'ev-head'); bh.appendChild(el('strong', '', 'Buffs')); bc.appendChild(bh); const ba = el('a', 'btn', 'Open Buffs'); ba.href = '#/' + server + '/lead/buffs'; bc.appendChild(ba); box.appendChild(bc); }
       { const pc = el('div', 'card ev'); const ph = el('div', 'ev-head'); ph.appendChild(el('strong', '', 'Players')); const pb = el('span', 'chip', '…'); ph.appendChild(pb); pc.appendChild(ph); const pa = el('a', 'btn', 'Confirm players'); pa.href = '#/' + server + '/lead/players'; pc.appendChild(pa); box.appendChild(pc);
         API.rpc('pl_list', { p_community: r.c.id }).then(function (l) { const n = l.filter(function (p) { return p.status === 'pending'; }).length; pb.textContent = n ? n + ' waiting' : 'none waiting'; pb.className = 'chip ' + (n ? 'warn' : 'ok'); }).catch(function () { pb.remove(); }); }
