@@ -105,7 +105,7 @@ function lsForm(box) {
   const un = document.createElement('input'); un.type = 'date'; un.value = F.until; un.addEventListener('input', function () { F.until = un.value; });
   const stw = lbField(dates, 'Starting from', st), unw = lbField(dates, 'Until (optional)', un);
   const sync = function () { F.repeat = rp.value; dw.hidden = rp.value === 'once'; unw.parentNode.hidden = rp.value === 'once'; stw.previousSibling.textContent = rp.value === 'once' ? 'Date' : 'Starting from'; }; rp.addEventListener('change', sync); sync();
-  const ds = document.createElement('textarea'); ds.rows = 2; ds.maxLength = 500; ds.value = F.descr; ds.addEventListener('input', function () { F.descr = ds.value; }); lbField(c, 'Description (optional)', ds);
+  const ds = document.createElement('textarea'); ds.rows = 2; ds.maxLength = 500; ds.value = F.descr; ds.addEventListener('input', function () { F.descr = ds.value; }); const dsw = el('div', 'withemoji top'); dsw.appendChild(ds); dsw.appendChild(uiEmoji(ds)); lbField(c, 'Description (optional)', dsw);
   if (rep && F.occ) {
     const sc = lbSel([['all', 'All weeks of this event'], ['one', 'Only ' + F.occ]], F.scope); sc.addEventListener('change', function () { F.scope = sc.value; }); lbField(c, 'Apply the change to', sc, 'Only one date: that day is taken out of the repeat and a separate event is made for it.');
   }

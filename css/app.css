@@ -515,3 +515,4 @@ h1.withcrest{display:flex;align-items:center;gap:12px}
 .emojigrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;max-height:50vh;overflow:auto;margin-bottom:12px}
 .emojigrid button{font-size:1.5rem;padding:6px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;line-height:1}
 .emojigrid button:hover,.emojigrid button:focus-visible{background:#ffffff1a;border-color:#d99b2c}
+.withemoji.top{align-items:flex-start}.withemoji textarea{flex:1}
