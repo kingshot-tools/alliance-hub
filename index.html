@@ -4,22 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alliance Hub</title>
-<link rel="stylesheet" href="css/app.css">
+<script>try{var x=localStorage.getItem("hub_theme");if(x==="light"||x==="dark")document.documentElement.setAttribute("data-theme",x)}catch(e){}</script>
+<link rel="stylesheet" href="css/app.css?v=20261218a">
 </head>
 <body>
-<header class="top"><strong>Alliance Hub</strong><span id="env" class="env"></span></header>
-<main class="wrap">
-  <section class="card">
-    <h1>Setup check</h1>
-    <p>This page only proves that the pipeline works: branch, deploy and database connection.</p>
-    <ul class="checks">
-      <li><span id="c-env" class="dot"></span><span id="t-env">Environment</span></li>
-      <li><span id="c-db" class="dot"></span><span id="t-db">Database connection</span></li>
-    </ul>
-    <p class="muted" id="where"></p>
-  </section>
-</main>
+<div class="shell">
+  <aside class="side" id="side">
+    <div class="sidehead">
+      <a class="brand" href="#/"><span class="brandlogo" id="brandlogo"><span class="logo">AH</span></span><strong id="brandname" data-i18n="appName">Alliance Hub</strong></a>
+      <button class="iconbtn sidehide" id="sidehide" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    </div>
+    <nav id="nav" aria-label="Menu"></nav>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <div class="main">
+    <header class="top">
+      <button class="iconbtn menubtn" id="menubtn" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <a class="brand topbrand" href="#/"><span class="brandlogo" id="brandlogo2"><span class="logo">AH</span></span></a>
+      <nav class="crumbs" id="crumbs" aria-label="Path"></nav>
+      <span id="env" class="env" hidden></span>
+      <div class="tools">
+        <div class="langs" id="langs"></div>
+        <button class="iconbtn" id="themebtn" type="button"></button>
+        <div id="acct"></div>
+      </div>
+    </header>
+    <main class="wrap" id="app" aria-live="polite"></main>
+    <footer class="foot"><span data-i18n="globalFooter"></span> <span data-i18n="footerUtc"></span></footer>
+  </div>
+</div>
 <script src="config.js"></script>
-<script src="js/app.js"></script>
+<script src="js/lang.js?v=20261218a"></script>
+<script src="js/core.js?v=20261218a"></script>
+<script src="js/ui.js?v=20261218a"></script>
+<script src="js/shell.js?v=20261218a"></script>
+<script src="js/player.js?v=20261218a"></script>
+<script src="js/home.js?v=20261218a"></script>
+<script src="js/register.js?v=20261218a"></script>
+<script src="js/auth.js?v=20261218a"></script>
+<script src="js/plan.js?v=20261218a"></script>
+<script src="js/lead.js?v=20261218a"></script>
+<script src="js/swplan.js?v=20261218a"></script>
+<script src="js/leadsw.js?v=20261218a"></script>
+<script src="js/leadplan.js?v=20261218a"></script>
+<script src="js/swsignup.js?v=20261218a"></script>
+<script src="js/swview.js?v=20261218a"></script>
+<script src="js/kvkrules.js?v=20261218a"></script>
+<script src="js/kvk.js?v=20261218a"></script>
+<script src="js/tcrules.js?v=20261218a"></script>
+<script src="js/tcmap.js?v=20261218a"></script>
+<script src="js/tc.js?v=20261218a"></script>
+<script src="js/swmap.js?v=20261218a"></script>
+<script src="js/kvmap.js?v=20261218a"></script>
+<script src="js/crest.js?v=20261218a"></script>
+<script src="js/profile.js?v=20261218a"></script>
+<script src="js/teamcards.js?v=20261218a"></script>
+<script src="js/kvopp.js?v=20261218a"></script>
+<script src="js/kvboard.js?v=20261218a"></script>
+<script src="js/leadkvmap.js?v=20261218a"></script>
+<script src="js/leadkvk.js?v=20261218a"></script>
+<script src="js/leadtc.js?v=20261218a"></script>
+<script src="js/planview.js?v=20261218a"></script>
+<script src="js/fmrules.js?v=20261218a"></script>
+<script src="js/formation.js?v=20261218a"></script>
+<script src="js/buffs.js?v=20261218a"></script>
+<script src="js/leadbuffs.js?v=20261218a"></script>
+<script src="js/leaders.js?v=20261218a"></script>
+<script src="js/rally.js?v=20261218a"></script>
+<script src="js/scrules.js?v=20261218a"></script>
+<script src="js/schedule.js?v=20261218a"></script>
+<script src="js/leadschedule.js?v=20261218a"></script>
+<script src="js/admin.js?v=20261218a"></script>
+  <script src="js/app.js?v=20261218a"></script>
 </body>
 </html>
