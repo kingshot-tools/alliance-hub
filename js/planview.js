@@ -13,6 +13,7 @@ function renderPlanView(eventId, server) {
       if (c && c.server_number) PV.server = c.server_number;
       if (x[0].type === 'swordland') return renderSwView(x[0], PV.server, app);
       if (x[0].type === 'kvk') return renderKvk(x[0], PV.server);
+      if (x[0].type === 'triclash') return renderTc(x[0], PV.server);
       PV.data = { ev: x[0], pub: x[1][0] || null, notes: x[2] || [] };
       if (location.hash.indexOf(eventId) !== -1) drawPlanView(document.getElementById('app'));
     });

@@ -2,7 +2,7 @@
 let FM = null;
 function renderFormation(server) {
   const app = document.getElementById('app'); app.textContent = ''; app.classList.add('narrow');
-  if (!FM || FM.server !== server) FM = { server: server, tab: 'new', checks: [0, 0, 0, 0, 0, 0], inf: 50, cav: 5, arc: 45, heroes: ['', '', ''], opp: '', note: '', runs: [[], [], [], [], []].map(function () { return ['', '']; }), pick: [], opened: {}, oppFilter: '', busy: false };
+  if (!FM || FM.server !== server) FM = { server: server, tab: 'new', checks: [0, 0, 0, 0, 0, 0], inf: 50, cav: 5, arc: 45, heroes: ['', '', ''], opp: '', note: '', runs: [[], [], [], [], []].map(function () { return ['', '']; }), pick: [], opened: {}, editId: null, oppFilter: '', busy: false };
   app.appendChild(el('p', 'muted', t('loading')));
   DB.communityByNumber(server).then(function (c) {
     if (!c) throw new Error('nosrv'); FM.c = c;
@@ -11,6 +11,8 @@ function renderFormation(server) {
     .catch(function (e) { app.textContent = ''; app.appendChild(e.message === 'nosrv' ? el('p', 'msg err', t('srvNotFound')) : loadFail(e)); });
 }
 function fmCnt(n) { return n === 1 ? t('fmOneTest') : t('fmTestsN', { n: n }); }
+function fmResetForm() { FM.editId = null; FM.checks = [0, 0, 0, 0, 0, 0]; FM.runs = [0, 1, 2, 3, 4].map(function () { return ['', '']; }); FM.heroes = ['', '', '']; FM.opp = ''; FM.note = ''; FM.inf = 50; FM.cav = 5; FM.arc = 45; }
+function fmEditTest(x) { FM.editId = x.id; FM.checks = [1, 1, 1, 1, 1, 1]; FM.inf = x.inf; FM.cav = x.cav; FM.arc = x.arc; FM.heroes = x.heroes.slice(); FM.opp = x.opponent || ''; FM.note = x.note || ''; FM.runs = x.R.map(function (r) { return [String(r.k), String(r.l)]; }); FM.tab = 'new'; drawFormation(); window.scrollTo(0, 0); }
 function fmNum(v) { const s = String(v == null ? '' : v).replace(/[^0-9]/g, ''); return s === '' ? null : Math.min(100000000, Number(s)); }
 function fmFmt(x) { return x == null ? '–' : Math.round(x).toLocaleString('en-US'); }
 function fmRunsNow() { return FM.runs.map(function (r) { return { k: fmNum(r[0]), l: fmNum(r[1]) }; }); }
@@ -29,7 +31,8 @@ function drawFormation() {
 /* ---------- new test ---------- */
 function fmNew(root) {
   root.className = 'fmcols'; const box = el('div', 'fmleft'); root.appendChild(box); const rbox = el('div', 'fmright'); root.appendChild(rbox);
-  if (!FM.tests.length) { const bn = el('div', 'fmbanner'); bn.appendChild(el('span', '', t('fmBannerT'))); const go = el('button', 'btn small', t('fmBannerGo')); go.type = 'button'; go.addEventListener('click', function () { FM.tab = 'rules'; drawFormation(); }); bn.appendChild(go); box.appendChild(bn); }
+  if (FM.editId) { const eb = el('div', 'fmbanner fmeditb'); eb.appendChild(el('span', '', '✏️ ' + t('fmEditing'))); const cx = el('button', 'btn small', t('fmCancelEdit')); cx.type = 'button'; cx.addEventListener('click', function () { fmResetForm(); drawFormation(); }); eb.appendChild(cx); box.appendChild(eb); }
+  else if (!FM.tests.length) { const bn = el('div', 'fmbanner'); bn.appendChild(el('span', '', t('fmBannerT'))); const go = el('button', 'btn small', t('fmBannerGo')); go.type = 'button'; go.addEventListener('click', function () { FM.tab = 'rules'; drawFormation(); }); bn.appendChild(go); box.appendChild(bn); }
   const c1 = el('div', 'card'); box.appendChild(c1); c1.appendChild(el('strong', '', t('fmStep1'))); c1.appendChild(el('p', 'muted', t('fmLockIntro')));
   const ICO = ['⚔️', '🪖', '⭐', '🏰', '🐾', '🎯'];
   FM.checks.forEach(function (on, i) {
@@ -87,7 +90,7 @@ function fmNew(root) {
     save.disabled = FM.busy;
   }
   const msg = el('p', 'msg err'); msg.setAttribute('role', 'alert'); msg.hidden = true; c3.appendChild(msg);
-  const save = el('button', 'btn fmsave', t('fmSave')); save.type = 'button'; c3.appendChild(save);
+  const save = el('button', 'btn fmsave', FM.editId ? t('fmSaveEdit') : t('fmSave')); save.type = 'button'; c3.appendChild(save);
   function say(k) { msg.hidden = false; msg.textContent = t(k); }
   save.addEventListener('click', function () {
     msg.hidden = true;
@@ -96,12 +99,22 @@ function fmNew(root) {
     if (!FMR.validRatio(inf, cav, arc)) return say('fmErrRatio');
     const heroes = FM.heroes.map(FMR.norm); if (heroes.some(function (h) { return !h; })) return say('fmNeedHeroes');
     const rn = fmRunsNow(); if (rn.length < FMR.MIN_RUNS || rn.some(function (r) { return r.k == null || r.l == null || r.l <= 0; })) return say('fmNeedRuns');
-    if (FM.tests.length >= 100) return say('fmTooMany');
+    if (!FM.editId && FM.tests.length >= 100) return say('fmTooMany');
     FM.busy = true; save.disabled = true;
-    API.request('POST', '/fm_tests', { community_id: FM.c.id, inf: inf, cav: cav, arc: arc, heroes: heroes, opponent: FMR.norm(FM.opp).slice(0, 40), note: FMR.norm(FM.note).slice(0, 80), runs: rn.map(function (r) { return [r.k, r.l]; }) }, { Prefer: 'return=representation' }).then(function (r) {
+    const body = { inf: inf, cav: cav, arc: arc, heroes: heroes, opponent: FMR.norm(FM.opp).slice(0, 40), note: FMR.norm(FM.note).slice(0, 80), runs: rn.map(function (r) { return [r.k, r.l]; }) };
+    if (FM.editId) {
+      const id = FM.editId;
+      API.patch('/fm_tests?id=eq.' + encodeURIComponent(id), body).then(function (r) {
+        const row = Array.isArray(r) ? r[0] : r; FM.busy = false;
+        FM.tests = FM.tests.map(function (x) { return x.id === id ? FMR.prep(Object.assign({}, x, row || body)) : x; });
+        fmResetForm(); FM.tab = 'res'; uiToast(t('fmUpdated'), 'ok'); drawFormation();
+      }).catch(function () { FM.busy = false; save.disabled = false; say('fmErrSave'); });
+      return;
+    }
+    API.request('POST', '/fm_tests', Object.assign({ community_id: FM.c.id }, body), { Prefer: 'return=representation' }).then(function (r) {
       const row = Array.isArray(r) ? r[0] : r; FM.busy = false;
       FM.tests.unshift(FMR.prep(row || { inf: inf, cav: cav, arc: arc, heroes: heroes, opponent: FM.opp, note: FM.note, runs: rn.map(function (x) { return [x.k, x.l]; }) }));
-      FM.runs = [0, 1, 2, 3, 4].map(function () { return ['', '']; }); FM.checks = [0, 0, 0, 0, 0, 0]; FM.tab = 'res'; uiToast(t('fmSaved'), 'ok'); drawFormation();
+      fmResetForm(); FM.tab = 'res'; uiToast(t('fmSaved'), 'ok'); drawFormation();
     }).catch(function (e) { FM.busy = false; save.disabled = false; say('fmErrSave'); });
   });
   drawRuns();
@@ -131,6 +144,7 @@ function fmResults(box) {
     const bar = el('div', 'btnrow'); c.appendChild(bar);
     const sh = el('button', 'btn small fmshow', FM.opened[x.id] ? t('fmHideRuns') : t('fmShowRuns')); sh.type = 'button'; sh.addEventListener('click', function () { FM.opened[x.id] = !FM.opened[x.id]; drawFormation(); }); bar.appendChild(sh);
     const cp = el('button', 'btn small fmcopy', t('fmCopy')); cp.type = 'button'; cp.addEventListener('click', function () { fmCopy(x); }); bar.appendChild(cp);
+    const ed = el('button', 'btn small fmedit', t('fmEdit')); ed.type = 'button'; ed.addEventListener('click', function () { fmEditTest(x); }); bar.appendChild(ed);
     const dl = el('button', 'btn small danger fmdel', t('fmDelete')); dl.type = 'button';
     dl.addEventListener('click', function () { uiConfirm(t('fmDeleteQ'), function () { API.del('/fm_tests?id=eq.' + encodeURIComponent(x.id)).then(function () { FM.tests = FM.tests.filter(function (y) { return y.id !== x.id; }); FM.pick = FM.pick.filter(function (i) { return i !== x.id; }); drawFormation(); }).catch(function () { uiToast(t('fmErrSave'), 'warn'); }); }, { danger: true, ok: t('fmDelete'), cancel: t('uiCancel') }); });
     bar.appendChild(dl);

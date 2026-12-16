@@ -35,12 +35,15 @@ drop trigger if exists fm_limit on public.fm_tests;
 create trigger fm_limit before insert on public.fm_tests for each row execute function public.fm_limit();
 
 alter table public.fm_tests enable row level security;
-drop policy if exists fm_own_read on public.fm_tests; drop policy if exists fm_own_insert on public.fm_tests; drop policy if exists fm_own_delete on public.fm_tests;
+drop policy if exists fm_own_read on public.fm_tests; drop policy if exists fm_own_insert on public.fm_tests; drop policy if exists fm_own_delete on public.fm_tests; drop policy if exists fm_own_update on public.fm_tests;
 create policy fm_own_read on public.fm_tests for select to authenticated using (user_id = (select auth.uid()));
 create policy fm_own_insert on public.fm_tests for insert to authenticated with check (user_id = (select auth.uid()) and public.hub_member_of(community_id));
 create policy fm_own_delete on public.fm_tests for delete to authenticated using (user_id = (select auth.uid()));
+-- a player can correct his own test (only the content, never the owner or the server)
+create policy fm_own_update on public.fm_tests for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 revoke all on public.fm_tests from anon, authenticated;
 grant select, insert, delete on public.fm_tests to authenticated;
+grant update (inf, cav, arc, heroes, opponent, note, runs) on public.fm_tests to authenticated;
 
 -- leadership: how many tests each player of the alliances it manages has done (a number only)
 create or replace function public.fm_counts(p_community uuid) returns table (player_id uuid, tests bigint)

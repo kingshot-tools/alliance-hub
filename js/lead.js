@@ -39,6 +39,7 @@ function renderLeadHome(server) {
       const manageable = r.allies.filter(function (a) { return r.all || r.mine[a.id]; });
       if (manageable.length) swCreateCard(box, server, r.c.id, manageable);
       klCreateCard(box, server, r.c.id);
+      if (manageable.length) tcCreateCard(box, server, r.c.id, manageable);
       { const cc = el('div', 'card ev'); const ch = el('div', 'ev-head'); ch.appendChild(el('strong', '', 'Crests')); cc.appendChild(ch); const ca = el('a', 'btn', 'Set crests'); ca.href = '#/' + server + '/lead/crests'; cc.appendChild(ca); box.appendChild(cc); }
       { const bc = el('div', 'card ev'); const bh = el('div', 'ev-head'); bh.appendChild(el('strong', '', 'Buffs')); bc.appendChild(bh); const ba = el('a', 'btn', 'Open Buffs'); ba.href = '#/' + server + '/lead/buffs'; bc.appendChild(ba); box.appendChild(bc); }
       { const pc = el('div', 'card ev'); const ph = el('div', 'ev-head'); ph.appendChild(el('strong', '', 'Players')); const pb = el('span', 'chip', '…'); ph.appendChild(pb); pc.appendChild(ph); const pa = el('a', 'btn', 'Confirm players'); pa.href = '#/' + server + '/lead/players'; pc.appendChild(pa); box.appendChild(pc);
@@ -67,6 +68,7 @@ function renderLeadEvent(server, id) {
     DB.event(id).then(function (ev) {
       if (ev && ev.type === 'swordland') return renderSwLead(server, ev, app);
       if (ev && ev.type === 'kvk') return renderKvkLead(server, ev, app);
+      if (ev && ev.type === 'triclash') return renderTcLead(server, ev, app);
       return loadLE().then(function () { drawLE(); });
     }).catch(function (e) { app.textContent = ''; app.appendChild(el('p', 'msg err', e.status === 401 ? 'Please log in again.' : 'Could not load: ' + e.message)); });
   });

@@ -141,7 +141,7 @@ const Shell = {
       link('#/' + n + '/', 'cal', t('evTitle'), h === '#/' + n + '/' || h === '#/' + n);
       Shell.events().forEach(function (ev) {
         const href = ev.status === 'published' ? '#/' + n + '/p/' + ev.id : '#/' + n + '/e/' + ev.id;
-        link(href, ev.type === 'swordland' ? 'sword' : ev.type === 'kvk' ? 'chart' : 'flame', ev.name, h.indexOf('/lead/') === -1 && h.indexOf(ev.id) !== -1, 'sub');
+        link(href, ev.type === 'swordland' ? 'sword' : ev.type === 'kvk' || ev.type === 'triclash' ? 'chart' : 'flame', ev.name, h.indexOf('/lead/') === -1 && h.indexOf(ev.id) !== -1, 'sub');
       });
     }
     if (n && Shell.isMember()) {
@@ -163,7 +163,7 @@ const Shell = {
     if ((n && Shell.isLeader()) || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
     if (n && Shell.isLeader()) {
       link('#/' + n + '/lead', 'lock', t('lnLead'), /\/lead\/?$/.test(h));
-      Shell.events().forEach(function (ev) { link('#/' + n + '/lead/' + ev.id, ev.type === 'swordland' ? 'sword' : ev.type === 'kvk' ? 'chart' : 'flame', ev.name, h.indexOf('/lead/' + ev.id) !== -1, 'sub'); });
+      Shell.events().forEach(function (ev) { link('#/' + n + '/lead/' + ev.id, ev.type === 'swordland' ? 'sword' : ev.type === 'kvk' || ev.type === 'triclash' ? 'chart' : 'flame', ev.name, h.indexOf('/lead/' + ev.id) !== -1, 'sub'); });
       link('#/' + n + '/lead/schedule', 'clock', t('navSchedule'), /\/lead\/schedule/.test(h), 'sub');
       link('#/' + n + '/lead/buffs', 'spark', t('lnBuffs'), /\/lead\/buffs/.test(h), 'sub');
       { const pl = link('#/' + n + '/lead/players', 'users', 'Players', /\/lead\/players/.test(h), 'sub'); if (Shell.pend[n]) pl.appendChild(el('span', 'soon', String(Shell.pend[n]))); }

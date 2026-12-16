@@ -15,11 +15,13 @@ function renderRegister(eventId, server) {
   const app = document.getElementById('app');
   if (!RS || RS.eventId !== eventId) { RS = newState(eventId); if (window.PL_NAME) RS.name = window.PL_NAME; }
   if (server) RS.server = server;
+  if (RS.tc && TCV && TCV.id === eventId) { renderTc(TCV.ev, server || TCV.server); return; }
   if (RS.kvk && KV && KV.id === eventId) { renderKvk(KV.ev, server || KV.server); return; }
   if (RS.sw) { drawSwSignup(document.getElementById('app')); return; }
   if (RS.data) { drawRegister(app); return; }
   app.textContent = ''; app.appendChild(el('p', 'muted', t('loading')));
   DB.event(eventId).then(function (ev) {
+    if (ev && ev.type === 'triclash') { RS.tc = true; return DB.communityById(ev.community_id).then(function (c) { renderTc(ev, c && c.server_number ? c.server_number : server); }); }
     if (ev && ev.type === 'kvk') { RS.kvk = true; return DB.communityById(ev.community_id).then(function (c) { renderKvk(ev, c && c.server_number ? c.server_number : server); }); }
     if (ev && ev.type === 'swordland') { RS.sw = ev; return DB.communityById(ev.community_id).then(function (c) { if (c && c.server_number) RS.server = c.server_number; initSwSignup(ev); }); }
     if (!ev || ev.type !== 'flamedragon') { app.textContent = ''; app.appendChild(el('p', 'msg err', t('rgNotFound'))); return; }

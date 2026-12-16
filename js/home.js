@@ -39,12 +39,12 @@ function renderHome(server) {
     list.forEach(function (ev) {
       const st = regState(ev);
       const card = el('div', 'card ev t-' + ev.type);
-      const head = el('div', 'ev-head'); head.appendChild(Ico(ev.type === 'kvk' ? 'chart' : ev.type === 'swordland' ? 'sword' : 'flame')); head.appendChild(el('strong', '', ev.name));
+      const head = el('div', 'ev-head'); head.appendChild(Ico(ev.type === 'kvk' || ev.type === 'triclash' ? 'chart' : ev.type === 'swordland' ? 'sword' : 'flame')); head.appendChild(el('strong', '', ev.name));
       head.appendChild(el('span', 'chip ' + (st === 'open' ? 'ok' : st === 'soon' ? 'warn' : ''), t({ open: 'evOpen', soon: 'evSoon', closed: 'evClosed', published: 'evPublished' }[st])));
       card.appendChild(head);
       if (ev.closes_at && st === 'open') card.appendChild(el('p', 'muted', t('fStOpen', { t: fmtUtc(ev.closes_at) })));
       if (ev.opens_at && st === 'soon') card.appendChild(el('p', 'muted', t('fStBefore', { t: fmtUtc(ev.opens_at) })));
-      if (ev.type === 'flamedragon' || ev.type === 'swordland' || ev.type === 'kvk') {
+      if (ev.type === 'flamedragon' || ev.type === 'swordland' || ev.type === 'kvk' || ev.type === 'triclash') {
         if (st === 'published') { const a = el('a', 'btn', t('plSee')); a.href = '#/' + server + '/p/' + ev.id; card.appendChild(a); }
         else { const a = el('a', 'btn', t('evRegister')); a.href = '#/' + server + '/e/' + ev.id; card.appendChild(a); }
       }
