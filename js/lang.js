@@ -511,7 +511,8 @@ window.I18N = {
   "tacTeams": "Teams",
   "tacCenter": "Center",
   "tacLeft": "Left",
-  "tacRight": "Right"
+  "tacRight": "Right",
+  "modOff": "This is not switched on for your alliance."
  },
  "it": {
   "legion": "Legione {n}",
@@ -1024,7 +1025,8 @@ window.I18N = {
   "tacTeams": "Squadre",
   "tacCenter": "Centro",
   "tacLeft": "Sinistra",
-  "tacRight": "Destra"
+  "tacRight": "Destra",
+  "modOff": "Questa funzione non è attiva per la tua alleanza."
  },
  "es": {
   "legion": "Legión {n}",
@@ -1537,7 +1539,8 @@ window.I18N = {
   "tacTeams": "Equipos",
   "tacCenter": "Centro",
   "tacLeft": "Izquierda",
-  "tacRight": "Derecha"
+  "tacRight": "Derecha",
+  "modOff": "Esto no está activado para tu alianza."
  },
  "de": {
   "legion": "Legion {n}",
@@ -2050,7 +2053,8 @@ window.I18N = {
   "tacTeams": "Teams",
   "tacCenter": "Mitte",
   "tacLeft": "Links",
-  "tacRight": "Rechts"
+  "tacRight": "Rechts",
+  "modOff": "Das ist für deine Allianz nicht eingeschaltet."
  },
  "th": {
   "legion": "กองทัพ {n}",
@@ -2563,7 +2567,8 @@ window.I18N = {
   "tacTeams": "ทีม",
   "tacCenter": "กลาง",
   "tacLeft": "ซ้าย",
-  "tacRight": "ขวา"
+  "tacRight": "ขวา",
+  "modOff": "ฟีเจอร์นี้ไม่ได้เปิดสำหรับพันธมิตรของคุณ"
  },
  "zh": {
   "legion": "军团 {n}",
@@ -3076,7 +3081,8 @@ window.I18N = {
   "tacTeams": "队伍",
   "tacCenter": "中路",
   "tacLeft": "左路",
-  "tacRight": "右路"
+  "tacRight": "右路",
+  "modOff": "你的联盟没有开启此功能。"
  },
  "ar": {
   "legion": "الفيلق {n}",
@@ -3589,6 +3595,7 @@ window.I18N = {
   "tacTeams": "الفرق",
   "tacCenter": "الوسط",
   "tacLeft": "اليسار",
-  "tacRight": "اليمين"
+  "tacRight": "اليمين",
+  "modOff": "هذه الميزة غير مفعّلة لتحالفك."
  }
 };

@@ -589,3 +589,4 @@ h1.withcrest{display:flex;align-items:center;gap:12px}
 .tcpick{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.tcpick .btn[aria-pressed=true]{outline:3px solid var(--fg,#fff)}
 .card.ev.t-triclash{--c:#2fbf9b}
 .tcwrap{overflow:auto;max-height:80vh;border-radius:14px;-webkit-overflow-scrolling:touch}.tcwrap.tczoom .tcmapsvg{width:max(100%,1250px);max-height:none}.tcwrap .tcmapsvg{max-height:none}
+.lmprev{margin:8px 0}.lmrow{padding:9px 12px;margin:4px 0;border-radius:10px;background:var(--card2,rgba(127,127,127,.14));font-weight:600}

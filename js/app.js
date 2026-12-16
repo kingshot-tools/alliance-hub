@@ -12,12 +12,13 @@ function route() {
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/people\/?$/))) renderLeaders(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/players\/?$/))) renderLeadPlayers(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/me\/?$/))) { const sv = Number(m[1]); guard(sv, function () { renderProfile(sv); }); }
-  else if ((m = h.match(/^#\/([0-9]{1,5})\/formation\/?$/))) { const sv = Number(m[1]); guard(sv, function () { renderFormation(sv); }); }
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/formation\/?$/))) { const sv = Number(m[1]); guard(sv, function () { if (modBlocked('formation')) return; renderFormation(sv); }); }
   else if (h === '#/account') renderAccount();
-  else if (/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) renderRally();
+  else if (/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) { if (!modBlocked('rally')) renderRally(); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/crests\/?$/))) renderLeadCrests(Number(m[1]));
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/modules\/?$/))) renderLeadModules(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/buffs\/?$/))) renderLeadBuffs(Number(m[1]));
-  else if ((m = h.match(/^#\/([0-9]{1,5})\/buffs\/?$/))) { const sv = Number(m[1]); guard(sv, function () { renderBuffs(sv); }); }
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/buffs\/?$/))) { const sv = Number(m[1]); guard(sv, function () { if (modBlocked('buffs')) return; renderBuffs(sv); }); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/([0-9a-f-]{36})$/i))) renderLeadEvent(Number(m[1]), m[2]);
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/?$/))) renderLeadHome(Number(m[1]));
   else if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?p\/([0-9a-f-]{36})$/i))) { const ev = m[2], sv = m[1] ? Number(m[1]) : null; guard(sv, function () { renderPlanView(ev, sv); }); }
@@ -50,3 +51,9 @@ window.addEventListener('hashchange', route);
   Shell.init();
   setLang(pickLang());
 })();
+
+/* a page whose module the player's alliance switched off */
+function modBlocked(key) {
+  if (!Shell.modHidden(key)) return false;
+  const app = document.getElementById('app'); app.textContent = ''; app.appendChild(el('p', 'msg', t('modOff'))); return true;
+}
