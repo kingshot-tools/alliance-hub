@@ -17,6 +17,8 @@ function route() {
   else if (/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) { if (!modBlocked('rally')) renderRally(); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/crests\/?$/))) renderLeadCrests(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/modules\/?$/))) renderLeadModules(Number(m[1]));
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/transfers\/?$/))) renderTransfers(Number(m[1]), 'lead');
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/transfers\/?$/))) renderTransfers(Number(m[1]), 'mgr');
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/buffs\/?$/))) renderLeadBuffs(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/buffs\/?$/))) { const sv = Number(m[1]); guard(sv, function () { if (modBlocked('buffs')) return; renderBuffs(sv); }); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/([0-9a-f-]{36})$/i))) renderLeadEvent(Number(m[1]), m[2]);
