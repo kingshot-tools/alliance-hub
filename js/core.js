@@ -96,7 +96,7 @@ const DB = {
   communityByNumber: function (n) { return API.get('/communities?select=id,name,slug,server_number,crest&server_number=eq.' + encodeURIComponent(n)).then(function (a) { return a[0] || null; }); },
   communityById: function (id) { return API.get('/communities?select=id,name,slug,server_number,crest&id=eq.' + encodeURIComponent(id)).then(function (a) { return a[0] || null; }); },
   communities: function () { return API.get('/communities?select=id,name,slug,server_number,crest&order=server_number'); },
-  alliances: function (communityId) { return API.get('/alliances?select=id,tag,name,crest&community_id=eq.' + encodeURIComponent(communityId) + '&order=tag'); },
+  alliances: function (communityId) { return API.get('/alliances?select=id,tag,name,crest,share_schedule&community_id=eq.' + encodeURIComponent(communityId) + '&order=tag'); },
   events: function (communityId) { return API.get('/events?select=id,type,name,status,opens_at,closes_at,alliance_id&community_id=eq.' + encodeURIComponent(communityId) + '&order=created_at.desc'); },
   event: function (id) { return API.get('/events?select=id,community_id,alliance_id,type,name,status,opens_at,closes_at,settings&id=eq.' + encodeURIComponent(id)).then(function (a) { return a[0] || null; }); }
 };

@@ -22,7 +22,7 @@ function renderSchedule(server, tag) {
   const box = el('div'); app.appendChild(box); box.appendChild(el('p', 'muted', t('loading')));
   DB.communityByNumber(server).then(function (c) {
     if (!c) throw new Error('nosrv');
-    return DB.alliances(c.id).then(function (al) { return { c: c, al: al }; });
+    return Promise.all([DB.alliances(c.id), API.rpc('sc_visible', { p_community: c.id }).catch(function () { return null; })]).then(function (r) { return { c: c, al: r[0].filter(function (a) { return !(r[1] && r[1].length) || r[1].indexOf(a.id) !== -1; }) }; });
   }).then(function (x) {
     let a = null;
     if (tag) a = x.al.filter(function (y) { return y.tag.toLowerCase() === tag.toLowerCase(); })[0];

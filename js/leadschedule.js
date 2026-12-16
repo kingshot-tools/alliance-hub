@@ -43,7 +43,17 @@ function drawLS() {
   if (LS.allies.length > 1) {
     const row = el('div', 'chips'); LS.allies.forEach(function (a) { row.appendChild(swChip(a.tag, a.id === LS.aid, function () { LS.aid = a.id; LS.form = null; LS.msg = null; lsLoad().then(drawLS).catch(lsFail); })); }); app.appendChild(row);
   } else app.appendChild(el('p', 'muted', LS.allies[0].tag));
-  app.appendChild(el('p', 'hint', 'This schedule belongs to this alliance only. Times are UTC.'));
+  app.appendChild(el('p', 'hint', 'Times are UTC. Only leadership of this alliance can change this schedule.'));
+  { const al = LS.allies.filter(function (x) { return x.id === LS.aid; })[0], card = el('div', 'card'); app.appendChild(card);
+    const lab = el('label', 'chk'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = al.share_schedule !== false; lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(' Share this schedule with the other alliances of the server')); card.appendChild(lab);
+    card.appendChild(el('p', 'hint', cb.checked ? 'The players of the other alliances can see it (they cannot change anything).' : 'Private: only the players and leadership of ' + al.tag + ' can see it.'));
+    cb.addEventListener('change', function () {
+      cb.disabled = true;
+      API.rpc('sc_set_sharing', { p_alliance: al.id, p_share: cb.checked }).then(function (r) { if (!r || !r.ok) throw new Error('You are not leadership of this alliance.'); al.share_schedule = cb.checked; LS.msg = { text: cb.checked ? 'Schedule is shared with the server.' : 'Schedule is now private to ' + al.tag + '.', kind: 'ok' }; drawLS(); })
+        .catch(function (e) { cb.checked = !cb.checked; cb.disabled = false; LS.msg = { text: 'Not saved: ' + lsErr(e), kind: 'err' }; drawLS(); });
+    });
+  }
   const ed = el('div', 'edit' + (LS.form ? '' : ' solo')); app.appendChild(ed);
   const left = el('div'), right = el('div'); ed.appendChild(left); ed.appendChild(right);
   lsGrid(left); lsForm(right);

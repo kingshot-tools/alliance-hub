@@ -97,15 +97,16 @@ const Shell = {
         Shell.me[n] = me;
         const ok = me.status === 'leader' || me.status === 'approved';
         if (me.status === 'leader') API.rpc('pl_list', { p_community: co.id }).then(function (l) { Shell.pend[n] = l.filter(function (p) { return p.status === 'pending'; }).length; Shell.drawNav(); }).catch(function () {});
-        return Promise.all([ok ? DB.events(co.id) : [], DB.alliances(co.id)]);
+        return Promise.all([ok ? DB.events(co.id) : [], DB.alliances(co.id), ok ? API.rpc('sc_visible', { p_community: co.id }).catch(function () { return null; }) : null]);
       });
     }).then(function (x) {
-      const list = x[0]; Shell.al[n] = x[1];
+      const list = x[0]; Shell.al[n] = x[1]; Shell.vis[n] = x[2];
       Shell.ev[n] = { at: Date.now(), list: list.filter(function (e) { return e.status !== 'draft'; }) };
       if (Shell.server === n) Shell.drawChrome();
     }).catch(function () {});
   },
-  al: {}, me: {}, pend: {}, co: {},
+  schedAllies: function () { const v = Shell.vis[Shell.server]; return Shell.allies().filter(function (a) { return !(v && v.length) || v.indexOf(a.id) !== -1; }); },
+  al: {}, vis: {}, me: {}, pend: {}, co: {},
   setMe: function (n, me) { const was = Shell.me[n] && Shell.me[n].status; Shell.me[n] = me; if (was !== me.status) { Shell.loadEvents(true); Shell.drawChrome(); } },
   isMember: function () { const m = Shell.me[Shell.server]; return !!m && (m.status === 'leader' || m.status === 'approved'); },
   isLeader: function () { const m = Shell.me[Shell.server]; return Shell.isAdmin || (!!m && m.status === 'leader'); },
@@ -150,7 +151,7 @@ const Shell = {
     }
     if (n && Shell.isMember()) {
       nav.appendChild(el('div', 'navh', t('navSchedule')));
-      const al = Shell.allies();
+      const al = Shell.schedAllies();
       if (al.length < 2) link('#/' + n + '/schedule' + (al[0] ? '/' + encodeURIComponent(al[0].tag) : ''), 'clock', al[0] ? al[0].tag : t('navSchedule'), /\/schedule/.test(h) && h.indexOf('/lead') === -1);
       else al.forEach(function (a) { link('#/' + n + '/schedule/' + encodeURIComponent(a.tag), 'clock', a.tag, h.indexOf('/schedule/' + encodeURIComponent(a.tag)) !== -1 && h.indexOf('/lead') === -1); });
     }
