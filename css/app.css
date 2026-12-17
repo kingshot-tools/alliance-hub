@@ -599,3 +599,7 @@ h1.withcrest{display:flex;align-items:center;gap:12px}
 .trseason{border-top:1px solid var(--line,#2c3a4f);padding:10px 0}.trseason input{margin:4px 6px 4px 0}
 .trveil{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
 .trmodal{background:var(--card,#192231);color:inherit;border-radius:18px;width:min(900px,100%);max-height:92vh;overflow:auto;padding:16px}.trtwo{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.trtwo{grid-template-columns:1fr}}
+.trchips{margin:14px 0}.trchip{display:inline-flex;align-items:center;gap:8px}.trchip .crest{width:26px;height:28px}.trchip .crest b{font-size:.5rem}
+.trmodal .kvdrop{display:flex;flex-direction:column;align-items:flex-start;gap:12px}.trmodal .kvprev{margin:2px 0}.trmodal .kvprev img{max-width:100%;border-radius:10px;display:block}
+.trmodal .btnrow{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.trbtns{display:inline-flex;gap:8px}.trgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 14px}
+.trtotal td{font-weight:800}.trlab{flex:1 1 280px}.trrow input{width:96px}.trseason .btnrow{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}

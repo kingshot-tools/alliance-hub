@@ -38,16 +38,20 @@ function trLoad(server, mode) {
   });
 }
 function trLoadSeason() {
-  TRS.cands = []; TRS.alloc = {}; TRS.used = {}; TRS.counts = {};
+  TRS.cands = []; TRS.used = {}; TRS.counts = {};
   if (!TRS.sid) return Promise.resolve();
   const q = encodeURIComponent(TRS.sid);
-  return Promise.all([API.get('/tr_cands?select=' + TR_COLS + '&season_id=eq.' + q + '&order=created_at.desc'), API.get('/tr_alloc?select=alliance_id,tickets&season_id=eq.' + q),
+  return Promise.all([API.get('/tr_cands?select=' + TR_COLS + '&season_id=eq.' + q + '&order=created_at.desc'), Promise.resolve([]),
     API.rpc('tr_used', { p_season: TRS.sid }).catch(function () { return []; }), API.rpc('tr_counts', { p_season: TRS.sid }).catch(function () { return []; })]).then(function (y) {
-    TRS.cands = y[0]; y[1].forEach(function (a) { TRS.alloc[a.alliance_id] = a.tickets; }); (y[2] || []).forEach(function (u) { TRS.used[u.alliance_id] = u.used; }); (y[3] || []).forEach(function (k) { TRS.counts[k.cand_id] = k; });
+    TRS.cands = y[0]; (y[2] || []).forEach(function (u) { TRS.used[u.alliance_id] = u; }); (y[3] || []).forEach(function (k) { TRS.counts[k.cand_id] = k; });
   });
 }
 function trSeason() { return TRS.seasons.filter(function (s) { return s.id === TRS.sid; })[0]; }
 function trAlTag(id) { const a = TRS.all.filter(function (x) { return x.id === id; })[0]; return a ? a.tag : '?'; }
+function trChip(a, on, fn) {
+  const b = el('button', 'chipbtn trchip', ''); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on));
+  if (a.crest) b.appendChild(crestEl(a.crest, a.tag, 'sm')); b.appendChild(document.createTextNode(a.tag)); b.addEventListener('click', fn); return b;
+}
 function trSay(text, kind) { TRS.msg = text ? { text: text, kind: kind || 'ok' } : null; if (text) uiToast(text, kind); }
 function trReload() { return trLoadSeason().then(trDraw); }
 
@@ -56,6 +60,7 @@ function trDraw() {
   const S = trSeason(), isMgr = !!S && (S.manager_user === (API.user && API.user.id) || TRS.owner);
   const tabs = []; if (TRS.mine.length) tabs.push(['list', 'Our list'], ['merged', 'Merged list']);
   if (TRS.isMgr || TRS.owner) tabs.push(['mgr', 'Invites']);
+  if (TRS.mine.length || TRS.isMgr || TRS.owner) tabs.push(['hist', 'History']);
   if (TRS.mine.length || TRS.owner) tabs.push(['set', 'Settings']);
   if (!TRS.tab || !tabs.some(function (x) { return x[0] === TRS.tab; })) TRS.tab = tabs[0][0];
   if (TRS.seasons.length) {
@@ -67,7 +72,7 @@ function trDraw() {
   tabs.forEach(function (x) { const b = el('button', 'tab', x[1]); b.type = 'button'; b.setAttribute('aria-selected', String(TRS.tab === x[0])); b.addEventListener('click', function () { TRS.tab = x[0]; TRS.msg = null; trDraw(); }); tb.appendChild(b); });
   if (TRS.msg) { const m = el('p', 'msg ' + TRS.msg.kind, TRS.msg.text); m.setAttribute('role', 'status'); host.appendChild(m); }
   const body = el('div'); host.appendChild(body);
-  ({ list: trListTab, merged: trMergedTab, mgr: trMgrTab, set: trSetTab }[TRS.tab])(body, S, isMgr);
+  ({ list: trListTab, merged: trMergedTab, mgr: trMgrTab, hist: trHistoryTab, set: trSetTab }[TRS.tab])(body, S, isMgr);
 }
 
 function trTable(rows, opt) {
@@ -76,9 +81,9 @@ function trTable(rows, opt) {
   const tr0 = document.createElement('tr'); head.forEach(function (h) { const th = document.createElement('th'); th.textContent = h; tr0.appendChild(th); }); tbl.appendChild(tr0);
   const cnt = {}; (opt.dupRows || []).forEach(function (r) { cnt[r.player_id] = (cnt[r.player_id] || 0) + 1; });
   rows.forEach(function (r) {
-    const tr = document.createElement('tr'), dup = opt.dup && cnt[r.player_id] > 1; if (dup) tr.className = 'trdup';
+    const tr = document.createElement('tr'), dup = opt.dup && cnt[r.player_id] > 1; if (dup) tr.className = 'trdup'; const S0 = trSeason(), big = S0 && S0.power_cap != null && r.power != null && Number(r.power) > Number(S0.power_cap);
     const nm = document.createElement('td'); nm.className = 'trname'; const a = el('button', 'linkbtn', r.name); a.type = 'button'; if (opt.open) a.addEventListener('click', function () { opt.open(r); }); nm.appendChild(a);
-    if (dup) nm.appendChild(el('span', 'chip warn', 'duplicate')); tr.appendChild(nm);
+    if (dup) nm.appendChild(el('span', 'chip warn', 'duplicate')); if (big) nm.appendChild(el('span', 'chip warn', 'special ticket')); tr.appendChild(nm);
     [r.player_id, trFmt(r.power), r.server || '', r.alliance_now || ''].concat(opt.by ? [trAlTag(r.alliance_id)] : []).forEach(function (v) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
     const st = document.createElement('td'); st.appendChild(el('span', 'trb ' + TR_ST[r.status][1], TR_ST[r.status][0] + (r.status === 'scouted' && opt.need ? ' ' + ((TRS.counts[r.id] || { n: 0 }).n) + '/' + opt.need(r) : ''))); tr.appendChild(st);
     if (opt.act) { const td = document.createElement('td'); const x = opt.act(r); if (x) td.appendChild(x); tr.appendChild(td); }
@@ -91,7 +96,7 @@ function trNeed(r) { const s = TRS.settings[r.alliance_id]; return s ? s.approva
 function trBtn(label, cls, fn) { const b = el('button', 'btn small ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', function () { b.disabled = true; fn(); }); return b; }
 function trRpc(fn, id, okText) {
   API.rpc(fn, { p_cand: id }).then(function (r) {
-    if (!r || !r.ok) throw new Error({ not_allowed: 'Not allowed.', wrong_status: 'That candidate is not in the right status.', no_tickets_server: 'No tickets left for the server.', no_tickets_alliance: 'This alliance has no tickets left.' }[r && r.error] || 'Not done.');
+    if (!r || !r.ok) throw new Error({ not_allowed: 'Not allowed.', wrong_status: 'That candidate is not in the right status.', no_tickets_server: 'No tickets left for the server.', no_tickets_alliance: 'This alliance has no tickets left.', no_special_server: 'No special tickets left for the server.', no_special_alliance: 'This alliance has no special tickets left.' }[r && r.error] || 'Not done.');
     trSay(typeof okText === 'function' ? okText(r) : okText); return trReload();
   }).catch(function (e) { trSay(trErr(e), 'err'); trDraw(); });
 }
@@ -99,7 +104,7 @@ function trRpc(fn, id, okText) {
 function trListTab(body, S) {
   if (!S) return;
   const al = TRS.mine.filter(function (a) { return a.id === TRS.aid; })[0] || TRS.mine[0];
-  if (TRS.mine.length > 1) { const row = el('div', 'chips'); TRS.mine.forEach(function (a) { row.appendChild(swChip(a.tag, a.id === al.id, function () { TRS.aid = a.id; trDraw(); })); }); body.appendChild(row); }
+  if (TRS.mine.length > 1) { const row = el('div', 'chips trchips'); TRS.mine.forEach(function (a) { row.appendChild(trChip(a, a.id === al.id, function () { TRS.aid = a.id; trDraw(); })); }); body.appendChild(row); }
   const rows = TRS.cands.filter(function (r) { return r.alliance_id === al.id; });
   const st = el('div', 'card'); body.appendChild(st); const sr = el('div', 'trstats'); st.appendChild(sr);
   [[rows.length, 'candidates'], [rows.filter(function (r) { return r.status === 'scouted'; }).length, 'waiting for approval'], [rows.filter(function (r) { return r.status !== 'scouted'; }).length, 'approved or beyond']].forEach(function (x) { const d = el('div', 'trstat'); d.appendChild(el('b', '', String(x[0]))); d.appendChild(document.createTextNode(x[1])); sr.appendChild(d); });
@@ -123,27 +128,57 @@ function trMergedTab(body, S) {
   c.appendChild(trTable(rows, { by: true, dup: true, dupRows: rows, open: function (r) { const al = TRS.mine.filter(function (a) { return a.id === r.alliance_id; })[0]; if (al) trCard(r, al); } }));
 }
 
+function trNum(v) { v = String(v).trim(); return v === '' ? null : Math.max(0, Math.min(5000, Math.floor(Number(v)) || 0)); }
+function trUsedSum(k) { return Object.keys(TRS.used).reduce(function (n, id) { return n + (TRS.used[id][k] || 0); }, 0); }
 function trMgrTab(body, S, isMgr) {
   if (!S) return;
-  const used = Object.keys(TRS.used).reduce(function (n, k) { return n + TRS.used[k]; }, 0);
   const c = el('div', 'card'); body.appendChild(c); c.appendChild(el('strong', '', 'Tickets'));
-  const sr = el('div', 'trstats'); c.appendChild(sr);
-  [[S.tickets, 'for the server'], [used, 'invites sent'], [Math.max(0, S.tickets - used), 'left']].forEach(function (x) { const d = el('div', 'trstat'); d.appendChild(el('b', '', String(x[0]))); d.appendChild(document.createTextNode(x[1])); sr.appendChild(d); });
+  c.appendChild(el('p', 'hint', S.power_cap != null ? 'Normal tickets are for players up to ' + trFmt(S.power_cap) + ' power. Special tickets are for players above it.' : 'No power cap is set for this season, so only normal tickets are used. The owner can set the cap in Settings.'));
+  const sr = el('div', 'trstats'); c.appendChild(sr); const un = trUsedSum('used'), us = trUsedSum('used_special');
+  [[S.tickets, 'normal for the server'], [un, 'normal used'], [Math.max(0, S.tickets - un), 'normal left'], [S.special_tickets, 'special for the server'], [us, 'special used'], [Math.max(0, S.special_tickets - us), 'special left']].forEach(function (x) { const d = el('div', 'trstat'); d.appendChild(el('b', '', String(x[0]))); d.appendChild(document.createTextNode(x[1])); sr.appendChild(d); });
   TRS.all.forEach(function (a) {
-    const u = TRS.used[a.id] || 0, q = TRS.alloc[a.id]; const r = el('div', 'trrow'); c.appendChild(r);
-    r.appendChild(el('span', '', a.tag + ': ' + u + ' used of ' + (q == null ? 'no limit' : q)));
-    if (isMgr) { const i = document.createElement('input'); i.type = 'number'; i.min = 0; i.max = 5000; i.value = q == null ? '' : q; i.placeholder = 'tickets'; i.setAttribute('aria-label', 'Tickets for ' + a.tag); r.appendChild(i);
-      const s = trBtn('Set', 'ghost', function () { const v = i.value === '' ? null : Math.max(0, Math.min(5000, Math.floor(Number(i.value)))); const p = v == null ? API.del('/tr_alloc?season_id=eq.' + S.id + '&alliance_id=eq.' + a.id) : API.request('POST', '/tr_alloc?on_conflict=season_id,alliance_id', { season_id: S.id, alliance_id: a.id, tickets: v }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
-        p.then(function () { trSay('Saved.'); return trReload(); }).catch(function (e) { trSay('Not saved: ' + trErr(e), 'err'); trDraw(); }); }); r.appendChild(s); }
-    const bar = el('div', 'trbar'); const fill = el('i'); fill.style.width = (q ? Math.min(100, u / q * 100) : 0) + '%'; bar.appendChild(fill); c.appendChild(bar);
+    const u = TRS.used[a.id] || { used: 0, used_special: 0, alloc: null, alloc_special: null }; const r = el('div', 'trrow'); c.appendChild(r);
+    r.appendChild(el('span', 'trlab', a.tag + ': normal ' + u.used + ' of ' + (u.alloc == null ? 'no limit' : u.alloc) + ', special ' + u.used_special + ' of ' + (u.alloc_special == null ? 'no limit' : u.alloc_special)));
+    if (isMgr) {
+      const i1 = document.createElement('input'); i1.type = 'number'; i1.min = 0; i1.max = 5000; i1.value = u.alloc == null ? '' : u.alloc; i1.placeholder = 'normal'; i1.setAttribute('aria-label', 'Normal tickets for ' + a.tag); r.appendChild(i1);
+      const i2 = document.createElement('input'); i2.type = 'number'; i2.min = 0; i2.max = 5000; i2.value = u.alloc_special == null ? '' : u.alloc_special; i2.placeholder = 'special'; i2.setAttribute('aria-label', 'Special tickets for ' + a.tag); r.appendChild(i2);
+      r.appendChild(trBtn('Set', 'ghost', function () {
+        const n = trNum(i1.value), sp = trNum(i2.value);
+        const p = n == null && sp == null ? API.del('/tr_alloc?season_id=eq.' + S.id + '&alliance_id=eq.' + a.id) : API.request('POST', '/tr_alloc?on_conflict=season_id,alliance_id', { season_id: S.id, alliance_id: a.id, tickets: n, special: sp }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+        p.then(function () { trSay('Saved.'); return trReload(); }).catch(function (e) { trSay('Not saved: ' + trErr(e), 'err'); trDraw(); }); }));
+    }
+    const bar = el('div', 'trbar'); const fill = el('i'); fill.style.width = (u.alloc ? Math.min(100, u.used / u.alloc * 100) : 0) + '%'; bar.appendChild(fill); c.appendChild(bar);
   });
   const l = el('div', 'card'); body.appendChild(l); l.appendChild(el('strong', '', 'Players approved by the alliances'));
   const rows = TRS.cands.filter(function (r) { return r.status !== 'scouted'; });
   l.appendChild(trTable(rows, { by: true, dup: true, dupRows: rows, act: function (r) {
     if (!isMgr) return null;
-    if (r.status === 'approved') return trBtn('Send invite', '', function () { trRpc('tr_invite', r.id, 'Invite sent to ' + r.name + '.'); });
-    const w = el('span'); if (r.status === 'invited') w.appendChild(trBtn('Arrived', '', function () { trRpc('tr_arrived', r.id, r.name + ' arrived.'); })); w.appendChild(trBtn('Undo', 'ghost', function () { trRpc('tr_undo', r.id, 'Undone.'); })); return w; } }));
-  l.appendChild(el('p', 'hint', 'You see only candidates the alliance leadership approved. "Send invite" is blocked when the alliance or the server has no tickets left.'));
+    if (r.status === 'approved') return trBtn('Send invite', '', function () { trRpc('tr_invite', r.id, function (x) { return 'Invite sent to ' + r.name + ' (' + x.ticket + ' ticket).'; }); });
+    const w = el('span', 'trbtns'); if (r.status === 'invited') w.appendChild(trBtn('Arrived', '', function () { trRpc('tr_arrived', r.id, r.name + ' arrived.'); })); w.appendChild(trBtn('Undo', 'ghost', function () { trRpc('tr_undo', r.id, 'Undone.'); })); return w; } }));
+  l.appendChild(el('p', 'hint', 'You see only candidates the alliance leadership approved. "Send invite" uses a special ticket for players above the cap, and is blocked when the alliance or the server has none left.'));
+}
+
+/* history: every season of the server, with the tickets each alliance used (normal and special), so things stay fair */
+function trHistoryTab(body) {
+  const c = el('div', 'card'); body.appendChild(c); c.appendChild(el('strong', '', 'Record of the transfer seasons')); const hold = el('div'); c.appendChild(hold); hold.appendChild(el('p', 'muted', t('loading')));
+  API.rpc('tr_history', { p_community: TRS.c.id }).then(function (rows) {
+    hold.textContent = ''; rows = rows || [];
+    if (!TRS.seasons.length) { hold.appendChild(el('p', 'muted', 'No season yet.')); return; }
+    const tot = {};
+    TRS.seasons.forEach(function (s) {
+      const sec = el('div', 'trseason'); hold.appendChild(sec); sec.appendChild(el('b', '', s.name)); sec.appendChild(el('span', 'muted', ' ' + s.starts_on + ' to ' + s.ends_on + (s.power_cap != null ? ', cap ' + trFmt(s.power_cap) : '') + ', ' + s.tickets + ' normal and ' + s.special_tickets + ' special tickets'));
+      const wrap = el('div', 'trscroll'), tbl = document.createElement('table'); tbl.className = 'trtbl'; wrap.appendChild(tbl); sec.appendChild(wrap);
+      const h = document.createElement('tr'); ['Alliance', 'Normal used', 'Normal share', 'Special used', 'Special share'].forEach(function (x) { const th = document.createElement('th'); th.textContent = x; h.appendChild(th); }); tbl.appendChild(h);
+      let sn = 0, ss = 0;
+      TRS.all.forEach(function (a) {
+        const r = rows.filter(function (x) { return x.season_id === s.id && x.alliance_id === a.id; })[0]; if (!r) return;
+        const tr = document.createElement('tr'); [a.tag, r.used, r.alloc == null ? 'no limit' : r.alloc, r.used_special, r.alloc_special == null ? 'no limit' : r.alloc_special].forEach(function (v) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); tbl.appendChild(tr);
+        sn += r.used; ss += r.used_special; const t0 = tot[a.id] || (tot[a.id] = { n: 0, s: 0 }); t0.n += r.used; t0.s += r.used_special;
+      });
+      const tr = document.createElement('tr'); tr.className = 'trtotal'; ['Whole server', sn, s.tickets, ss, s.special_tickets].forEach(function (v) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); tbl.appendChild(tr);
+    });
+    const all = el('div', 'trseason'); hold.appendChild(all); all.appendChild(el('b', '', 'All seasons together')); const p = el('p', ''); p.textContent = TRS.all.map(function (a) { const x = tot[a.id] || { n: 0, s: 0 }; return a.tag + ': ' + x.n + ' normal, ' + x.s + ' special'; }).join('   ·   '); all.appendChild(p);
+  }).catch(function (e) { hold.textContent = ''; hold.appendChild(el('p', 'msg err', trErr(e))); });
 }
 
 function trSetTab(body, S) {
@@ -161,22 +196,32 @@ function trSetTab(body, S) {
   });
   if (!TRS.owner) return;
   const c = el('div', 'card'); body.appendChild(c); c.appendChild(el('strong', '', 'Seasons (server owner)'));
-  c.appendChild(el('p', 'hint', 'Create the transfer weeks. Name the transfer manager (the King of that period) about two days before it starts. He needs an account on this server.'));
+  c.appendChild(el('p', 'hint', 'Create the transfer weeks. Players above the power cap need a special ticket. Name the transfer manager (the King of that period) about two days before it starts. He needs an account on this server.'));
+  function lab(parent, text, input) { const l = el('label', 'lbl', text); l.appendChild(input); parent.appendChild(l); return input; }
+  function numIn(v) { const i = document.createElement('input'); i.type = 'number'; i.min = 0; i.max = 5000; i.value = v; return i; }
+  function capIn(v) { const i = document.createElement('input'); i.type = 'text'; i.maxLength = 14; i.placeholder = 'e.g. 300M (empty = no cap)'; i.value = v == null ? '' : trFmt(v); return i; }
   TRS.seasons.forEach(function (s) {
-    const r = el('div', 'trseason'); c.appendChild(r); r.appendChild(el('b', '', s.name)); r.appendChild(el('span', 'muted', ' ' + s.starts_on + ' to ' + s.ends_on + ', ' + s.tickets + ' tickets'));
-    const row = el('div', 'btnrow'); r.appendChild(row); const mi = document.createElement('input'); mi.type = 'text'; mi.maxLength = 40; mi.placeholder = 'Manager in-game name'; mi.value = s.manager_name || ''; mi.setAttribute('aria-label', 'Transfer manager'); row.appendChild(mi);
-    row.appendChild(trBtn('Set manager', 'ghost', function () { API.rpc('tr_set_manager', { p_season: s.id, p_name: mi.value }).then(function (x) { if (!x || !x.ok) throw new Error(x && x.error === 'no_account' ? 'No account with that name on this server.' : 'Not allowed.'); s.manager_name = x.name; s.manager_user = x.name ? 'x' : null; trSay(x.name ? 'Manager: ' + x.name : 'Manager removed.'); return trLoad(TRS.server, TRS.mode).then(trDraw); }).catch(function (e) { trSay(trErr(e), 'err'); trDraw(); }); }));
-    const ti = document.createElement('input'); ti.type = 'number'; ti.min = 0; ti.max = 5000; ti.value = s.tickets; ti.setAttribute('aria-label', 'Tickets for the server'); row.appendChild(ti);
-    row.appendChild(trBtn('Set tickets', 'ghost', function () { API.patch('/tr_seasons?id=eq.' + s.id, { tickets: Math.max(0, Math.min(5000, Math.floor(Number(ti.value) || 0))) }).then(function () { trSay('Saved.'); return trLoad(TRS.server, TRS.mode).then(trDraw); }).catch(function (e) { trSay(trErr(e), 'err'); trDraw(); }); }));
-    row.appendChild(trBtn('Delete season', 'danger', function () { uiConfirm('Delete the season "' + s.name + '" and every candidate list in it?', function () { API.del('/tr_seasons?id=eq.' + s.id).then(function () { trSay('Season deleted.'); TRS.sid = null; return trLoad(TRS.server, TRS.mode).then(trDraw); }).catch(function (e) { trSay(trErr(e), 'err'); trDraw(); }); }); }));
+    const r = el('div', 'trseason'); c.appendChild(r); r.appendChild(el('b', '', s.name)); r.appendChild(el('span', 'muted', ' ' + s.starts_on + ' to ' + s.ends_on));
+    const mi = document.createElement('input'); mi.type = 'text'; mi.maxLength = 40; mi.placeholder = 'Manager in-game name'; mi.value = s.manager_name || ''; mi.setAttribute('aria-label', 'Transfer manager');
+    lab(r, 'Transfer manager', mi);
+    const row = el('div', 'btnrow'); r.appendChild(row);
+    row.appendChild(trBtn('Set manager', 'ghost', function () { API.rpc('tr_set_manager', { p_season: s.id, p_name: mi.value }).then(function (x) { if (!x || !x.ok) throw new Error(x && x.error === 'no_account' ? 'No account with that name on this server.' : 'Not allowed.'); trSay(x.name ? 'Manager: ' + x.name : 'Manager removed.'); return trLoad(TRS.server, TRS.mode).then(trDraw); }).catch(function (e) { trSay(trErr(e), 'err'); trDraw(); }); }));
+    const g = el('div', 'trgrid'); r.appendChild(g); const ti = lab(g, 'Normal tickets for the server', numIn(s.tickets)), si = lab(g, 'Special tickets for the server', numIn(s.special_tickets)), ci = lab(g, 'Power cap (above it = special ticket)', capIn(s.power_cap));
+    const row2 = el('div', 'btnrow'); r.appendChild(row2);
+    row2.appendChild(trBtn('Save tickets and cap', 'ghost', function () {
+      const cap = ci.value.trim() === '' ? null : trPower(ci.value); if (cap === null && ci.value.trim() !== '') { trSay('The cap looks wrong. Write it like 300M.', 'err'); return trDraw(); }
+      API.patch('/tr_seasons?id=eq.' + s.id, { tickets: trNum(ti.value) || 0, special_tickets: trNum(si.value) || 0, power_cap: cap }).then(function () { trSay('Saved.'); return trLoad(TRS.server, TRS.mode).then(trDraw); }).catch(function (e) { trSay(trErr(e), 'err'); trDraw(); }); }));
+    row2.appendChild(trBtn('Delete season', 'danger', function () { uiConfirm('Delete the season "' + s.name + '" and every candidate list in it?', function () { API.del('/tr_seasons?id=eq.' + s.id).then(function () { trSay('Season deleted.'); TRS.sid = null; return trLoad(TRS.server, TRS.mode).then(trDraw); }).catch(function (e) { trSay(trErr(e), 'err'); trDraw(); }); }); }));
   });
   const n = el('div', 'trseason'); c.appendChild(n); n.appendChild(el('b', '', 'New season'));
-  const nm = document.createElement('input'); nm.type = 'text'; nm.maxLength = 60; nm.placeholder = 'Name, e.g. Transfer week, February'; const d1 = document.createElement('input'); d1.type = 'date'; const d2 = document.createElement('input'); d2.type = 'date';
-  const tk = document.createElement('input'); tk.type = 'number'; tk.min = 0; tk.max = 5000; tk.placeholder = 'Tickets for the server';
-  [nm, d1, d2, tk].forEach(function (i) { n.appendChild(i); });
+  const g = el('div', 'trgrid'); n.appendChild(g);
+  const nm = lab(g, 'Name', Object.assign(document.createElement('input'), { type: 'text', maxLength: 60, placeholder: 'e.g. Transfer week, February' }));
+  const d1 = lab(g, 'First day', Object.assign(document.createElement('input'), { type: 'date' })), d2 = lab(g, 'Last day', Object.assign(document.createElement('input'), { type: 'date' }));
+  const tk = lab(g, 'Normal tickets for the server', numIn('')), sp = lab(g, 'Special tickets for the server', numIn('')), cp = lab(g, 'Power cap (above it = special ticket)', capIn(null));
   n.appendChild(trBtn('Create season', '', function () {
     if (nm.value.trim().length < 2 || !d1.value || !d2.value || d2.value < d1.value) { trSay('Give a name and the dates (the end is not before the start).', 'err'); return trDraw(); }
-    API.request('POST', '/tr_seasons', { community_id: TRS.c.id, name: nm.value.trim(), starts_on: d1.value, ends_on: d2.value, tickets: Math.max(0, Math.floor(Number(tk.value) || 0)) }, { Prefer: 'return=representation' })
+    const cap = cp.value.trim() === '' ? null : trPower(cp.value); if (cap === null && cp.value.trim() !== '') { trSay('The cap looks wrong. Write it like 300M.', 'err'); return trDraw(); }
+    API.request('POST', '/tr_seasons', { community_id: TRS.c.id, name: nm.value.trim(), starts_on: d1.value, ends_on: d2.value, tickets: trNum(tk.value) || 0, special_tickets: trNum(sp.value) || 0, power_cap: cap }, { Prefer: 'return=representation' })
       .then(function (r) { TRS.sid = r[0].id; trSay('Season created.'); return trLoad(TRS.server, TRS.mode).then(trDraw); }).catch(function (e) { trSay('Not created: ' + trErr(e), 'err'); trDraw(); }); }));
 }
 
