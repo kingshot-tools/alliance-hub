@@ -73,17 +73,21 @@ function swvMapBlock(app, L, isMe, notes) {
   const list = L.plan === 'B' ? SWP.BUILD_B : SWP.BUILD_A, special = {}; if (L.plan === 'B') special['Swordshrine'] = t('swvFinal');
   const lay = el('div', 'swmaplay'); app.appendChild(lay);
   const side = el('div', 'swside'); const o = { buildings: list, teams: teams, own: own, sel: null, special: special };
-  const cards = [];
-  function pick(i) { o.sel = o.sel === i ? null : i; m.draw(); cards.forEach(function (c, k) { c.classList.toggle('on', o.sel === k); }); }
+  let cur = 0; L.groups.forEach(function (g, i) { if (g.members.some(function (mm) { return isMe(mm.n); })) cur = i; }); o.sel = cur;
+  const card = el('div', 'card swt'), pickRow = el('div', 'swpick'); side.appendChild(pickRow); side.appendChild(card);
+  const sel = document.createElement('select'); sel.setAttribute('aria-label', t('swvPickTeam')); sel.className = 'swsel';
+  L.groups.forEach(function (g, i) { const op = document.createElement('option'); op.value = String(i); op.textContent = teams[i].label + ' (' + g.members.length + ')'; sel.appendChild(op); });
+  sel.value = String(cur); pickRow.appendChild(sel);
+  function fill() {
+    const g = L.groups[cur]; card.textContent = ''; card.style.setProperty('--c', SWM.COLORS[cur % SWM.COLORS.length]);
+    const hd = el('div', 'rhead'); hd.appendChild(el('strong', '', teams[cur].label)); hd.appendChild(el('span', 'chip', String(g.members.length))); card.appendChild(hd);
+    const bl = el('div', 'bchips'); (plans[g.key] || []).forEach(function (b) { bl.appendChild(el('span', '', b)); }); if (bl.childNodes.length) card.appendChild(bl);
+    if (TC.mode() === 'cards') card.appendChild(TC.cards(SV.server, g.members.map(function (mm) { return { n: mm.n, lead: mm.lead, me: isMe(mm.n) }; })));
+    else { const pn = el('p', 'pnames'); g.members.forEach(function (mm, k) { if (k) pn.appendChild(document.createTextNode(', ')); pn.appendChild(el(isMe(mm.n) ? 'b' : 'span', '', mm.n + (mm.lead ? ' ★' : ''))); }); card.appendChild(pn); }
+    if (notes[g.key]) card.appendChild(el('p', 'notetext', notes[g.key]));
+  }
+  function pick(i) { cur = i; o.sel = i; sel.value = String(i); m.draw(); fill(); }
+  sel.addEventListener('change', function () { pick(Number(sel.value)); });
   o.onClick = function (b, ti) { if (ti != null) pick(ti); };
-  const m = SWM.make(o); lay.appendChild(m.el); lay.appendChild(side);
-  L.groups.forEach(function (g, i) {
-    const c = el('div', 'card swt'); c.style.setProperty('--c', SWM.COLORS[i % SWM.COLORS.length]);
-    const hd = el('div', 'rhead'); hd.appendChild(el('strong', '', teams[i].label)); hd.appendChild(el('span', 'chip', String(g.members.length))); c.appendChild(hd);
-    const bl = el('div', 'bchips'); (plans[g.key] || []).forEach(function (b) { bl.appendChild(el('span', '', b)); }); if (bl.childNodes.length) c.appendChild(bl);
-    if (TC.mode() === 'cards') c.appendChild(TC.cards(SV.server, g.members.map(function (mm) { return { n: mm.n, lead: mm.lead, me: isMe(mm.n) }; })));
-    else { const pn = el('p', 'pnames'); g.members.forEach(function (mm, k) { if (k) pn.appendChild(document.createTextNode(', ')); const nm = el(isMe(mm.n) ? 'b' : 'span', '', mm.n + (mm.lead ? ' ★' : '')); pn.appendChild(nm); }); c.appendChild(pn); }
-    if (notes[g.key]) c.appendChild(el('p', 'notetext', notes[g.key]));
-    c.addEventListener('click', function () { pick(i); }); side.appendChild(c); cards.push(c);
-  });
+  const m = SWM.make(o); lay.insertBefore(m.el, lay.firstChild); lay.appendChild(side); fill();
 }

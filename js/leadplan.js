@@ -233,7 +233,7 @@ function savePlanLE() {
   Plan.HOURS.forEach(function (h) { Object.keys(LE.assign[h]).forEach(function (pid) { assign.push({ reg: pid, hour: h, rally: LE.assign[h][pid] }); }); });
   const rn = {}; Object.keys(LE.notes.rallies).forEach(function (k) { if (LE.rallies.some(function (r) { return r.id === k; })) rn[k] = LE.notes.rallies[k]; });
   return API.rpc('fd_save_plan', { p_event: LE.id, p_rallies: rallies, p_assign: assign, p_notes: { general: LE.notes.general || '', rallies: rn } })
-    .then(function () { LE.dirty = false; return true; })
+    .then(function () { LE.dirty = false; return LE.mapDirty ? saveMapLE() : true; })
     .catch(function (e) {
       const m = String(e.message || ''); let txt = SAVE_ERR[m] || '';
       if (!txt && /^fd_not_allowed:/.test(m)) txt = 'A player is placed who cannot join (' + (WHY_TXT[m.split(':')[1]] || 'not allowed') + ').';

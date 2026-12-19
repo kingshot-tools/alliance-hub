@@ -128,7 +128,7 @@ const Shell = {
     ['brandlogo', 'brandlogo2'].forEach(function (id) { const b = Shell.$(id); b.textContent = ''; b.appendChild(crestEl(src, tag)); });
     document.title = name;
   },
-  drawChrome: function () { Shell.drawBrand(); Shell.drawNav(); Shell.drawCrumbs(); Shell.drawAcct(); Shell.drawTheme(); Shell.labels(); },
+  drawChrome: function () { Shell.drawBrand(); if (typeof HubIcon !== 'undefined') HubIcon.update(); Shell.drawNav(); Shell.drawCrumbs(); Shell.drawAcct(); Shell.drawTheme(); Shell.labels(); },
   labels: function () {
     Shell.$('menubtn').setAttribute('aria-label', t('navMenu')); Shell.layout();
   },

@@ -512,7 +512,18 @@ window.I18N = {
   "tacCenter": "Center",
   "tacLeft": "Left",
   "tacRight": "Right",
-  "modOff": "This is not switched on for your alliance."
+  "modOff": "This is not switched on for your alliance.",
+  "fdmMap": "Map",
+  "fdmTargets": "Targets, in order",
+  "fdmTele": "Teleport here",
+  "fdmNone": "Nothing is set on the map for this hour yet.",
+  "fdmHint": "Targets are taken in the numbered order. Teleport to the blue pins.",
+  "fdmPalace": "Palace",
+  "fdmAttack": "Attack Aerie",
+  "fdmLethality": "Lethality Aerie",
+  "fdmDefence": "Defence Aerie",
+  "fdmHealth": "Health Aerie",
+  "swvPickTeam": "Choose a team"
  },
  "it": {
   "legion": "Legione {n}",
@@ -1026,7 +1037,18 @@ window.I18N = {
   "tacCenter": "Centro",
   "tacLeft": "Sinistra",
   "tacRight": "Destra",
-  "modOff": "Questa funzione non è attiva per la tua alleanza."
+  "modOff": "Questa funzione non è attiva per la tua alleanza.",
+  "fdmMap": "Mappa",
+  "fdmTargets": "Obiettivi, in ordine",
+  "fdmTele": "Teletrasporto qui",
+  "fdmNone": "Per questa ora non c'è ancora niente sulla mappa.",
+  "fdmHint": "Gli obiettivi si prendono nell'ordine numerato. Teletrasportati sui segnaposto blu.",
+  "fdmPalace": "Palazzo",
+  "fdmAttack": "Nido d'Attacco",
+  "fdmLethality": "Nido di Letalità",
+  "fdmDefence": "Nido di Difesa",
+  "fdmHealth": "Nido di Salute",
+  "swvPickTeam": "Scegli una squadra"
  },
  "es": {
   "legion": "Legión {n}",
@@ -1540,7 +1562,18 @@ window.I18N = {
   "tacCenter": "Centro",
   "tacLeft": "Izquierda",
   "tacRight": "Derecha",
-  "modOff": "Esto no está activado para tu alianza."
+  "modOff": "Esto no está activado para tu alianza.",
+  "fdmMap": "Mapa",
+  "fdmTargets": "Objetivos, en orden",
+  "fdmTele": "Teletransporte aquí",
+  "fdmNone": "Aún no hay nada en el mapa para esta hora.",
+  "fdmHint": "Los objetivos se toman en el orden numerado. Teletranspórtate a los marcadores azules.",
+  "fdmPalace": "Palacio",
+  "fdmAttack": "Nido de Ataque",
+  "fdmLethality": "Nido de Letalidad",
+  "fdmDefence": "Nido de Defensa",
+  "fdmHealth": "Nido de Salud",
+  "swvPickTeam": "Elige un equipo"
  },
  "de": {
   "legion": "Legion {n}",
@@ -2054,7 +2087,18 @@ window.I18N = {
   "tacCenter": "Mitte",
   "tacLeft": "Links",
   "tacRight": "Rechts",
-  "modOff": "Das ist für deine Allianz nicht eingeschaltet."
+  "modOff": "Das ist für deine Allianz nicht eingeschaltet.",
+  "fdmMap": "Karte",
+  "fdmTargets": "Ziele, der Reihe nach",
+  "fdmTele": "Hier teleportieren",
+  "fdmNone": "Für diese Stunde ist auf der Karte noch nichts festgelegt.",
+  "fdmHint": "Die Ziele werden in der nummerierten Reihenfolge genommen. Teleportiere zu den blauen Markierungen.",
+  "fdmPalace": "Palast",
+  "fdmAttack": "Angriffshorst",
+  "fdmLethality": "Letalitätshorst",
+  "fdmDefence": "Verteidigungshorst",
+  "fdmHealth": "Gesundheitshorst",
+  "swvPickTeam": "Team wählen"
  },
  "th": {
   "legion": "กองทัพ {n}",
@@ -2568,7 +2612,18 @@ window.I18N = {
   "tacCenter": "กลาง",
   "tacLeft": "ซ้าย",
   "tacRight": "ขวา",
-  "modOff": "ฟีเจอร์นี้ไม่ได้เปิดสำหรับพันธมิตรของคุณ"
+  "modOff": "ฟีเจอร์นี้ไม่ได้เปิดสำหรับพันธมิตรของคุณ",
+  "fdmMap": "แผนที่",
+  "fdmTargets": "เป้าหมายตามลำดับ",
+  "fdmTele": "วาร์ปที่นี่",
+  "fdmNone": "ยังไม่มีการกำหนดบนแผนที่สำหรับชั่วโมงนี้",
+  "fdmHint": "ยึดเป้าหมายตามเลขลำดับ วาร์ปไปที่หมุดสีฟ้า",
+  "fdmPalace": "พระราชวัง",
+  "fdmAttack": "รังโจมตี",
+  "fdmLethality": "รังความร้ายแรง",
+  "fdmDefence": "รังป้องกัน",
+  "fdmHealth": "รังพลังชีวิต",
+  "swvPickTeam": "เลือกทีม"
  },
  "zh": {
   "legion": "军团 {n}",
@@ -3082,7 +3137,18 @@ window.I18N = {
   "tacCenter": "中路",
   "tacLeft": "左路",
   "tacRight": "右路",
-  "modOff": "你的联盟没有开启此功能。"
+  "modOff": "你的联盟没有开启此功能。",
+  "fdmMap": "地图",
+  "fdmTargets": "目标(按顺序)",
+  "fdmTele": "在此传送",
+  "fdmNone": "这一小时地图上还没有设置。",
+  "fdmHint": "按编号顺序攻占目标,传送到蓝色标记处。",
+  "fdmPalace": "王宫",
+  "fdmAttack": "攻击巢穴",
+  "fdmLethality": "杀伤巢穴",
+  "fdmDefence": "防御巢穴",
+  "fdmHealth": "生命巢穴",
+  "swvPickTeam": "选择队伍"
  },
  "ar": {
   "legion": "الفيلق {n}",
@@ -3596,6 +3662,17 @@ window.I18N = {
   "tacCenter": "الوسط",
   "tacLeft": "اليسار",
   "tacRight": "اليمين",
-  "modOff": "هذه الميزة غير مفعّلة لتحالفك."
+  "modOff": "هذه الميزة غير مفعّلة لتحالفك.",
+  "fdmMap": "الخريطة",
+  "fdmTargets": "الأهداف بالترتيب",
+  "fdmTele": "انتقل إلى هنا",
+  "fdmNone": "لم يتم تحديد شيء على الخريطة لهذه الساعة بعد.",
+  "fdmHint": "تُؤخذ الأهداف بالترتيب المرقّم. انتقل إلى العلامات الزرقاء.",
+  "fdmPalace": "القصر",
+  "fdmAttack": "وكر الهجوم",
+  "fdmLethality": "وكر الفتك",
+  "fdmDefence": "وكر الدفاع",
+  "fdmHealth": "وكر الصحة",
+  "swvPickTeam": "اختر فريقاً"
  }
 };

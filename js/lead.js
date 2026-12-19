@@ -97,7 +97,7 @@ function loadLE() {
       LE.notes = { general: '', rallies: {} };
       x[4].forEach(function (n) { if (n.rally_id) LE.notes.rallies[leaderOf[n.rally_id]] = n.body; else LE.notes.general = n.body; });
       LE.dirty = false;
-    });
+    }).then(function () { return API.get('/fd_map?select=data&event_id=eq.' + q).catch(function () { return []; }); }).then(function (m) { LE.map = (m && m[0] && m[0].data) || {}; LE.mapDirty = false; });
   });
 }
 function pById(id) { return LE.players.filter(function (p) { return p.id === id; })[0]; }
@@ -110,7 +110,7 @@ function drawLE() {
   const back = el('a', 'back', 'Events'); back.href = '#/' + LE.server + '/lead'; app.appendChild(back);
   const head = el('div', 'ev-head'); head.appendChild(el('h1', '', LE.ev.name)); head.appendChild(el('span', 'chip ' + (LE.ev.status === 'open' || LE.ev.status === 'published' ? 'ok' : ''), LE.ev.status)); app.appendChild(head);
   const tabs = el('div', 'tabs'); app.appendChild(tabs);
-  [['reg', 'Registration'], ['pl', 'Players (' + LE.players.length + ')'], ['plan', 'Plan']].forEach(function (x) {
+  [['reg', 'Registration'], ['pl', 'Players (' + LE.players.length + ')'], ['plan', 'Plan'], ['map', 'Map']].forEach(function (x) {
     const b = el('button', 'tab', x[1]); b.type = 'button'; b.setAttribute('aria-selected', String(LE.tab === x[0]));
     b.addEventListener('click', function () { LE.tab = x[0]; LE.msg = null; drawLE(); }); tabs.appendChild(b);
   });
@@ -118,7 +118,7 @@ function drawLE() {
   LE.wideDrawn = isWideLE();
   app.classList.toggle('wide', LE.tab === 'plan' && LE.wideDrawn);
   const body = el('div', 'leadbody'); app.appendChild(body);
-  if (LE.tab === 'reg') drawRegTab(body); else if (LE.tab === 'pl') drawPlayersTab(body); else drawPlanTab(body);
+  if (LE.tab === 'reg') drawRegTab(body); else if (LE.tab === 'pl') drawPlayersTab(body); else if (LE.tab === 'map') drawMapTab(body); else drawPlanTab(body);
   window.scrollTo(0, keepY);
 }
 
