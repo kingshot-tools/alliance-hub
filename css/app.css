@@ -614,3 +614,22 @@ h1.withcrest{display:flex;align-items:center;gap:12px}
 button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tccard.pl.sel{outline:3px solid var(--acc);outline-offset:1px}
 .tcrib.cart{background:#2c4a6b;color:#fff}
 .srchrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.srchrow input{flex:1 1 260px}
+.bhhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.bhhead h2{margin:0}
+.bhstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}.bhbox{background:var(--surf2,#1c2940);border:1px solid var(--line,#2b3a50);border-radius:14px;padding:10px 12px}.bhbox b{display:block;font-size:1.25rem}.bhbox span{color:var(--muted,#9fb0c6);font-size:.85rem}
+.bhchart .chips{margin:10px 0}.bhsvg{width:100%;height:auto;display:block;margin:12px 0;border-radius:12px;background:#1c2433}
+.bhverdict{border-radius:14px;padding:10px 14px;margin:10px 0;display:flex;flex-direction:column;gap:2px;border:1px solid}.bhverdict.up{background:rgba(61,220,151,.12);border-color:#3ddc97}.bhverdict.down{background:rgba(255,107,107,.12);border-color:#ff6b6b}.bhverdict.same{background:rgba(159,176,198,.12);border-color:#9fb0c6}.bhverdict span{color:var(--muted,#9fb0c6);font-size:.88rem}
+.bhtbl{width:100%;border-collapse:collapse}.bhtbl th,.bhtbl td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line,#2b3a50)}.bhgood{color:#3ddc97;font-weight:800}
+.bhrow{border-bottom:1px solid var(--line,#2b3a50)}.bhline{display:grid;grid-template-columns:70px 1fr auto;gap:10px;align-items:center;width:100%;padding:12px 4px;background:none;border:0;color:inherit;font:inherit;text-align:start;cursor:pointer;min-height:48px}.bhd{color:var(--muted,#9fb0c6)}.bhstar{color:#e9b44c}.bhdet{padding:0 4px 12px}.bhrl{margin:4px 0}
+.bhform .lbl{display:block;margin:10px 0 4px}.bhform input{width:100%}.bhrr{display:grid;grid-template-columns:24px 110px 1fr;gap:8px;align-items:center;margin:6px 0}.bhform .btnrow{margin-top:14px;display:flex;gap:12px}
+.bhpick{min-height:48px}
+.tourov{position:fixed;inset:0;z-index:300;background:rgba(3,6,12,.7);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.toursheet{width:100%;max-width:560px;background:var(--surf,#16202f);color:var(--fg,#e9eef6);border:1px solid var(--line,#2b3a50);border-radius:22px 22px 0 0;padding:22px 22px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -12px 50px rgba(0,0,0,.5);max-height:92vh;overflow:auto;text-align:center}
+.toursheet.wide{text-align:start}
+@media(min-width:700px){.tourov{align-items:center;padding:20px}.toursheet{border-radius:22px;max-width:540px;padding:30px 34px 24px}.toursheet.wide{max-width:560px}}
+.tourill{display:grid;place-items:center;margin:4px 0 8px;min-height:96px}.tourstep{margin:0;color:var(--muted,#9fb0c6);font-size:.85rem}.toursheet h2{margin:4px 0 6px;font-size:1.4rem}.tourbody{margin:0 auto 14px;max-width:44ch;color:var(--muted,#9fb0c6);font-size:1rem;line-height:1.55}.toursheet.wide .tourbody{margin-inline:0}
+.tourdots{display:flex;gap:8px;justify-content:center;margin:12px 0 16px}.tourdots i{width:9px;height:9px;border-radius:50%;background:var(--line,#2b3a50)}.tourdots i.on{background:#e9b44c;width:24px;border-radius:6px}
+.tourbtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.tourbtns .btn{min-height:46px;min-width:120px}.tourgo{min-width:150px}
+.wntop{display:flex;align-items:center;justify-content:space-between}.wnver{background:#e9b44c;color:#1b1403;font-weight:800;border-radius:999px;padding:2px 12px;font-size:.82rem}.wnx{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--muted,#9fb0c6);font-size:1.5rem;cursor:pointer}
+.wnlist{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:12px}.wnlist li{display:grid;grid-template-columns:36px 1fr;gap:12px}.wnic{width:36px;height:36px;border-radius:10px;background:var(--surf2,#22314a);display:grid;place-items:center}.wnlist b{display:block}.wnlist li span:not(.wnic){color:var(--muted,#9fb0c6);font-size:.92rem}
+.wnlead{margin:16px 0 8px;font-weight:800}.toursheet.wide .tourbtns{justify-content:flex-start;margin:16px 0 6px}
+.tourill{background:#16202f;border-radius:22px;width:132px;height:112px;margin:0 auto 10px;min-height:0}

@@ -121,6 +121,7 @@ begin
   return jsonb_build_object('ok', true, 'status', 'scouted', 'count', n, 'need', need);
 end $$;
 
+drop function if exists public.tr_used(uuid);
 create or replace function public.tr_used(p_season uuid) returns table (alliance_id uuid, used int, alloc int)
 language sql stable security definer set search_path = '' as $$
   select a.id, (select count(*)::int from public.tr_cands c where c.season_id = p_season and c.alliance_id = a.id and c.status in ('invited', 'arrived')),

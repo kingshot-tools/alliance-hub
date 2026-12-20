@@ -85,6 +85,9 @@ function drawProfile() {
     if (e.type === 'kvk') API.rpc('kv_my', { p_event: e.id }).then(function (k) { s.textContent = k && k.ok ? t('pfJoined') : t('pfOpen'); }).catch(function () {});
   });
 
+  // my Bear Hunts (private)
+  if (st === 'approved' || leader) { const bh = el('div', 'bhhost'); app.appendChild(bh); bhMount(bh, PF.c.id); }
+
   // alliance and moving
   if (st === 'approved') drawMoveCard(app);
 

@@ -48,7 +48,7 @@ const Shell = {
     new MutationObserver(Shell.layout).observe(Shell.$('app'), { attributes: true, attributeFilter: ['class'] });
     /* redraw when somebody logs in or out */
     const ss = API.setSession; API.setSession = function () { ss.apply(API, arguments); Shell.authChanged(); };
-    const lo = API.logout; API.logout = function () { lo.apply(API, arguments); Shell.isAdmin = null; Shell.ev = {}; Shell.me = {}; Shell.pend = {}; Shell.authChanged(); };
+    const lo = API.logout; API.logout = function () { lo.apply(API, arguments); Shell.isAdmin = null; if (typeof Flags !== 'undefined') Flags.reset(); Shell.ev = {}; Shell.me = {}; Shell.pend = {}; Shell.authChanged(); };
     if (window.APP_CONFIG && APP_CONFIG.supabaseUrl) API.hasSession().then(function () {}, function () {});   // continues an earlier "stay logged in"
     Shell.layout();
   },
@@ -128,7 +128,7 @@ const Shell = {
     ['brandlogo', 'brandlogo2'].forEach(function (id) { const b = Shell.$(id); b.textContent = ''; b.appendChild(crestEl(src, tag)); });
     document.title = name;
   },
-  drawChrome: function () { Shell.drawBrand(); if (typeof HubIcon !== 'undefined') HubIcon.update(); Shell.drawNav(); Shell.drawCrumbs(); Shell.drawAcct(); Shell.drawTheme(); Shell.labels(); },
+  drawChrome: function () { Shell.drawBrand(); if (typeof HubIcon !== 'undefined') HubIcon.update(); if (typeof Flags !== 'undefined') { if (Flags.set) Tour.maybe(); else Flags.load(); } Shell.drawNav(); Shell.drawCrumbs(); Shell.drawAcct(); Shell.drawTheme(); Shell.labels(); },
   labels: function () {
     Shell.$('menubtn').setAttribute('aria-label', t('navMenu')); Shell.layout();
   },
@@ -223,6 +223,7 @@ const Shell = {
     if (Shell.server && Shell.isLeader()) item('lock', t('lnLead'), '#/' + Shell.server + '/lead');
     if (Shell.isAdmin) item('shield', t('navAdmin'), '#/admin');
     if (Shell.server && Shell.isMember()) item('user', t('navProfile'), '#/' + Shell.server + '/me');
+    if (Shell.server && Shell.isMember() && typeof Tour !== 'undefined' && Tour.role()) { item('spark', t('wnTitle'), null, function () { Tour.news(false); }); item('book', t('tAgain'), null, function () { Tour.show(Tour.role(), false); }); }
     item('lock', 'Change password', '#/account');
     item('out', t('navLogout'), null, function () { API.logout(); route(); });
     b.addEventListener('click', function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; b.setAttribute('aria-expanded', String(!menu.hidden)); });
