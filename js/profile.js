@@ -46,8 +46,8 @@ function renderProfile(server) {
   }).then(function () { drawProfile(); }).catch(function (e) { app.textContent = ''; app.appendChild(loadFail(e)); });
 }
 function drawProfile() {
-  const app = document.getElementById('app'); app.textContent = ''; app.classList.add('narrow');
-  const server = PF.server, st = PF.pl.status, leader = st === 'leader', name = PF.me.name || PF.pl.name || '';
+  const app = document.getElementById('app'); app.textContent = ''; app.classList.add('narrow', 'profwide');
+  const server = PF.server, st = PF.pl.status, leader = st === 'leader', name = PF.me.name || PF.pl.name || ((API.user && API.user.user_metadata && API.user.user_metadata.name) || String((API.user && API.user.email) || '').split('@')[0]) || '';
   const back = el('a', 'back', t('back')); back.href = '#/' + server + '/'; app.appendChild(back);
   if (PF.msg) { app.appendChild(el('p', 'msg ' + PF.msg.kind, PF.msg.text)); PF.msg = null; }
   const hero = el('div', 'card prof-hero'); app.appendChild(hero);

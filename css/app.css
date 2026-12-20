@@ -633,3 +633,9 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .wnlist{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:12px}.wnlist li{display:grid;grid-template-columns:36px 1fr;gap:12px}.wnic{width:36px;height:36px;border-radius:10px;background:var(--surf2,#22314a);display:grid;place-items:center}.wnlist b{display:block}.wnlist li span:not(.wnic){color:var(--muted,#9fb0c6);font-size:.92rem}
 .wnlead{margin:16px 0 8px;font-weight:800}.toursheet.wide .tourbtns{justify-content:flex-start;margin:16px 0 6px}
 .tourill{background:#16202f;border-radius:22px;width:132px;height:112px;margin:0 auto 10px;min-height:0}
+/* profile: on a wide screen the Bear Hunts sit beside the other cards instead of far below them */
+@media(min-width:1100px){
+ #app.profwide{max-width:1240px;display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:0 20px;align-items:start}
+ #app.profwide>*{grid-column:1}
+ #app.profwide>.bhhost{grid-column:2;grid-row:1 / span 12}
+}
