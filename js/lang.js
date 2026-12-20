@@ -614,7 +614,19 @@ window.I18N = {
   "bhWith": "Your hunts with {n}",
   "bhWithout": "Your hunts without {n}",
   "bhHisDmg": "Damage of {n} over time",
-  "bhFirstLast": "first to latest"
+  "bhFirstLast": "first to latest",
+  "bhShots": "Read from screenshots",
+  "bhShotsHint": "Pick the Damage Ranking screenshots of this rally (several are fine). They are read on your device only: nothing is uploaded or saved.",
+  "bhShotsRead": "Reading screenshot {n} of {m}…",
+  "bhShotsFirst": "The first time, the reader is downloaded (about 10 MB).",
+  "bhShotsReview": "Check what was read",
+  "bhShotsNote": "The player with the green flag opened the rally. Fix it if it is wrong, and correct any name or number.",
+  "bhShotsOwner": "Opened the rally",
+  "bhShotsJoined": "Joined",
+  "bhShotsSkip": "Skip",
+  "bhShotsNone": "No damage rows were found. Use screenshots of the Damage Ranking list.",
+  "bhShotsFail": "The reader could not start. Check your connection and try again, or type the names by hand.",
+  "bhShotsUse": "Use these"
  },
  "it": {
   "legion": "Legione {n}",
@@ -1230,7 +1242,19 @@ window.I18N = {
   "bhWith": "Le tue hunt con {n}",
   "bhWithout": "Le tue hunt senza {n}",
   "bhHisDmg": "Danno di {n} nel tempo",
-  "bhFirstLast": "dalla prima all'ultima"
+  "bhFirstLast": "dalla prima all'ultima",
+  "bhShots": "Leggi dagli screenshot",
+  "bhShotsHint": "Scegli gli screenshot della classifica danni di questo rally (anche più di uno). Vengono letti solo sul tuo dispositivo: niente viene caricato o salvato.",
+  "bhShotsRead": "Lettura screenshot {n} di {m}…",
+  "bhShotsFirst": "La prima volta viene scaricato il lettore (circa 10 MB).",
+  "bhShotsReview": "Controlla cosa è stato letto",
+  "bhShotsNote": "Il giocatore con la bandierina verde ha aperto il rally. Correggi se è sbagliato, e correggi nomi o numeri.",
+  "bhShotsOwner": "Ha aperto il rally",
+  "bhShotsJoined": "Partecipante",
+  "bhShotsSkip": "Salta",
+  "bhShotsNone": "Nessuna riga di danno trovata. Usa screenshot della lista Classifica danni.",
+  "bhShotsFail": "Il lettore non è partito. Controlla la connessione e riprova, oppure scrivi i nomi a mano.",
+  "bhShotsUse": "Usa questi"
  },
  "es": {
   "legion": "Legión {n}",
@@ -1846,7 +1870,19 @@ window.I18N = {
   "bhWith": "Tus hunts con {n}",
   "bhWithout": "Tus hunts sin {n}",
   "bhHisDmg": "Daño de {n} en el tiempo",
-  "bhFirstLast": "de la primera a la última"
+  "bhFirstLast": "de la primera a la última",
+  "bhShots": "Leer de capturas",
+  "bhShotsHint": "Elige las capturas del ranking de daño de este rally (puedes elegir varias). Se leen solo en tu dispositivo: no se sube ni se guarda nada.",
+  "bhShotsRead": "Leyendo captura {n} de {m}…",
+  "bhShotsFirst": "La primera vez se descarga el lector (unos 10 MB).",
+  "bhShotsReview": "Revisa lo leído",
+  "bhShotsNote": "El jugador con la bandera verde abrió el rally. Corrígelo si es erróneo, y corrige nombres o números.",
+  "bhShotsOwner": "Abrió el rally",
+  "bhShotsJoined": "Participó",
+  "bhShotsSkip": "Omitir",
+  "bhShotsNone": "No se encontraron filas de daño. Usa capturas de la lista de ranking de daño.",
+  "bhShotsFail": "El lector no pudo iniciar. Revisa tu conexión e inténtalo de nuevo, o escribe los nombres a mano.",
+  "bhShotsUse": "Usar estos"
  },
  "de": {
   "legion": "Legion {n}",
@@ -2462,7 +2498,19 @@ window.I18N = {
   "bhWith": "Deine Hunts mit {n}",
   "bhWithout": "Deine Hunts ohne {n}",
   "bhHisDmg": "Schaden von {n} im Verlauf",
-  "bhFirstLast": "von der ersten zur letzten"
+  "bhFirstLast": "von der ersten zur letzten",
+  "bhShots": "Aus Screenshots lesen",
+  "bhShotsHint": "Wähle die Screenshots der Schadensrangliste dieses Rallys (auch mehrere). Sie werden nur auf deinem Gerät gelesen: nichts wird hochgeladen oder gespeichert.",
+  "bhShotsRead": "Lese Screenshot {n} von {m}…",
+  "bhShotsFirst": "Beim ersten Mal wird der Leser geladen (ca. 10 MB).",
+  "bhShotsReview": "Prüfe das Gelesene",
+  "bhShotsNote": "Der Spieler mit der grünen Flagge hat den Rally eröffnet. Korrigiere es, falls falsch, sowie Namen oder Zahlen.",
+  "bhShotsOwner": "Hat eröffnet",
+  "bhShotsJoined": "Teilnehmer",
+  "bhShotsSkip": "Auslassen",
+  "bhShotsNone": "Keine Schadenszeilen gefunden. Verwende Screenshots der Schadensrangliste.",
+  "bhShotsFail": "Der Leser konnte nicht starten. Prüfe die Verbindung und versuche es erneut, oder tippe die Namen von Hand.",
+  "bhShotsUse": "Übernehmen"
  },
  "th": {
   "legion": "กองทัพ {n}",
@@ -3078,7 +3126,19 @@ window.I18N = {
   "bhWith": "Hunt ของคุณกับ {n}",
   "bhWithout": "Hunt ของคุณที่ไม่มี {n}",
   "bhHisDmg": "ความเสียหายของ {n} ตามเวลา",
-  "bhFirstLast": "จากครั้งแรกถึงล่าสุด"
+  "bhFirstLast": "จากครั้งแรกถึงล่าสุด",
+  "bhShots": "อ่านจากภาพหน้าจอ",
+  "bhShotsHint": "เลือกภาพหน้าจออันดับความเสียหายของแรลลี่นี้ (เลือกได้หลายภาพ) อ่านบนอุปกรณ์ของคุณเท่านั้น ไม่มีการอัปโหลดหรือบันทึก",
+  "bhShotsRead": "กำลังอ่านภาพที่ {n} จาก {m}…",
+  "bhShotsFirst": "ครั้งแรกจะดาวน์โหลดตัวอ่าน (ประมาณ 10 MB)",
+  "bhShotsReview": "ตรวจสอบสิ่งที่อ่านได้",
+  "bhShotsNote": "ผู้เล่นที่มีธงสีเขียวเป็นคนเปิดแรลลี่ แก้ไขหากผิด และแก้ชื่อหรือตัวเลขได้",
+  "bhShotsOwner": "เปิดแรลลี่",
+  "bhShotsJoined": "เข้าร่วม",
+  "bhShotsSkip": "ข้าม",
+  "bhShotsNone": "ไม่พบแถวความเสียหาย ใช้ภาพหน้าจอรายการอันดับความเสียหาย",
+  "bhShotsFail": "เริ่มตัวอ่านไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองใหม่ หรือพิมพ์ชื่อเอง",
+  "bhShotsUse": "ใช้ข้อมูลนี้"
  },
  "zh": {
   "legion": "军团 {n}",
@@ -3694,7 +3754,19 @@ window.I18N = {
   "bhWith": "有 {n} 的熊猎",
   "bhWithout": "没有 {n} 的熊猎",
   "bhHisDmg": "{n} 的伤害变化",
-  "bhFirstLast": "从第一次到最近一次"
+  "bhFirstLast": "从第一次到最近一次",
+  "bhShots": "从截图读取",
+  "bhShotsHint": "选择本次集结的伤害排名截图(可多张)。仅在你的设备上读取,不会上传或保存。",
+  "bhShotsRead": "正在读取第 {n} / {m} 张截图…",
+  "bhShotsFirst": "首次使用需下载读取器(约 10 MB)。",
+  "bhShotsReview": "检查读取结果",
+  "bhShotsNote": "带绿旗的玩家是发起集结的人。如有错误请修改,名字或数字也可修改。",
+  "bhShotsOwner": "发起人",
+  "bhShotsJoined": "参与",
+  "bhShotsSkip": "跳过",
+  "bhShotsNone": "未找到伤害行。请使用伤害排名列表的截图。",
+  "bhShotsFail": "读取器无法启动。请检查网络后重试,或手动输入名字。",
+  "bhShotsUse": "使用这些"
  },
  "ar": {
   "legion": "الفيلق {n}",
@@ -4310,6 +4382,18 @@ window.I18N = {
   "bhWith": "صيداتك مع {n}",
   "bhWithout": "صيداتك بدون {n}",
   "bhHisDmg": "ضرر {n} عبر الزمن",
-  "bhFirstLast": "من الأولى إلى الأخيرة"
+  "bhFirstLast": "من الأولى إلى الأخيرة",
+  "bhShots": "القراءة من لقطات الشاشة",
+  "bhShotsHint": "اختر لقطات ترتيب الضرر لهذا التجمع (يمكن اختيار عدة لقطات). تُقرأ على جهازك فقط: لا يتم رفع أو حفظ أي شيء.",
+  "bhShotsRead": "قراءة اللقطة {n} من {m}…",
+  "bhShotsFirst": "في المرة الأولى يتم تنزيل القارئ (حوالي 10 ميغابايت).",
+  "bhShotsReview": "تحقق مما تمت قراءته",
+  "bhShotsNote": "اللاعب صاحب العلم الأخضر هو من فتح التجمع. صحّحه إن كان خاطئاً، وصحّح أي اسم أو رقم.",
+  "bhShotsOwner": "فتح التجمع",
+  "bhShotsJoined": "شارك",
+  "bhShotsSkip": "تخطّ",
+  "bhShotsNone": "لم يتم العثور على صفوف ضرر. استخدم لقطات قائمة ترتيب الضرر.",
+  "bhShotsFail": "تعذّر تشغيل القارئ. تحقق من الاتصال وحاول مرة أخرى، أو اكتب الأسماء يدوياً.",
+  "bhShotsUse": "استخدم هذه"
  }
 };

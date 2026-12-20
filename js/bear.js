@@ -154,6 +154,36 @@ function bhChart(host, all) {
   box(bhFmt(S.best), t('bhBest')); box(bhFmt(last.total), t('bhLatest'));
   box(prev ? ((Number(last.total) >= Number(prev.total) ? '+' : '') + (Number(prev.total) ? Math.round((Number(last.total) - Number(prev.total)) / Number(prev.total) * 100) : 0) + '%') : '–', t('bhChange')); box(String(rows.length), t('bhCompared'));
 }
+/* screenshots -> review list (owner / joined / skip) -> callback({owner, joiners}) */
+function bhShotsReview(rows, done) {
+  const ov = el('div', 'dlg-ov'), d = el('div', 'dlg wide bhform'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); ov.appendChild(d);
+  d.appendChild(el('h2', '', t('bhShotsReview'))); d.appendChild(el('p', 'muted small', t('bhShotsNote')));
+  const list = el('div', 'bhsr'), items = []; d.appendChild(list);
+  rows.forEach(function (x) {
+    const row = el('div', 'bhsrow'); list.appendChild(row);
+    const sel = document.createElement('select'); [['j', t('bhShotsJoined')], ['o', t('bhShotsOwner')], ['x', t('bhShotsSkip')]].forEach(function (o) { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
+    sel.value = x.owner ? 'o' : 'j'; sel.setAttribute('aria-label', x.n);
+    const nn = Object.assign(document.createElement('input'), { type: 'text', maxLength: 30, value: x.n || '' }); nn.setAttribute('list', 'bhnames'); nn.setAttribute('aria-label', t('bhJoinerName'));
+    const dd = Object.assign(document.createElement('input'), { type: 'text', value: x.d == null ? '' : String(x.d) }); dd.setAttribute('aria-label', t('bhDamage'));
+    sel.addEventListener('change', function () { if (sel.value === 'o') items.forEach(function (i) { if (i.sel !== sel && i.sel.value === 'o') i.sel.value = 'j'; }); row.classList.toggle('skip', sel.value === 'x'); });
+    row.appendChild(sel); row.appendChild(nn); row.appendChild(dd); items.push({ sel: sel, nn: nn, dd: dd });
+  });
+  const err = el('p', 'msg err'); err.hidden = true; d.appendChild(err);
+  const br = el('div', 'btnrow'); d.appendChild(br);
+  const cancel = el('button', 'btn ghost', t('bhCancel')); cancel.type = 'button'; cancel.addEventListener('click', function () { ov.remove(); });
+  const ok = el('button', 'btn', t('bhShotsUse')); ok.type = 'button'; br.appendChild(cancel); br.appendChild(ok);
+  ok.addEventListener('click', function () {
+    let owner = null; const joiners = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i]; if (it.sel.value === 'x') continue; const nm = it.nn.value.trim().slice(0, 30), dv = it.dd.value.trim(), dmg = dv ? bhParse(dv) : null;
+      if (dv && dmg == null) { err.textContent = t('bhBad'); err.hidden = false; return; }
+      if (!nm && dmg == null) continue; const q = dmg == null ? { n: nm } : { n: nm, d: dmg };
+      if (it.sel.value === 'o') owner = q; else if (nm) joiners.push(q);
+    }
+    ov.remove(); done({ owner: owner, joiners: joiners.slice(0, 12) });
+  });
+  document.body.appendChild(ov);
+}
 function bhForm(r) {
   const ov = el('div', 'dlg-ov'), d = el('div', 'dlg wide bhform'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); ov.appendChild(d);
   d.appendChild(el('h2', '', r ? t('bhEdit') : t('bhAdd')));
@@ -178,6 +208,24 @@ function bhForm(r) {
       row.appendChild(nn); row.appendChild(dd); jr.push([nn, dd]);
     }
     (x ? bhJoiners(x) : []).forEach(addJ); if (!x) addJ(null);
+    const sh = el('button', 'btn small ghost', t('bhShots')); sh.type = 'button'; const fi = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true }); fi.hidden = true;
+    const msg = el('p', 'muted small'); msg.hidden = true;
+    sh.addEventListener('click', function () { msg.textContent = t('bhShotsHint') + ' ' + t('bhShotsFirst'); msg.hidden = false; fi.click(); });
+    fi.addEventListener('change', async function () {
+      const files = Array.prototype.slice.call(fi.files || [], 0, 8); fi.value = ''; if (!files.length) return;
+      sh.disabled = true;
+      try {
+        const rows = await Shots.read(files, function (i, m) { msg.textContent = t('bhShotsRead', { n: i, m: m }); });
+        msg.hidden = true;
+        if (!rows.length) { msg.textContent = t('bhShotsNone'); msg.hidden = false; }
+        else bhShotsReview(rows, function (res) {
+          if (res.owner && res.owner.d != null) a.value = String(res.owner.d);
+          js.innerHTML = ''; jr.length = 0; res.joiners.forEach(addJ); if (!jr.length) addJ(null);
+        });
+      } catch (e) { msg.textContent = t('bhShotsFail'); msg.hidden = false; }
+      sh.disabled = false;
+    });
+    blk.appendChild(sh); blk.appendChild(fi); blk.appendChild(msg);
     const aj = el('button', 'btn small', t('bhAddJoiner')); aj.type = 'button'; aj.addEventListener('click', function () { if (jr.length < 12) addJ(null); }); blk.appendChild(aj);
     rr.push([a, jr]);
   }
