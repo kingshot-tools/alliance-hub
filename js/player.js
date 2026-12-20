@@ -139,7 +139,7 @@ function drawLeadPlayers() {
   const inAlly = LP.list.filter(function (p) { return (LP.ally === 'all' || p.tag === LP.ally) && (!LP.noTest || (p.status === 'approved' && !(LP.fm && LP.fm[p.id]))); });
   { const nt = el('label', 'fmchk lpnotest'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!LP.noTest; cb.addEventListener('change', function () { LP.noTest = cb.checked; drawLeadPlayers(); }); nt.appendChild(cb); nt.appendChild(el('span', '', 'Show only players who never did a formation test')); app.appendChild(nt); }
   if (!inAlly.length) { app.appendChild(el('p', 'muted', 'Nobody has registered yet. Send your players the link of the site and ask them to choose Register.')); return; }
-  const sf = el('div', 'fld'); const sl = el('label', 'lbl', 'Search a player'); const si = document.createElement('input'); si.type = 'search'; si.value = LP.q || ''; si.placeholder = 'Type part of a name'; si.autocomplete = 'off';
+  const sf = el('div', 'fld'); const sl = el('label', 'lbl srchrow', 'Search a player'); const si = document.createElement('input'); si.type = 'search'; si.value = LP.q || ''; si.placeholder = 'Type part of a name'; si.autocomplete = 'off';
   sl.appendChild(si); sf.appendChild(sl); app.appendChild(sf);
   const card = el('div', 'card'); app.appendChild(card);
   si.addEventListener('input', function () { LP.q = si.value; fillPlayers(); });

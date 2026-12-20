@@ -46,8 +46,8 @@ function renderProfile(server) {
   }).then(function () { drawProfile(); }).catch(function (e) { app.textContent = ''; app.appendChild(loadFail(e)); });
 }
 function drawProfile() {
-  const app = document.getElementById('app'); app.textContent = ''; app.classList.add('narrow');
-  const server = PF.server, st = PF.pl.status, leader = st === 'leader', name = PF.me.name || PF.pl.name || '';
+  const app = document.getElementById('app'); app.textContent = ''; app.classList.add('narrow', 'profwide');
+  const server = PF.server, st = PF.pl.status, leader = st === 'leader', name = PF.me.name || PF.pl.name || ((API.user && API.user.user_metadata && API.user.user_metadata.name) || String((API.user && API.user.email) || '').split('@')[0]) || '';
   const back = el('a', 'back', t('back')); back.href = '#/' + server + '/'; app.appendChild(back);
   if (PF.msg) { app.appendChild(el('p', 'msg ' + PF.msg.kind, PF.msg.text)); PF.msg = null; }
   const hero = el('div', 'card prof-hero'); app.appendChild(hero);
@@ -84,6 +84,9 @@ function drawProfile() {
     s.textContent = joined ? t('pfJoined') : t('pfOpen');
     if (e.type === 'kvk') API.rpc('kv_my', { p_event: e.id }).then(function (k) { s.textContent = k && k.ok ? t('pfJoined') : t('pfOpen'); }).catch(function () {});
   });
+
+  // my Bear Hunts (private)
+  if (st === 'approved' || leader) { const bh = el('div', 'bhhost'); app.appendChild(bh); bhMount(bh, PF.c.id); }
 
   // alliance and moving
   if (st === 'approved') drawMoveCard(app);

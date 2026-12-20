@@ -37,7 +37,8 @@ function drawPlanView(app) {
     b.addEventListener('click', function () { PV.hour = h; drawPlanView(document.getElementById('app')); }); tabs.appendChild(b);
   })(hh);
   { const tr = el('div'); tr.appendChild(TC.toggle(function () { drawPlanView(document.getElementById('app')); })); app.appendChild(tr); TC.warm(PV.server, function () { drawPlanView(document.getElementById('app')); }); }
-  const h = PV.hour, board = el('div', 'board'); app.appendChild(board);
+  const h = PV.hour; if (plan.map) FDM.viewer(app, plan.map, h);
+  const board = el('div', 'board'); app.appendChild(board);
   function person(x) { const li = el('div', 'pn2' + (isMe(x.n) ? ' me' : ''), ''); li.appendChild(el('span', '', x.n)); li.appendChild(el('small', '', x.a)); if (isMe(x.n)) li.title = t('plMe'); return li; }
   let any = false;
   plan.rallies.forEach(function (r) {

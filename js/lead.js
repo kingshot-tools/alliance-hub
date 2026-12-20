@@ -41,6 +41,8 @@ function renderLeadHome(server) {
       klCreateCard(box, server, r.c.id);
       if (manageable.length) tcCreateCard(box, server, r.c.id, manageable);
       { const cc = el('div', 'card ev'); const ch = el('div', 'ev-head'); ch.appendChild(el('strong', '', 'Crests')); cc.appendChild(ch); const ca = el('a', 'btn', 'Set crests'); ca.href = '#/' + server + '/lead/crests'; cc.appendChild(ca); box.appendChild(cc); }
+      { const tc = el('div', 'card ev'); const th = el('div', 'ev-head'); th.appendChild(el('strong', '', 'Transfer season')); tc.appendChild(th); tc.appendChild(el('p', 'muted', 'Scouted players for the transfer weeks, approvals, invites and tickets.')); const ta = el('a', 'btn', 'Open transfers'); ta.href = '#/' + server + '/lead/transfers'; tc.appendChild(ta); box.appendChild(tc); }
+      { const mc = el('div', 'card ev'); const mh = el('div', 'ev-head'); mh.appendChild(el('strong', '', 'Modules')); mc.appendChild(mh); mc.appendChild(el('p', 'muted', 'Choose which features and events your players see.')); const ma = el('a', 'btn', 'Set modules'); ma.href = '#/' + server + '/lead/modules'; mc.appendChild(ma); box.appendChild(mc); }
       { const bc = el('div', 'card ev'); const bh = el('div', 'ev-head'); bh.appendChild(el('strong', '', 'Buffs')); bc.appendChild(bh); const ba = el('a', 'btn', 'Open Buffs'); ba.href = '#/' + server + '/lead/buffs'; bc.appendChild(ba); box.appendChild(bc); }
       { const pc = el('div', 'card ev'); const ph = el('div', 'ev-head'); ph.appendChild(el('strong', '', 'Players')); const pb = el('span', 'chip', '…'); ph.appendChild(pb); pc.appendChild(ph); const pa = el('a', 'btn', 'Confirm players'); pa.href = '#/' + server + '/lead/players'; pc.appendChild(pa); box.appendChild(pc);
         API.rpc('pl_list', { p_community: r.c.id }).then(function (l) { const n = l.filter(function (p) { return p.status === 'pending'; }).length; pb.textContent = n ? n + ' waiting' : 'none waiting'; pb.className = 'chip ' + (n ? 'warn' : 'ok'); }).catch(function () { pb.remove(); }); }
@@ -95,7 +97,7 @@ function loadLE() {
       LE.notes = { general: '', rallies: {} };
       x[4].forEach(function (n) { if (n.rally_id) LE.notes.rallies[leaderOf[n.rally_id]] = n.body; else LE.notes.general = n.body; });
       LE.dirty = false;
-    });
+    }).then(function () { return API.get('/fd_map?select=data&event_id=eq.' + q).catch(function () { return []; }); }).then(function (m) { LE.map = (m && m[0] && m[0].data) || {}; LE.mapDirty = false; });
   });
 }
 function pById(id) { return LE.players.filter(function (p) { return p.id === id; })[0]; }
@@ -108,7 +110,7 @@ function drawLE() {
   const back = el('a', 'back', 'Events'); back.href = '#/' + LE.server + '/lead'; app.appendChild(back);
   const head = el('div', 'ev-head'); head.appendChild(el('h1', '', LE.ev.name)); head.appendChild(el('span', 'chip ' + (LE.ev.status === 'open' || LE.ev.status === 'published' ? 'ok' : ''), LE.ev.status)); app.appendChild(head);
   const tabs = el('div', 'tabs'); app.appendChild(tabs);
-  [['reg', 'Registration'], ['pl', 'Players (' + LE.players.length + ')'], ['plan', 'Plan']].forEach(function (x) {
+  [['reg', 'Registration'], ['pl', 'Players (' + LE.players.length + ')'], ['plan', 'Plan'], ['map', 'Map']].forEach(function (x) {
     const b = el('button', 'tab', x[1]); b.type = 'button'; b.setAttribute('aria-selected', String(LE.tab === x[0]));
     b.addEventListener('click', function () { LE.tab = x[0]; LE.msg = null; drawLE(); }); tabs.appendChild(b);
   });
@@ -116,7 +118,7 @@ function drawLE() {
   LE.wideDrawn = isWideLE();
   app.classList.toggle('wide', LE.tab === 'plan' && LE.wideDrawn);
   const body = el('div', 'leadbody'); app.appendChild(body);
-  if (LE.tab === 'reg') drawRegTab(body); else if (LE.tab === 'pl') drawPlayersTab(body); else drawPlanTab(body);
+  if (LE.tab === 'reg') drawRegTab(body); else if (LE.tab === 'pl') drawPlayersTab(body); else if (LE.tab === 'map') drawMapTab(body); else drawPlanTab(body);
   window.scrollTo(0, keepY);
 }
 

@@ -6,7 +6,7 @@ function shortPow(n) { return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, ''
 function swSay(text, kind) { SL.msg = text ? { text: text, kind: kind || 'ok' } : null; if (text) uiToast(text, kind); }
 
 function renderSwLead(server, ev, app) {
-  if (!SL || SL.id !== ev.id) SL = { server: server, id: ev.id, tab: 'week', leg: 1, sel: null, filter: 'all', planView: null, keepLeads: true, dirty: false, msg: null };
+  if (!SL || SL.id !== ev.id) SL = { server: server, id: ev.id, tab: 'week', leg: 1, sel: null, filter: 'all', planView: null, keepLeads: true, dirty: false, msg: null, teamView: (function () { try { return localStorage.getItem('hub_swl_view') === 'one' ? 'one' : 'all'; } catch (e) { return 'all'; } })(), teamPick: 0, cards: (function () { try { return localStorage.getItem('hub_swl_cards') === 'cards'; } catch (e) { return false; } })() };
   return loadSL().then(function () { drawSL(); });
 }
 function loadSL() {
@@ -243,22 +243,50 @@ function swTeamsTab(body) {
 
   const board = el('div', 'board'); body.appendChild(board);
   function member(p, card) {
+    const isLead = g.leads.indexOf(p.key) !== -1 && g.teams.some(function (t) { return t.indexOf(p.key) !== -1; }), isCart = g.carts.indexOf(p.key) !== -1;
+    if (SL.cards) {
+      const b = el('button', 'tccard pl' + (isLead ? ' lead' : '') + (SL.sel === p.key ? ' sel' : '')); b.type = 'button'; b.appendChild(Faces.el(SL.server, KVR.key(p.name), p.name, true));
+      b.appendChild(el('b', '', p.name)); b.appendChild(el('small', '', shortPow(p.power)));
+      if (isLead) b.appendChild(el('span', 'tcrib', '★ Lead')); if (isCart) b.appendChild(el('span', 'tcrib cart', '🛒 Cart'));
+      b.addEventListener('click', function () { SL.sel = SL.sel === p.key ? null : p.key; drawSL(); }); card.appendChild(b); return;
+    }
     const b = el('button', 'pl' + (SL.sel === p.key ? ' sel' : '')); b.type = 'button';
     b.appendChild(el('span', '', p.name)); b.appendChild(el('small', '', shortPow(p.power)));
-    if (g.leads.indexOf(p.key) !== -1 && g.teams.some(function (t) { return t.indexOf(p.key) !== -1; })) b.appendChild(el('small', '', '★'));
-    if (g.carts.indexOf(p.key) !== -1) b.appendChild(el('small', '', '🛒'));
+    if (isLead) b.appendChild(el('small', '', '★'));
+    if (isCart) b.appendChild(el('small', '', '🛒'));
     b.addEventListener('click', function () { SL.sel = SL.sel === p.key ? null : p.key; drawSL(); }); card.appendChild(b);
   }
+  if (SL.cards && !Faces.at[SL.server]) Faces.load(SL.server).then(function () { if (board.isConnected) drawSL(); });
+  const cards = [];
   function cardOf(title, keys, extra) {
     const c = el('div', 'rcard' + (extra ? ' ' + extra : '')); const h = el('div', 'rhead'); h.appendChild(el('strong', '', title));
     const list = keys.map(function (k) { return byKey[k]; }).filter(Boolean);
     h.appendChild(el('span', 'chip', list.length + ' · ' + shortPow(list.reduce(function (a, p) { return a + p.power; }, 0)))); c.appendChild(h);
-    const m = el('div', 'members col1'); c.appendChild(m); list.forEach(function (p) { member(p, m); }); if (!list.length) m.appendChild(el('span', 'muted', 'empty')); board.appendChild(c);
+    const m = el('div', SL.cards ? 'tcgrid tcwide' : 'members col1'); c.appendChild(m); list.forEach(function (p) { member(p, m); }); if (!list.length) m.appendChild(el('span', 'muted', 'empty'));
+    cards.push({ title: title, count: list.length, el: c });
   }
   g.teams.forEach(function (t, ti) { cardOf('Team ' + (ti + 1), t); });
   if (g.carts.length) cardOf('Cart team (also in a team)', g.carts, 'reserve');
   cardOf('Substitutes', g.subs, 'reserve'); cardOf('Not selected', g.out, 'reserve');
   if (unplaced.length && g.teams.length) cardOf('Not placed yet (answered after the teams were built)', unplaced.map(function (p) { return p.key; }), 'reserve');
+  if (SL.teamView === 'one' && cards.length) {
+    if (SL.teamPick == null || SL.teamPick >= cards.length) SL.teamPick = 0;
+    const bar = el('div', 'swpick'); board.parentNode.insertBefore(bar, board); board.className = 'board one';
+    const sel = document.createElement('select'); sel.className = 'swsel'; sel.setAttribute('aria-label', 'Choose a team');
+    cards.forEach(function (c, k) { const o = document.createElement('option'); o.value = String(k); o.textContent = c.title + ' (' + c.count + ')'; sel.appendChild(o); }); sel.value = String(SL.teamPick);
+    sel.addEventListener('change', function () { SL.teamPick = Number(sel.value); drawSL(); }); bar.appendChild(sel);
+    board.appendChild(cards[SL.teamPick].el);
+  } else cards.forEach(function (c) { board.appendChild(c.el); });
+  const vs = el('div', 'seg'); vs.style.marginBottom = '12px'; board.parentNode.insertBefore(vs, board.previousSibling && board.previousSibling.className === 'swpick' ? board.previousSibling : board);
+  const vs2 = el('div', 'seg'); vs2.style.marginBottom = '12px'; vs.parentNode.insertBefore(vs2, vs.nextSibling); vs.style.display = 'inline-flex'; vs2.style.display = 'inline-flex'; vs2.style.marginInlineStart = '12px';
+  [['names', 'Names'], ['cards', 'Player cards']].forEach(function (o) {
+    const on = (SL.cards ? 'cards' : 'names') === o[0], bt = el('button', on ? 'on' : '', o[1]); bt.type = 'button'; bt.setAttribute('aria-pressed', String(on));
+    bt.addEventListener('click', function () { SL.cards = o[0] === 'cards'; try { localStorage.setItem('hub_swl_cards', o[0]); } catch (e) {} if (SL.cards && !Faces.at[SL.server]) Faces.load(SL.server).then(function () { drawSL(); }); drawSL(); }); vs2.appendChild(bt);
+  });
+  [['all', 'All teams'], ['one', 'One team at a time']].forEach(function (o) {
+    const bt = el('button', (SL.teamView || 'all') === o[0] ? 'on' : '', o[1]); bt.type = 'button'; bt.setAttribute('aria-pressed', String((SL.teamView || 'all') === o[0]));
+    bt.addEventListener('click', function () { SL.teamView = o[0]; try { localStorage.setItem('hub_swl_view', o[0]); } catch (e) {} drawSL(); }); vs.appendChild(bt);
+  });
 }
 
 /* ------------------------------------------------------------------ Plan & publish */
