@@ -6,6 +6,10 @@ function bhParse(v) {
   const m = v.match(/^(\d+(?:\.\d+)?)([kmb]?)$/); if (!m) return null; const x = Number(m[1]) * ({ '': 1, k: 1e3, m: 1e6, b: 1e9 }[m[2]]);
   return isFinite(x) && x >= 0 && x <= 9e12 ? Math.round(x) : null;
 }
+function bhJoiners(x) {
+  if (x && Array.isArray(x.p) && x.p.length) return x.p.map(function (q) { return { n: String(q.n || '').trim(), d: q.d == null || q.d === '' ? null : Number(q.d) }; }).filter(function (q) { return q.n; });
+  return String((x && x.j) || '').split(',').map(function (n) { return { n: n.trim(), d: null }; }).filter(function (q) { return q.n; });
+}
 function bhHeroList(s) { return String(s || '').split(',').map(function (x) { return x.trim().slice(0, 24); }).filter(Boolean).slice(0, 5); }
 function bhSetKey(h) { return (h.heroes || []).map(function (x) { return x.toLowerCase(); }).sort().join('|'); }
 function bhDay(d) { const x = new Date(d + 'T00:00:00Z'); return x.toLocaleDateString(document.documentElement.lang || undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }); }
@@ -22,8 +26,11 @@ function bhStats(rows) {
   }
   const sets = {}; rows.forEach(function (r) { const k = bhSetKey(r); if (!k) return; (sets[k] = sets[k] || { names: r.heroes, vals: [] }).vals.push(Number(r.total)); });
   out.sets = Object.keys(sets).map(function (k) { return { key: k, names: sets[k].names, n: sets[k].vals.length, avg: bhAvg(sets[k].vals) }; }).sort(function (a, b) { return b.avg - a.avg; });
-  const pj = {}; rows.forEach(function (r) { (r.rallies || []).forEach(function (x) { String(x.j || '').split(',').forEach(function (nm) { nm = nm.trim(); if (!nm) return; const k = nm.toLowerCase(); (pj[k] = pj[k] || { name: nm, v: [] }).v.push(Number(x.r) || 0); }); }); });
-  const ps = Object.keys(pj).filter(function (k) { return pj[k].v.length >= 2; }).map(function (k) { return { name: pj[k].name, avg: bhAvg(pj[k].v) }; }).sort(function (a, b) { return b.avg - a.avg; }); out.partner = ps[0] ? ps[0].name : null;
+  const pj = {}; rows.forEach(function (r) { (r.rallies || []).forEach(function (x) { bhJoiners(x).forEach(function (q) { const k = q.n.toLowerCase(); const e = (pj[k] = pj[k] || { name: q.n, v: [], d: [] }); e.v.push(Number(x.r) || 0); if (q.d != null && isFinite(q.d)) e.d.push({ on: r.hunt_on, d: q.d }); }); }); });
+  const all = Object.keys(pj).map(function (k) { return pj[k]; });
+  const withD = all.filter(function (e) { return e.d.length >= 2; }).map(function (e) { return { name: e.name, avg: bhAvg(e.d.map(function (z) { return z.d; })), n: e.v.length, d: e.d, dmg: true }; }).sort(function (a, b) { return b.avg - a.avg || b.n - a.n; });
+  const ps = all.filter(function (e) { return e.v.length >= 2; }).map(function (e) { return { name: e.name, avg: bhAvg(e.v), n: e.v.length, d: e.d, dmg: false }; }).sort(function (a, b) { return b.avg - a.avg || b.n - a.n; });
+  out.partner = ps[0] ? ps[0].name : null; out.dmgMode = withD.length > 0; out.top = (withD.length ? withD : ps).slice(0, 5);
   return out;
 }
 function bhLoad(community) {
@@ -52,6 +59,20 @@ function bhDraw() {
     const h = document.createElement('tr'); [t('bhHeroes'), t('bhAvg'), t('bhHunts')].forEach(function (x) { const th = document.createElement('th'); th.textContent = x; h.appendChild(th); }); tb.appendChild(h);
     S.sets.slice(0, 5).forEach(function (x, i) { const r = document.createElement('tr'); [x.names.join(', '), bhFmt(x.avg), String(x.n)].forEach(function (v, k) { const td = document.createElement('td'); td.textContent = v; if (k === 1 && i === 0) td.className = 'bhgood'; r.appendChild(td); }); tb.appendChild(r); });
   }
+  // top 5 joiners: by average damage when damages were typed, otherwise by the average result of the rallies they joined
+  { const tc = el('div', 'card'); host.appendChild(tc); tc.appendChild(el('h2', 'sub', t('bhTop5')));
+    if (S.top.length) {
+      const tb = document.createElement('table'); tb.className = 'bhtbl'; tc.appendChild(tb);
+      const h = document.createElement('tr'); ['#', t('bhPlayer'), S.dmgMode ? t('bhAvgDmg') : t('bhAvgRally'), t('bhRallies')].forEach(function (x) { const th = document.createElement('th'); th.textContent = x; h.appendChild(th); }); tb.appendChild(h);
+      S.top.forEach(function (x, i) {
+        const r = document.createElement('tr'); r.className = 'bhjrow' + (BH.joiner === x.name.toLowerCase() ? ' sel' : ''); r.tabIndex = 0; r.setAttribute('role', 'button');
+        [String(i + 1), x.name, bhFmt(x.avg), String(x.n)].forEach(function (v, k) { const td = document.createElement('td'); td.textContent = v; if (k === 2 && i === 0) td.className = 'bhgood'; r.appendChild(td); });
+        const go = function () { BH.joiner = BH.joiner === x.name.toLowerCase() ? null : x.name.toLowerCase(); bhDraw(); };
+        r.addEventListener('click', go); r.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); tb.appendChild(r);
+      });
+      const sel = S.top.filter(function (x) { return x.name.toLowerCase() === BH.joiner; })[0]; if (sel) bhJoinerDetail(tc, sel, rows);
+    }
+    tc.appendChild(el('p', 'muted', S.dmgMode ? t('bhTop5Hint2') : t('bhTop5Hint'))); }
   // past hunts
   const pc = el('div', 'card'); host.appendChild(pc); pc.appendChild(el('h2', 'sub', t('bhPast')));
   rows.slice().reverse().forEach(function (r) {
@@ -64,10 +85,21 @@ function bhDraw() {
   });
   pc.appendChild(el('p', 'muted', t('bhTapHunt')));
 }
+/* one joiner: his damage in every hunt (is it going down?) and how your hunts went with and without him */
+function bhJoinerDetail(parent, x, rows) {
+  const d = el('div', 'bhjd'); parent.appendChild(d); const nm = x.name, k = nm.toLowerCase();
+  if (x.d && x.d.length) {
+    d.appendChild(el('b', '', t('bhHisDmg', { n: nm }))); const mx = Math.max.apply(null, x.d.map(function (z) { return z.d; }));
+    x.d.forEach(function (z) { const r = el('div', 'bhjbar'); r.appendChild(el('span', '', bhDay(z.on))); const bar = el('i'); bar.style.width = Math.max(4, z.d / mx * 100) + '%'; const w = el('span', 'bhjw'); w.appendChild(bar); r.appendChild(w); r.appendChild(el('b', '', bhFmt(z.d))); d.appendChild(r); });
+    if (x.d.length >= 2) { const a = x.d[0].d, b = x.d[x.d.length - 1].d, ch = a ? (b - a) / a * 100 : 0; d.appendChild(el('p', 'bhjch ' + (ch > 5 ? 'up' : ch < -5 ? 'down' : ''), (ch >= 0 ? '+' : '') + Math.round(ch) + '% (' + t('bhFirstLast') + ')')); }
+  }
+  const has = rows.filter(function (r) { return (r.rallies || []).some(function (q) { return bhJoiners(q).some(function (p) { return p.n.toLowerCase() === k; }); }); }), no = rows.filter(function (r) { return has.indexOf(r) === -1; });
+  if (has.length && no.length) { const p = el('p', 'bhjwo'); p.appendChild(document.createTextNode(t('bhWith', { n: nm }) + ': ')); p.appendChild(el('b', '', bhFmt(bhAvg(has.map(function (r) { return Number(r.total); }))) + ' (' + has.length + ')')); p.appendChild(document.createTextNode('   ·   ' + t('bhWithout', { n: nm }) + ': ')); p.appendChild(el('b', '', bhFmt(bhAvg(no.map(function (r) { return Number(r.total); }))) + ' (' + no.length + ')')); d.appendChild(p); }
+}
 function bhDetail(parent, r, withActions) {
   const d = el('div', 'bhdet'); parent.appendChild(d);
   if (r.note) d.appendChild(el('p', '', r.note));
-  (r.rallies || []).forEach(function (x, i) { const p = el('p', 'bhrl'); p.appendChild(el('b', '', t('bhRally') + ' ' + (i + 1) + ': ' + bhFmt(x.r))); if (x.j) p.appendChild(document.createTextNode(' · ' + x.j)); d.appendChild(p); });
+  (r.rallies || []).forEach(function (x, i) { const p = el('p', 'bhrl'); p.appendChild(el('b', '', t('bhRally') + ' ' + (i + 1) + ': ' + bhFmt(x.r))); const js = bhJoiners(x).map(function (q) { return q.n + (q.d != null ? ' ' + bhFmt(q.d) : ''); }).join(', '); if (js) p.appendChild(document.createTextNode(' · ' + js)); d.appendChild(p); });
   if (withActions) {
     const bt = el('div', 'btnrow'); d.appendChild(bt);
     const e = el('button', 'btn small', t('bhEdit')); e.type = 'button'; e.addEventListener('click', function () { bhForm(r); }); bt.appendChild(e);
@@ -132,11 +164,22 @@ function bhForm(r) {
   const hi = field(t('bhHeroesUsed'), Object.assign(document.createElement('input'), { type: 'text', maxLength: 140, value: r ? (r.heroes || []).join(', ') : '' }), t('bhHeroesHint'));
   const ni = field(t('bhNote'), Object.assign(document.createElement('input'), { type: 'text', maxLength: 200, value: r && r.note ? r.note : '' }));
   d.appendChild(el('h3', '', t('bhRallies'))); const rl = el('div', 'bhrallies'); d.appendChild(rl); const rr = [];
+  const known = {}; BH.rows.forEach(function (h) { (h.rallies || []).forEach(function (x) { bhJoiners(x).forEach(function (q) { known[q.n.toLowerCase()] = q.n; }); }); });
+  const dl = document.createElement('datalist'); dl.id = 'bhnames'; Object.keys(known).sort().forEach(function (k) { const o = document.createElement('option'); o.value = known[k]; dl.appendChild(o); }); d.appendChild(dl);
   function addR(x) {
-    const row = el('div', 'bhrr'); rl.appendChild(row); const n = rr.length + 1;
-    const a = Object.assign(document.createElement('input'), { type: 'text', value: x ? String(x.r) : '', placeholder: t('bhResult') }); a.setAttribute('aria-label', t('bhRally') + ' ' + n + ' ' + t('bhResult'));
-    const b = Object.assign(document.createElement('input'), { type: 'text', maxLength: 120, value: x && x.j ? x.j : '', placeholder: t('bhJoinedHint') }); b.setAttribute('aria-label', t('bhRally') + ' ' + n + ' ' + t('bhJoined'));
-    row.appendChild(el('b', '', String(n))); row.appendChild(a); row.appendChild(b); rr.push([a, b]);
+    const blk = el('div', 'bhrb'); rl.appendChild(blk); const n = rr.length + 1;
+    const top = el('div', 'bhrr1'); blk.appendChild(top); top.appendChild(el('b', '', t('bhRally') + ' ' + n));
+    const a = Object.assign(document.createElement('input'), { type: 'text', value: x ? String(x.r) : '', placeholder: t('bhResult') }); a.setAttribute('aria-label', t('bhRally') + ' ' + n + ' ' + t('bhResult')); top.appendChild(a);
+    const js = el('div', 'bhjs'); blk.appendChild(js); const jr = [];
+    function addJ(q) {
+      const row = el('div', 'bhjr'); js.appendChild(row);
+      const nn = Object.assign(document.createElement('input'), { type: 'text', maxLength: 30, value: q ? q.n : '', placeholder: t('bhJoinerName') }); nn.setAttribute('list', 'bhnames'); nn.setAttribute('aria-label', t('bhRally') + ' ' + n + ' ' + t('bhJoinerName'));
+      const dd = Object.assign(document.createElement('input'), { type: 'text', value: q && q.d != null ? String(q.d) : '', placeholder: t('bhDamage') }); dd.setAttribute('aria-label', t('bhRally') + ' ' + n + ' ' + t('bhDamage'));
+      row.appendChild(nn); row.appendChild(dd); jr.push([nn, dd]);
+    }
+    (x ? bhJoiners(x) : []).forEach(addJ); if (!x) addJ(null);
+    const aj = el('button', 'btn small', t('bhAddJoiner')); aj.type = 'button'; aj.addEventListener('click', function () { if (jr.length < 12) addJ(null); }); blk.appendChild(aj);
+    rr.push([a, jr]);
   }
   ((r && r.rallies) || []).forEach(addR);
   const ar = el('button', 'btn small', t('bhAddRally')); ar.type = 'button'; ar.addEventListener('click', function () { if (rr.length < 12) addR(null); }); d.appendChild(ar);
@@ -146,7 +189,12 @@ function bhForm(r) {
   function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
   no.addEventListener('click', close); ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
   ok.addEventListener('click', function () {
-    const rallies = []; for (let i = 0; i < rr.length; i++) { const v = bhParse(rr[i][0].value); if (rr[i][0].value.trim() && v == null) { err.textContent = t('bhBad'); err.hidden = false; return; } if (v != null) rallies.push({ r: v, j: rr[i][1].value.trim().slice(0, 120) }); }
+    const rallies = [];
+    for (let i = 0; i < rr.length; i++) {
+      const v = bhParse(rr[i][0].value); if (rr[i][0].value.trim() && v == null) { err.textContent = t('bhBad'); err.hidden = false; return; }
+      const p = []; for (let k = 0; k < rr[i][1].length; k++) { const nm = rr[i][1][k][0].value.trim().slice(0, 30), dv = rr[i][1][k][1].value.trim(), dmg = dv ? bhParse(dv) : null; if (dv && dmg == null) { err.textContent = t('bhBad'); err.hidden = false; return; } if (nm) p.push(dmg == null ? { n: nm } : { n: nm, d: dmg }); }
+      if (v != null) rallies.push({ r: v, j: p.map(function (q) { return q.n; }).join(', ').slice(0, 120), p: p });
+    }
     let total = bhParse(ti.value); if (total == null && rallies.length) total = rallies.reduce(function (s, x) { return s + x.r; }, 0);
     if (!di.value || di.value > today || total == null) { err.textContent = t('bhBad'); err.hidden = false; return; }
     const body = { hunt_on: di.value, total: total, heroes: bhHeroList(hi.value), note: ni.value.trim().slice(0, 200) || null, rallies: rallies };
