@@ -13,11 +13,14 @@ function renderTc(ev, server) {
     API.get('/tc_published?select=snapshot,published_at&event_id=eq.' + encodeURIComponent(ev.id)).catch(function () { return []; }),
     API.get('/tc_routes?select=edges&id=eq.1').catch(function () { return []; })
   ]).then(function (x) {
-    TCV.me = x[0] && x[0].ok && x[0].found ? x[0].name : null; TCV.pub = x[1][0] ? x[1][0].snapshot : null;
+    TCV.me = x[0] && x[0].ok && x[0].found ? x[0].name : null; TCV.leg = TCV.me ? Number(x[0].legion) || 1 : null; TCV.view = TCV.leg || TCV.view || 1; TCV.pub = x[1][0] ? x[1][0].snapshot : null;
     if (x[2][0]) TCM.setEdges(x[2][0].edges);
     if (location.hash.indexOf(ev.id) !== -1) drawTc();
   }).catch(function (e) { app.textContent = ''; app.appendChild(loadFail(e)); });
 }
+/* the published plan has one block per legion ({legs:{1:..,2:..}}); an older one is a single block = legion 1 */
+function tcSnap(pub, leg) { if (!pub) return null; return pub.legs ? (pub.legs[String(leg)] || { teams: {}, owner: {}, prio: {}, notes: {}, home: 'A' }) : (leg === 1 ? pub : { teams: {}, owner: {}, prio: {}, notes: {}, home: 'A' }); }
+function tcLegLabel(ev, i) { const h = ((ev.settings || {}).hours || [])[i - 1]; return t('legion', { n: i }) + (h ? ' · ' + swHourTxt(h) : ''); }
 function tcMyTeam(snap, me) {
   if (!snap || !me) return null; const k = KVR.key(me);
   for (let i = 0; i < TCR.KEYS.length; i++) { const key = TCR.KEYS[i]; if ((snap.teams[key] || []).some(function (n) { return KVR.key(n) === k; })) return key; }
@@ -37,21 +40,34 @@ function drawTc() {
     if (status && !(TCV.me && st !== 'open')) app.appendChild(el('p', 'status ' + (st === 'open' ? 'ok' : 'warn'), status));
     if (TCV.me) app.appendChild(el('p', 'msg ok', t('tacRegistered', { n: TCV.me })));
     if (TCV.msg) app.appendChild(el('p', 'msg ' + TCV.msg.kind, TCV.msg.text));
-    if (st === 'open') {
-      const b = el('button', 'btn', TCV.me ? t('tacLeave') : t('tacJoin')); b.type = 'button'; app.appendChild(b);
-      b.addEventListener('click', function () {
-        b.disabled = true;
-        API.rpc(TCV.me ? 'tc_unregister' : 'tc_register', TCV.me ? { p_event: ev.id } : { p_event: ev.id, p_hp: '', p_ms: Date.now() - 0 }).then(function (r) {
-          if (r && r.ok) { TCV.msg = { kind: 'ok', text: t(TCV.me ? 'tacLeft2' : 'tacDone') }; return renderTc(ev, TCV.server); }
+    if (TCV.me) app.appendChild(el('p', 'msg ok', t('tacInLeg', { l: tcLegLabel(ev, TCV.leg) })));
+    function call(fn, args) {
+      return function () { this.disabled = true; const b = this;
+        API.rpc(fn, args).then(function (r) {
+          if (r && r.ok) { TCV.msg = { kind: 'ok', text: t(fn === 'tc_unregister' ? 'tacLeft2' : 'tacDone') }; return renderTc(ev, TCV.server); }
           TCV.msg = { kind: 'err', text: t(TC_ERR[r && r.error] || 'suErr_busy') }; drawTc();
-        }).catch(function (e) { TCV.msg = { kind: 'err', text: (e && e.message) || 'failed' }; drawTc(); });
+        }).catch(function (e) { TCV.msg = { kind: 'err', text: (e && e.message) || 'failed' }; drawTc(); }); };
+    }
+    if (st === 'open') {
+      if (!TCV.me) app.appendChild(el('p', 'lbl', t('tacPickLeg')));
+      const row = el('div', 'btnrow'); app.appendChild(row);
+      [1, 2].forEach(function (i) {
+        if (TCV.me && TCV.leg === i) return;
+        const b = el('button', 'btn' + (TCV.me ? ' ghost' : ''), t(TCV.me ? 'tacMoveLeg' : 'tacJoinLeg', { l: tcLegLabel(ev, i) })); b.type = 'button'; row.appendChild(b);
+        b.addEventListener('click', call('tc_register', { p_event: ev.id, p_hp: '', p_ms: Date.now() - 0, p_legion: i }));
       });
+      if (TCV.me) { const lv = el('button', 'btn ghost', t('tacLeave')); lv.type = 'button'; row.appendChild(lv); lv.addEventListener('click', call('tc_unregister', { p_event: ev.id })); }
     } else if (TCV.me) app.appendChild(el('p', 'hint', t('tacWait')));
   }
 }
 
 function tcPlan(app) {
-  const snap = TCV.pub, mine = tcMyTeam(snap, TCV.me), home = snap.home || 'A';
+  const hasLegs = !!(TCV.pub && TCV.pub.legs);
+  if (hasLegs) {
+    const ch = el('div', 'chips'); ch.setAttribute('role', 'radiogroup'); app.appendChild(ch);
+    [1, 2].forEach(function (i) { const b = el('button', 'chipbtn', tcLegLabel(TCV.ev, i) + (TCV.leg === i ? ' ★' : '')); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(TCV.view === i)); b.addEventListener('click', function () { TCV.view = i; TCV.pick = null; drawTc(); }); ch.appendChild(b); });
+  }
+  const snap = tcSnap(TCV.pub, TCV.view), mine = tcMyTeam(snap, TCV.me), home = snap.home || 'A';
   const homeNode = home + '1';
   const prio = snap.prio || {}, owner = snap.owner || {};
   if (mine) {

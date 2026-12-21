@@ -3,6 +3,8 @@
 alter table public.sw_answers add column if not exists by_leader boolean not null default false;
 alter table public.tc_regs add column if not exists by_leader boolean not null default false;
 alter table public.tc_regs alter column user_id drop not null;
+-- sw_answers has column-level grants (the edit token stays hidden): the new column must be readable by leadership
+grant select (by_leader) on public.sw_answers to authenticated;
 
 create or replace function public.sw_signup_core(p_event uuid, p_name text, p_prev text, p_legion integer, p_tele integer, p_squad bigint, p_token text DEFAULT NULL::text, p_hp text DEFAULT ''::text, p_ms integer DEFAULT 0)
  RETURNS jsonb

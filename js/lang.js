@@ -628,7 +628,12 @@ window.I18N = {
   "bhShotsFail": "The reader could not start. Check your connection and try again, or type the names by hand.",
   "bhShotsUse": "Use these",
   "plRemTitle": "You were removed from the alliance",
-  "plRemText": "Leadership removed you from the alliance. If this is a mistake, ask your leaders to restore your access."
+  "plRemText": "Leadership removed you from the alliance. If this is a mistake, ask your leaders to restore your access.",
+  "tacPickLeg": "Choose the legion you will play in:",
+  "tacJoinLeg": "Join {l}",
+  "tacMoveLeg": "Move to {l}",
+  "tacInLeg": "You are in {l}.",
+  "tacSeeLeg": "Plan of"
  },
  "it": {
   "legion": "Legione {n}",
@@ -1258,7 +1263,12 @@ window.I18N = {
   "bhShotsFail": "Il lettore non è partito. Controlla la connessione e riprova, oppure scrivi i nomi a mano.",
   "bhShotsUse": "Usa questi",
   "plRemTitle": "Sei stato rimosso dall'alleanza",
-  "plRemText": "La leadership ti ha rimosso dall'alleanza. Se è un errore, chiedi ai tuoi leader di ripristinare il tuo accesso."
+  "plRemText": "La leadership ti ha rimosso dall'alleanza. Se è un errore, chiedi ai tuoi leader di ripristinare il tuo accesso.",
+  "tacPickLeg": "Scegli la legione in cui giocherai:",
+  "tacJoinLeg": "Partecipa: {l}",
+  "tacMoveLeg": "Passa a {l}",
+  "tacInLeg": "Sei in {l}.",
+  "tacSeeLeg": "Piano di"
  },
  "es": {
   "legion": "Legión {n}",
@@ -1888,7 +1898,12 @@ window.I18N = {
   "bhShotsFail": "El lector no pudo iniciar. Revisa tu conexión e inténtalo de nuevo, o escribe los nombres a mano.",
   "bhShotsUse": "Usar estos",
   "plRemTitle": "Has sido eliminado de la alianza",
-  "plRemText": "La dirección te eliminó de la alianza. Si es un error, pide a tus líderes que restauren tu acceso."
+  "plRemText": "La dirección te eliminó de la alianza. Si es un error, pide a tus líderes que restauren tu acceso.",
+  "tacPickLeg": "Elige la legión en la que jugarás:",
+  "tacJoinLeg": "Unirme: {l}",
+  "tacMoveLeg": "Pasar a {l}",
+  "tacInLeg": "Estás en {l}.",
+  "tacSeeLeg": "Plan de"
  },
  "de": {
   "legion": "Legion {n}",
@@ -2518,7 +2533,12 @@ window.I18N = {
   "bhShotsFail": "Der Leser konnte nicht starten. Prüfe die Verbindung und versuche es erneut, oder tippe die Namen von Hand.",
   "bhShotsUse": "Übernehmen",
   "plRemTitle": "Du wurdest aus der Allianz entfernt",
-  "plRemText": "Die Leitung hat dich aus der Allianz entfernt. Falls das ein Fehler ist, bitte deine Leader, deinen Zugang wiederherzustellen."
+  "plRemText": "Die Leitung hat dich aus der Allianz entfernt. Falls das ein Fehler ist, bitte deine Leader, deinen Zugang wiederherzustellen.",
+  "tacPickLeg": "Wähle die Legion, in der du spielst:",
+  "tacJoinLeg": "Beitreten: {l}",
+  "tacMoveLeg": "Wechseln zu {l}",
+  "tacInLeg": "Du bist in {l}.",
+  "tacSeeLeg": "Plan von"
  },
  "th": {
   "legion": "กองทัพ {n}",
@@ -3148,7 +3168,12 @@ window.I18N = {
   "bhShotsFail": "เริ่มตัวอ่านไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองใหม่ หรือพิมพ์ชื่อเอง",
   "bhShotsUse": "ใช้ข้อมูลนี้",
   "plRemTitle": "คุณถูกนำออกจากพันธมิตร",
-  "plRemText": "ผู้นำได้นำคุณออกจากพันธมิตร หากเป็นความผิดพลาด โปรดขอให้ผู้นำคืนสิทธิ์การเข้าถึงของคุณ"
+  "plRemText": "ผู้นำได้นำคุณออกจากพันธมิตร หากเป็นความผิดพลาด โปรดขอให้ผู้นำคืนสิทธิ์การเข้าถึงของคุณ",
+  "tacPickLeg": "เลือกกองพลที่คุณจะเล่น:",
+  "tacJoinLeg": "เข้าร่วม {l}",
+  "tacMoveLeg": "ย้ายไป {l}",
+  "tacInLeg": "คุณอยู่ใน {l}",
+  "tacSeeLeg": "แผนของ"
  },
  "zh": {
   "legion": "军团 {n}",
@@ -3778,7 +3803,12 @@ window.I18N = {
   "bhShotsFail": "读取器无法启动。请检查网络后重试,或手动输入名字。",
   "bhShotsUse": "使用这些",
   "plRemTitle": "你已被移出联盟",
-  "plRemText": "领导层已将你移出联盟。如果这是误操作,请联系你的领导恢复你的访问权限。"
+  "plRemText": "领导层已将你移出联盟。如果这是误操作,请联系你的领导恢复你的访问权限。",
+  "tacPickLeg": "选择你要参加的军团:",
+  "tacJoinLeg": "加入 {l}",
+  "tacMoveLeg": "改为 {l}",
+  "tacInLeg": "你在 {l}。",
+  "tacSeeLeg": "计划:"
  },
  "ar": {
   "legion": "الفيلق {n}",
@@ -4408,6 +4438,11 @@ window.I18N = {
   "bhShotsFail": "تعذّر تشغيل القارئ. تحقق من الاتصال وحاول مرة أخرى، أو اكتب الأسماء يدوياً.",
   "bhShotsUse": "استخدم هذه",
   "plRemTitle": "تمت إزالتك من التحالف",
-  "plRemText": "أزالتك القيادة من التحالف. إذا كان ذلك خطأً، اطلب من قادتك استعادة وصولك."
+  "plRemText": "أزالتك القيادة من التحالف. إذا كان ذلك خطأً، اطلب من قادتك استعادة وصولك.",
+  "tacPickLeg": "اختر الفيلق الذي ستلعب فيه:",
+  "tacJoinLeg": "انضم إلى {l}",
+  "tacMoveLeg": "انتقل إلى {l}",
+  "tacInLeg": "أنت في {l}.",
+  "tacSeeLeg": "خطة"
  }
 };
