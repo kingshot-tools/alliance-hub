@@ -198,12 +198,12 @@ function kvPlan(app) {
     if (mine && mine.r && bk(mine.r) === k) ch.classList.add('mine'); bchips.appendChild(ch);
   });
   let vmode = 'map'; try { vmode = localStorage.getItem('hub_kvv') === 'list' ? 'list' : 'map'; } catch (e) {}
-  const vseg = el('div', 'seg'); colR.appendChild(vseg);
+  const vbar = el('div', 'segrow'); colR.appendChild(vbar); const vseg = el('div', 'seg'); vbar.appendChild(vseg);
   [['map', t('swvMap')], ['list', t('swvList')]].forEach(function (x) {
     const b = el('button', x[0] === vmode ? 'on' : '', x[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(x[0] === vmode));
     b.addEventListener('click', function () { try { localStorage.setItem('hub_kvv', x[0]); } catch (e) {} drawKvk(); }); vseg.appendChild(b);
   });
-  vseg.appendChild(TC.toggle(drawKvk)); TC.warm(KV.server, drawKvk);
+  vbar.appendChild(TC.toggle(drawKvk)); TC.warm(KV.server, drawKvk);
   let grid;
   if (vmode === 'map') {
     const lay = el('div', 'swmaplay'); colR.appendChild(lay);

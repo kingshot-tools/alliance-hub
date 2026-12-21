@@ -88,6 +88,8 @@ function plWaiting(app, server, me) {
     const r = el('button', 'btn', t('plRefresh')); r.type = 'button'; r.addEventListener('click', route); c.appendChild(r);
   } else if (me.status === 'rejected') {
     c.appendChild(el('h1', '', t('plRejTitle'))); c.appendChild(el('p', '', t('plRejText')));
+  } else if (me.status === 'removed') {
+    c.appendChild(el('h1', '', t('plRemTitle'))); c.appendChild(el('p', '', t('plRemText')));
   } else {
     c.appendChild(el('h1', '', t('plNoneTitle'))); c.appendChild(el('p', '', t('plNoneText', { n: server })));
   }
@@ -149,7 +151,7 @@ function drawLeadPlayers() {
   const q = String(LP.q || '').trim().toLowerCase();
   const shown = inAlly.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) !== -1; });
   if (!shown.length) { card.appendChild(el('p', 'muted', 'No player matches "' + LP.q + '".')); return; }
-  const groups = [['pending', 'Waiting for your confirmation'], ['approved', 'Confirmed'], ['rejected', 'Rejected']];
+  const groups = [['pending', 'Waiting for your confirmation'], ['approved', 'Confirmed'], ['rejected', 'Rejected'], ['removed', 'Removed (only owners see this list)']];
   groups.forEach(function (g) {
     const rows = shown.filter(function (p) { return p.status === g[0]; }); if (!rows.length) return;
     card.appendChild(el('h2', 'sub', g[1] + ' (' + rows.length + ')'));
@@ -166,16 +168,21 @@ function drawLeadPlayers() {
         b.addEventListener('click', function () { const run = function () { b.disabled = true; fn().then(function (res) { return afterPlayerAction(res, p); }).catch(function (e) { LP.msg = { title: 'Not done', text: e.message || 'Error' }; drawLeadPlayers(); }); }; if (confirmText) uiConfirm(confirmText, run); else run(); });
         bar.appendChild(b);
       }
+      if (p.status === 'removed') {
+        act('Restore', '', function () { return API.rpc('pl_restore', { p_player: p.id }); }, 'Restore ' + p.name + '? He gets his access back with all his data.');
+        act('Delete for good', 'small danger', function () { return API.rpc('pl_purge', { p_player: p.id }); }, 'Delete ' + p.name + ' for good? The account and all his data (Bear Hunt log, formation tests) are deleted and cannot be restored. The name becomes free.');
+        return;
+      }
       if (p.status !== 'approved') act('Confirm', '', function () { return API.rpc('pl_decide', { p_player: p.id, p_approve: true }); });
       if (p.status === 'pending') act('Reject', 'small', function () { return API.rpc('pl_decide', { p_player: p.id, p_approve: false }); });
       if (p.status === 'approved') act('New password', 'small', function () { const pw = plTempPassword(); return API.rpc('pl_reset_password', { p_player: p.id, p_password: pw }).then(function (res) { if (res && res.ok) res.pw = pw; return res; }); });
-      act('Remove', 'small danger', function () { return API.rpc('pl_remove', { p_player: p.id }); }, 'Remove ' + p.name + '? The account is deleted and the name becomes free.');
+      act('Remove', 'small danger', function () { return API.rpc('pl_remove', { p_player: p.id }).then(function (res) { if (res && res.kept) res.removedName = p.name; return res; }); }, 'Remove ' + p.name + (p.status === 'approved' ? ' from the alliance? He loses access at once. His data is kept and an owner can restore him.' : '? The request is deleted and the name becomes free.'));
     });
   });
   }
 }
 function afterPlayerAction(res, p) {
-  LP.msg = res && res.pw ? { title: 'Temporary password for ' + p.name, text: 'Give it to the player. It is shown only now. He must choose his own password at the next login.', pw: res.pw } : null;
+  LP.msg = res && res.removedName ? { title: res.removedName + ' was removed', text: 'He has no access any more. An owner can restore him from the Removed list.' } : res && res.pw ? { title: 'Temporary password for ' + p.name, text: 'Give it to the player. It is shown only now. He must choose his own password at the next login.', pw: res.pw } : null;
   return API.rpc('pl_list', { p_community: LP.c.id }).then(function (list) { LP.list = list; drawLeadPlayers(); });
 }
 function plTempPassword() {

@@ -626,7 +626,9 @@ window.I18N = {
   "bhShotsSkip": "Skip",
   "bhShotsNone": "No damage rows were found. Use screenshots of the Damage Ranking list.",
   "bhShotsFail": "The reader could not start. Check your connection and try again, or type the names by hand.",
-  "bhShotsUse": "Use these"
+  "bhShotsUse": "Use these",
+  "plRemTitle": "You were removed from the alliance",
+  "plRemText": "Leadership removed you from the alliance. If this is a mistake, ask your leaders to restore your access."
  },
  "it": {
   "legion": "Legione {n}",
@@ -1254,7 +1256,9 @@ window.I18N = {
   "bhShotsSkip": "Salta",
   "bhShotsNone": "Nessuna riga di danno trovata. Usa screenshot della lista Classifica danni.",
   "bhShotsFail": "Il lettore non è partito. Controlla la connessione e riprova, oppure scrivi i nomi a mano.",
-  "bhShotsUse": "Usa questi"
+  "bhShotsUse": "Usa questi",
+  "plRemTitle": "Sei stato rimosso dall'alleanza",
+  "plRemText": "La leadership ti ha rimosso dall'alleanza. Se è un errore, chiedi ai tuoi leader di ripristinare il tuo accesso."
  },
  "es": {
   "legion": "Legión {n}",
@@ -1882,7 +1886,9 @@ window.I18N = {
   "bhShotsSkip": "Omitir",
   "bhShotsNone": "No se encontraron filas de daño. Usa capturas de la lista de ranking de daño.",
   "bhShotsFail": "El lector no pudo iniciar. Revisa tu conexión e inténtalo de nuevo, o escribe los nombres a mano.",
-  "bhShotsUse": "Usar estos"
+  "bhShotsUse": "Usar estos",
+  "plRemTitle": "Has sido eliminado de la alianza",
+  "plRemText": "La dirección te eliminó de la alianza. Si es un error, pide a tus líderes que restauren tu acceso."
  },
  "de": {
   "legion": "Legion {n}",
@@ -2510,7 +2516,9 @@ window.I18N = {
   "bhShotsSkip": "Auslassen",
   "bhShotsNone": "Keine Schadenszeilen gefunden. Verwende Screenshots der Schadensrangliste.",
   "bhShotsFail": "Der Leser konnte nicht starten. Prüfe die Verbindung und versuche es erneut, oder tippe die Namen von Hand.",
-  "bhShotsUse": "Übernehmen"
+  "bhShotsUse": "Übernehmen",
+  "plRemTitle": "Du wurdest aus der Allianz entfernt",
+  "plRemText": "Die Leitung hat dich aus der Allianz entfernt. Falls das ein Fehler ist, bitte deine Leader, deinen Zugang wiederherzustellen."
  },
  "th": {
   "legion": "กองทัพ {n}",
@@ -3138,7 +3146,9 @@ window.I18N = {
   "bhShotsSkip": "ข้าม",
   "bhShotsNone": "ไม่พบแถวความเสียหาย ใช้ภาพหน้าจอรายการอันดับความเสียหาย",
   "bhShotsFail": "เริ่มตัวอ่านไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองใหม่ หรือพิมพ์ชื่อเอง",
-  "bhShotsUse": "ใช้ข้อมูลนี้"
+  "bhShotsUse": "ใช้ข้อมูลนี้",
+  "plRemTitle": "คุณถูกนำออกจากพันธมิตร",
+  "plRemText": "ผู้นำได้นำคุณออกจากพันธมิตร หากเป็นความผิดพลาด โปรดขอให้ผู้นำคืนสิทธิ์การเข้าถึงของคุณ"
  },
  "zh": {
   "legion": "军团 {n}",
@@ -3766,7 +3776,9 @@ window.I18N = {
   "bhShotsSkip": "跳过",
   "bhShotsNone": "未找到伤害行。请使用伤害排名列表的截图。",
   "bhShotsFail": "读取器无法启动。请检查网络后重试,或手动输入名字。",
-  "bhShotsUse": "使用这些"
+  "bhShotsUse": "使用这些",
+  "plRemTitle": "你已被移出联盟",
+  "plRemText": "领导层已将你移出联盟。如果这是误操作,请联系你的领导恢复你的访问权限。"
  },
  "ar": {
   "legion": "الفيلق {n}",
@@ -4394,6 +4406,8 @@ window.I18N = {
   "bhShotsSkip": "تخطّ",
   "bhShotsNone": "لم يتم العثور على صفوف ضرر. استخدم لقطات قائمة ترتيب الضرر.",
   "bhShotsFail": "تعذّر تشغيل القارئ. تحقق من الاتصال وحاول مرة أخرى، أو اكتب الأسماء يدوياً.",
-  "bhShotsUse": "استخدم هذه"
+  "bhShotsUse": "استخدم هذه",
+  "plRemTitle": "تمت إزالتك من التحالف",
+  "plRemText": "أزالتك القيادة من التحالف. إذا كان ذلك خطأً، اطلب من قادتك استعادة وصولك."
  }
 };

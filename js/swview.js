@@ -35,12 +35,12 @@ function drawSwView(app) {
   if (!mine && (L.subs || []).some(isMe)) mine = t('swvYouSub');
   if (mine) head.appendChild(el('p', 'msg ok', mine));
   let vmode = 'map'; try { vmode = localStorage.getItem('hub_swv') === 'list' ? 'list' : 'map'; } catch (e) {}
-  const vseg = el('div', 'seg'); app.appendChild(vseg);
+  const vbar = el('div', 'segrow'); app.appendChild(vbar); const vseg = el('div', 'seg'); vbar.appendChild(vseg);
   [['map', t('swvMap')], ['list', t('swvList')]].forEach(function (o) {
     const b = el('button', o[0] === vmode ? 'on' : '', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(o[0] === vmode));
     b.addEventListener('click', function () { try { localStorage.setItem('hub_swv', o[0]); } catch (e) {} drawSwView(document.getElementById('app')); }); vseg.appendChild(b);
   });
-  vseg.appendChild(TC.toggle(function () { drawSwView(document.getElementById('app')); })); TC.warm(SV.server, function () { drawSwView(document.getElementById('app')); });
+  vbar.appendChild(TC.toggle(function () { drawSwView(document.getElementById('app')); })); TC.warm(SV.server, function () { drawSwView(document.getElementById('app')); });
   if (vmode === 'map') swvMapBlock(app, L, isMe, notes);
   const board = el('div', 'board'); app.appendChild(board);
   function person(n, lead) { const li = el('div', 'pn2' + (isMe(n) ? ' me' : '')); li.appendChild(el('span', '', n)); if (lead) li.appendChild(el('small', '', '★ ' + t('swvLead'))); return li; }
@@ -83,7 +83,7 @@ function swvMapBlock(app, L, isMe, notes) {
     const hd = el('div', 'rhead'); hd.appendChild(el('strong', '', teams[cur].label)); hd.appendChild(el('span', 'chip', String(g.members.length))); card.appendChild(hd);
     const bl = el('div', 'bchips'); (plans[g.key] || []).forEach(function (b) { bl.appendChild(el('span', '', b)); }); if (bl.childNodes.length) card.appendChild(bl);
     if (TC.mode() === 'cards') card.appendChild(TC.cards(SV.server, g.members.map(function (mm) { return { n: mm.n, lead: mm.lead, me: isMe(mm.n) }; })));
-    else { const pn = el('p', 'pnames'); g.members.forEach(function (mm, k) { if (k) pn.appendChild(document.createTextNode(', ')); pn.appendChild(el(isMe(mm.n) ? 'b' : 'span', '', mm.n + (mm.lead ? ' ★' : ''))); }); card.appendChild(pn); }
+    else { const ul = el('div', 'members col1'); g.members.forEach(function (mm) { const li = el('div', 'pn2' + (isMe(mm.n) ? ' me' : '')); li.appendChild(el('span', '', mm.n)); if (mm.lead) li.appendChild(el('small', '', '★ ' + t('swvLead'))); ul.appendChild(li); }); card.appendChild(ul); }
     if (notes[g.key]) card.appendChild(el('p', 'notetext', notes[g.key]));
   }
   function pick(i) { cur = i; o.sel = i; sel.value = String(i); m.draw(); fill(); }

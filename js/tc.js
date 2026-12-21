@@ -34,7 +34,7 @@ function drawTc() {
   else {
     app.appendChild(el('p', 'muted', t('tacIntro')));
     const status = st === 'open' ? (ev.closes_at ? t('fStOpen', { t: fmtUtc(ev.closes_at) }) : '') : st === 'soon' ? t('fStBefore', { t: fmtUtc(ev.opens_at) }) : t('fStClosed');
-    if (status) app.appendChild(el('p', 'status ' + (st === 'open' ? 'ok' : 'warn'), status));
+    if (status && !(TCV.me && st !== 'open')) app.appendChild(el('p', 'status ' + (st === 'open' ? 'ok' : 'warn'), status));
     if (TCV.me) app.appendChild(el('p', 'msg ok', t('tacRegistered', { n: TCV.me })));
     if (TCV.msg) app.appendChild(el('p', 'msg ' + TCV.msg.kind, TCV.msg.text));
     if (st === 'open') {
@@ -46,8 +46,7 @@ function drawTc() {
           TCV.msg = { kind: 'err', text: t(TC_ERR[r && r.error] || 'suErr_busy') }; drawTc();
         }).catch(function (e) { TCV.msg = { kind: 'err', text: (e && e.message) || 'failed' }; drawTc(); });
       });
-    } else if (!TCV.me) app.appendChild(el('p', 'hint', t('tacNoPlan')));
-    else app.appendChild(el('p', 'hint', t('tacWait')));
+    } else if (TCV.me) app.appendChild(el('p', 'hint', t('tacWait')));
   }
 }
 

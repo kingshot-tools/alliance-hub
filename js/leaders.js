@@ -45,7 +45,7 @@ function renderLeaders(server) {
 }
 function ldReload(msg, shown) { return API.rpc('leader_list', { p_community: LD.community.id }).then(function (l) { LD.list = l; LD.msg = msg ? { text: msg, kind: 'ok' } : null; if (shown !== undefined) LD.shown = shown; drawLeaders(); }); }
 function ldFail(e) { LD.msg = { text: ldMsg(e), kind: 'err' }; drawLeaders(); }
-const LD_ERR = { no_user: 'The login account was not found.', bad_name: 'The name needs 2 to 30 characters.', bad_role: 'Bad role.', bad_alliance: 'Bad alliance.', last_owner: 'A server needs at least one owner.',
+const LD_ERR = { no_server: 'Server not found.', alliance_exists: 'That alliance already exists on this server.', too_many: 'A server can have up to 12 alliances.', bad_alliances: 'Alliance tag: 2 to 8 characters.', not_admin: 'Only an owner can add alliances.', no_user: 'The login account was not found.', bad_name: 'The name needs 2 to 30 characters.', bad_role: 'Bad role.', bad_alliance: 'Bad alliance.', last_owner: 'A server needs at least one owner.',
   duplicate: 'That person already has this access.', self: 'Use "Change password" in your account menu for your own password.', not_by_name: 'This account uses an email login. They must change the password themselves.',
   other_server: 'This person also has access to another server, so the password can only be changed by themselves.', bad_password: 'Password too short.' };
 
@@ -73,7 +73,7 @@ function drawLeaders() {
 
   const c = el('div', 'card'); app.appendChild(c); c.appendChild(el('strong', '', 'People with access (' + LD.list.length + ')'));
   LD.list.forEach(function (p) {
-    const row = el('div', 'pickrow'); const nm = el('strong', '', p.name + (p.me ? ' (you)' : '')); row.appendChild(nm);
+    const row = el('div', 'pickrow ldrrow'); const nm = el('strong', '', p.name + (p.me ? ' (you)' : '')); row.appendChild(nm);
     const role = lbSel([['leader', 'Leader'], ['owner', 'Owner']], p.role), acc = lbSel(accessOpts, p.alliance_id || '');
     const sync = function () { acc.disabled = role.value === 'owner'; if (role.value === 'owner') acc.value = ''; }; sync(); role.addEventListener('change', sync);
     row.appendChild(role); row.appendChild(acc);
@@ -112,4 +112,18 @@ function drawLeaders() {
         return ldReload(null, r.created ? { title: 'Account created for ' + name, name: name, password: pw, notes: [] } : { title: name + ' now has access', name: name, password: null, notes: ['This name already had an account on this server, so its password was not changed.'] });
       }).catch(function (e) { b.disabled = false; msg.textContent = 'Not created: ' + ldMsg(e); msg.hidden = false; });
   });
+  { const ac = el('div', 'card'); app.appendChild(ac); ac.appendChild(el('strong', '', 'Alliances (' + LD.allies.length + ')'));
+    ac.appendChild(el('p', 'hint', 'Add an alliance of your server. Its players register by picking it, and you can then give it leaders.'));
+    const chips = el('div', 'chips'); LD.allies.forEach(function (a) { chips.appendChild(el('span', 'chip', a.tag)); }); ac.appendChild(chips);
+    const add = el('div', 'srvadd'); ac.appendChild(add); const ti = document.createElement('input'); ti.type = 'text'; ti.maxLength = 8; ti.placeholder = 'New alliance tag'; ti.autocomplete = 'off'; ti.setAttribute('aria-label', 'New alliance tag');
+    const ab = el('button', 'btn small', 'Add alliance'); ab.type = 'button'; add.appendChild(ti); add.appendChild(ab);
+    const am = el('p', 'msg err'); am.hidden = true; ac.appendChild(am);
+    ab.addEventListener('click', function () {
+      ab.disabled = true; am.hidden = true;
+      API.rpc('alliance_add', { p_community: LD.community.id, p_tag: ti.value }).then(function (x) {
+        if (x && x.ok) return DB.alliances(LD.community.id).then(function (al) { LD.allies = al; LD.msg = { text: ti.value.trim().toUpperCase() + ' was added.', kind: 'ok' }; drawLeaders(); });
+        ab.disabled = false; am.hidden = false; am.textContent = LD_ERR[x && x.error] || 'Something went wrong.';
+      }).catch(function (e) { ab.disabled = false; am.hidden = false; am.textContent = ldMsg(e); });
+    });
+  }
 }
