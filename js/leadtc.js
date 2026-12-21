@@ -15,12 +15,12 @@ function tlLoad() {
   return API.get('/events?select=' + EV_COLS + '&id=eq.' + q).then(function (x) {
     const ev = x[0]; if (!ev) throw new Error('event not found'); TL.ev = ev;
     return Promise.all([
-      API.get('/tc_regs?select=id,player_name,name_key,created_at&event_id=eq.' + q + '&order=player_name'), API.get('/tc_state?select=state&event_id=eq.' + q),
+      API.get('/tc_regs?select=id,player_name,name_key,created_at,by_leader&event_id=eq.' + q + '&order=player_name'), API.get('/tc_state?select=state&event_id=eq.' + q),
       API.rpc('tc_strengths', { p_event: TL.id }), API.get('/tc_published?select=published_at&event_id=eq.' + q), API.get('/tc_routes?select=edges&id=eq.1'),
       API.rpc('is_admin_me', {}).catch(function () { return false; })
     ]);
   }).then(function (y) {
-    TL.regs = y[0].map(function (r) { return { id: r.id, name: r.player_name, key: r.name_key }; });
+    TL.regs = y[0].map(function (r) { return { id: r.id, name: r.player_name, key: r.name_key, by: !!r.by_leader }; });
     const st = (y[1][0] && y[1][0].state) || {};
     TL.state = { teams: st.teams || {}, locked: st.locked || {}, owner: st.owner || {}, prio: st.prio || { center: [], left: [], right: [] }, notes: st.notes || {}, home: st.home || 'A' };
     TL.str = {}; TL.src = {}; (y[2] || []).forEach(function (s) { TL.str[s.name_key] = Number(s.power) || 0; TL.src[s.name_key] = s.source; });
@@ -99,9 +99,15 @@ function tlRegTab(body) {
 function tlStrTxt(r) { const v = TL.str[r.key]; return v ? (TL.src[r.key] === 'power' ? 'strength ' : 'squad ') + v.toLocaleString('en') : 'strength unknown'; }
 function tlPlayersTab(body) {
   body.appendChild(el('p', 'hint', 'Strength is read from your Swordland data (power you typed there, or the squad number in the player answers). Only leadership sees it; it is never published.'));
+  const taken = {}; TL.regs.forEach(function (p) { taken[p.key] = 1; });
+  LeadAdd.card(body, TL.ev, taken, null, function (name) { return API.rpc('tc_leader_add', { p_event: TL.id, p_name: name }); }, function (name) {
+    return API.get('/tc_regs?select=id,player_name,name_key,created_at,by_leader&event_id=eq.' + encodeURIComponent(TL.id) + '&order=player_name').then(function (rows) {
+      TL.regs = rows.map(function (r) { return { id: r.id, name: r.player_name, key: r.name_key, by: !!r.by_leader }; }); tlSay(name + ' added.'); tlDraw();
+    });
+  });
   const list = el('div', 'plist'); body.appendChild(list);
   TL.regs.forEach(function (p) {
-    const c = el('div', 'card prow'), top = el('div', 'ev-head'); top.appendChild(el('strong', '', p.name)); top.appendChild(el('span', 'chip ' + (TL.str[p.key] ? '' : 'warn'), tlStrTxt(p))); c.appendChild(top);
+    const c = el('div', 'card prow'), top = el('div', 'ev-head'); top.appendChild(el('strong', '', p.name)); if (p.by) top.appendChild(el('span', 'chip', 'Added by leadership')); top.appendChild(el('span', 'chip ' + (TL.str[p.key] ? '' : 'warn'), tlStrTxt(p))); c.appendChild(top);
     const d = el('button', 'btn small danger', 'Delete'); d.type = 'button';
     d.addEventListener('click', function () { uiConfirm('Delete the registration of ' + p.name + '?', () => { API.del('/tc_regs?id=eq.' + encodeURIComponent(p.id)).then(function () { TL.regs = TL.regs.filter(function (x) { return x.id !== p.id; }); delete TL.state.teams[p.name]; delete TL.state.locked[p.name]; tlSay(p.name + ' deleted.'); tlDraw(); }).catch(function (e) { tlSay('Not deleted: ' + tlErr(e), 'err'); tlDraw(); }); }); });
     c.appendChild(d); list.appendChild(c);
