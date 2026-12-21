@@ -649,3 +649,6 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .kvcol-r .chips,#app .chips{row-gap:10px}.kvcol-r>.chips+.chips{margin-top:14px}
 @media(max-width:860px){.swmaplay,.wrap.wide .swmaplay{grid-template-columns:1fr}.swmaplay .kvside .kvgrid,.swmaplay>div{min-width:0}}
 .srvrow{padding:10px 0;border-bottom:1px solid var(--line)}.srvrow>a{font-weight:700;margin-right:10px}.srvadd{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.srvadd input{flex:1;min-width:140px}
+.leadadd{display:grid;gap:12px}.leadadd>strong,.leadadd>p{margin:0}.leadadd .btnrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:0}.leadadd select,.leadadd .btn{margin:0}.leadadd .btn{justify-self:start}
+.savebar{margin-top:16px}.tcbal{margin-bottom:16px}.leadbody>.card+.card{margin-top:12px}
+.leadbody>.btn{margin:4px 0 16px}.leadbody>.btn+.savebar{margin-top:0}
