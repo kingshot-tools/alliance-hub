@@ -70,8 +70,9 @@ function drawSL() {
   ({ week: swWeekTab, players: swPlayersTab, teams: swTeamsTab, plan: swPlanTab })[SL.tab](body);
   const bar = el('div', 'savebar'); bar.id = 'swbar'; bar.appendChild(el('span', 'dirty', ''));
   const sv = el('button', 'send', 'Save'); sv.type = 'button';
-  sv.addEventListener('click', function () { sv.disabled = true; saveState().then(function () { swSay('Saved.'); drawSL(); }).catch(function (e) { swSay('Not saved: ' + swErr(e), 'err'); drawSL(); }); });
+  sv.addEventListener('click', function () { if (SL.tab === 'week') { SL.weekSave(); return; } sv.disabled = true; saveState().then(function () { swSay('Saved.'); drawSL(); }).catch(function (e) { swSay('Not saved: ' + swErr(e), 'err'); drawSL(); }); });
   bar.appendChild(sv); app.appendChild(bar); swBar();
+  if (SL.tab === 'week') { bar.querySelector('.dirty').textContent = 'Press Save to keep the event settings'; bar.querySelector('.dirty').style.color = ''; sv.textContent = 'Save event settings'; sv.disabled = false; }
   window.scrollTo(0, keepY);
 }
 
@@ -122,8 +123,8 @@ function swWeekTab(body) {
   const row = el('div', 'btnrow'); body.appendChild(row);
   const open = el('button', 'btn', 'Open registration now'); open.type = 'button'; open.addEventListener('click', function () { patch({ status: 'open', opens_at: new Date().toISOString() }, 'Registration is open.'); });
   const close = el('button', 'btn', 'Close registration now'); close.type = 'button'; close.addEventListener('click', function () { patch({ status: 'closed' }, 'Registration closed.'); });
-  const save = el('button', 'btn', 'Save event settings'); save.type = 'button'; save.addEventListener('click', function () { patch(); });
-  row.appendChild(open); row.appendChild(close); row.appendChild(save);
+  SL.weekSave = function () { patch(); };
+  row.appendChild(open); row.appendChild(close);
   const link = location.origin + location.pathname + '#/' + SL.server + '/e/' + ev.id;
   const lk = el('div', 'card'); body.appendChild(lk); lk.appendChild(el('strong', '', 'Link for players')); lk.appendChild(el('p', 'linkbox', link));
   const cp = el('button', 'btn', 'Copy link'); cp.type = 'button'; cp.addEventListener('click', function () { try { navigator.clipboard.writeText(link); swSay('Link copied.'); drawSL(); } catch (e) {} }); lk.appendChild(cp);
