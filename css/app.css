@@ -652,3 +652,8 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .leadadd{display:grid;gap:12px}.leadadd>strong,.leadadd>p{margin:0}.leadadd .btnrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:0}.leadadd select,.leadadd .btn{margin:0}.leadadd .btn{justify-self:start}
 .savebar{margin-top:16px}.tcbal{margin-bottom:16px}.leadbody>.card+.card{margin-top:12px}
 .leadbody>.btn{margin:4px 0 16px}.leadbody>.btn+.savebar{margin-top:0}
+/* Players page: roster grid on wide screens */
+.plgrid{display:grid;grid-template-columns:1fr;gap:10px}
+.plgrid>.acrow{border:1px solid var(--line,rgba(128,128,128,.25));border-radius:10px;padding:12px 14px;min-width:0}
+@media (min-width:760px){.plgrid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}
+.plgrid .ev-head{flex-wrap:wrap;gap:6px 8px}

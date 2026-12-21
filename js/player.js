@@ -131,7 +131,7 @@ function lpMoves(app) {
   });
 }
 function drawLeadPlayers() {
-  const app = document.getElementById('app'); app.textContent = '';
+  const app = document.getElementById('app'); app.textContent = ''; app.classList.add('wide');
   app.appendChild(el('h1', '', 'Players · server ' + LP.server));
   app.appendChild(el('p', 'muted', 'Players register with their in-game name and alliance. Confirm only people you know are in your alliance. Until you confirm, a person sees nothing of the site.'));
   if (LP.msg) { const m = el('div', 'card copybox'); m.appendChild(el('strong', '', LP.msg.title)); m.appendChild(el('p', '', LP.msg.text)); if (LP.msg.pw) { const code = el('code', '', LP.msg.pw); m.appendChild(code); } app.appendChild(m); }
@@ -155,8 +155,9 @@ function drawLeadPlayers() {
   groups.forEach(function (g) {
     const rows = shown.filter(function (p) { return p.status === g[0]; }); if (!rows.length) return;
     card.appendChild(el('h2', 'sub', g[1] + ' (' + rows.length + ')'));
+    const grid = el('div', 'plgrid'); card.appendChild(grid);
     rows.forEach(function (p) {
-      const r = el('div', 'acrow'); card.appendChild(r);
+      const r = el('div', 'acrow'); grid.appendChild(r);
       const h = el('div', 'ev-head'); const nm = el('span', 'nmgrp'); nm.appendChild(Faces.el(LP.server, KVR.key(p.name), p.name)); nm.appendChild(el('strong', '', p.name)); h.appendChild(nm); h.appendChild(el('span', 'chip', p.tag));
       const hs = p.status === 'approved' && LP.hist ? LP.hist[KVR.key(p.name)] : null;
       if (hs && hs.assigned) h.appendChild(el('span', 'chip rel ' + (hs.rate >= 0.8 ? 'ok' : hs.rate < 0.5 ? 'warn' : ''), 'Reliability ' + Math.round(hs.rate * 100) + '% (' + hs.present + '/' + hs.assigned + ')'));
