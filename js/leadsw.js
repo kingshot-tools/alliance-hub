@@ -15,7 +15,7 @@ function loadSL() {
     const ev = x[0]; if (!ev) throw new Error('event not found'); SL.ev = ev;
     const pq = '/sw_power?select=id,name_key,power&community_id=eq.' + encodeURIComponent(ev.community_id) + '&alliance_id=' + (ev.alliance_id ? 'eq.' + encodeURIComponent(ev.alliance_id) : 'is.null');
     return Promise.all([
-      API.get('/sw_answers?select=id,player_name,name_key,legion,tele,squad&event_id=eq.' + q + '&order=player_name'), API.get(pq),
+      API.get('/sw_answers?select=id,player_name,name_key,legion,tele,squad,by_leader&event_id=eq.' + q + '&order=player_name'), API.get(pq),
       API.get('/sw_state?select=state&event_id=eq.' + q), API.rpc('can_manage', { p_community: ev.community_id, p_alliance: ev.alliance_id })
     ]);
   }).then(function (y) {
@@ -70,8 +70,9 @@ function drawSL() {
   ({ week: swWeekTab, players: swPlayersTab, teams: swTeamsTab, plan: swPlanTab })[SL.tab](body);
   const bar = el('div', 'savebar'); bar.id = 'swbar'; bar.appendChild(el('span', 'dirty', ''));
   const sv = el('button', 'send', 'Save'); sv.type = 'button';
-  sv.addEventListener('click', function () { sv.disabled = true; saveState().then(function () { swSay('Saved.'); drawSL(); }).catch(function (e) { swSay('Not saved: ' + swErr(e), 'err'); drawSL(); }); });
+  sv.addEventListener('click', function () { if (SL.tab === 'week') { SL.weekSave(); return; } sv.disabled = true; saveState().then(function () { swSay('Saved.'); drawSL(); }).catch(function (e) { swSay('Not saved: ' + swErr(e), 'err'); drawSL(); }); });
   bar.appendChild(sv); app.appendChild(bar); swBar();
+  if (SL.tab === 'week') { bar.querySelector('.dirty').textContent = 'Press Save to keep the event settings'; bar.querySelector('.dirty').style.color = ''; sv.textContent = 'Save event settings'; sv.disabled = false; }
   window.scrollTo(0, keepY);
 }
 
@@ -122,8 +123,8 @@ function swWeekTab(body) {
   const row = el('div', 'btnrow'); body.appendChild(row);
   const open = el('button', 'btn', 'Open registration now'); open.type = 'button'; open.addEventListener('click', function () { patch({ status: 'open', opens_at: new Date().toISOString() }, 'Registration is open.'); });
   const close = el('button', 'btn', 'Close registration now'); close.type = 'button'; close.addEventListener('click', function () { patch({ status: 'closed' }, 'Registration closed.'); });
-  const save = el('button', 'btn', 'Save event settings'); save.type = 'button'; save.addEventListener('click', function () { patch(); });
-  row.appendChild(open); row.appendChild(close); row.appendChild(save);
+  SL.weekSave = function () { patch(); };
+  row.appendChild(open); row.appendChild(close);
   const link = location.origin + location.pathname + '#/' + SL.server + '/e/' + ev.id;
   const lk = el('div', 'card'); body.appendChild(lk); lk.appendChild(el('strong', '', 'Link for players')); lk.appendChild(el('p', 'linkbox', link));
   const cp = el('button', 'btn', 'Copy link'); cp.type = 'button'; cp.addEventListener('click', function () { try { navigator.clipboard.writeText(link); swSay('Link copied.'); drawSL(); } catch (e) {} }); lk.appendChild(cp);
@@ -133,6 +134,18 @@ function swWeekTab(body) {
 function swPlayersTab(body) {
   const all = SL.answers.map(function (a) { return a; });
   const miss = all.filter(function (a) { return a.legion > 0 && !SL.power[a.name_key]; }).length;
+  const taken = {}; all.forEach(function (a) { taken[a.name_key] = 1; });
+  LeadAdd.card(body, SL.ev, taken, function (c) {
+    const row = el('div', 'btnrow'); c.appendChild(row);
+    const lg = document.createElement('select'); lg.setAttribute('aria-label', 'Legion');
+    [[1, 'Legion 1 · ' + typeOfLeg(1)], [2, 'Legion 2 · ' + typeOfLeg(2)], [0, 'Not present']].forEach(function (x) { const op = document.createElement('option'); op.value = String(x[0]); op.textContent = x[1]; lg.appendChild(op); });
+    const tl = document.createElement('select'); tl.setAttribute('aria-label', 'Teleports');
+    for (let i = 1; i <= 5; i++) { const op = document.createElement('option'); op.value = String(i); op.textContent = 'Teleports ' + SW_TELE[i]; tl.appendChild(op); }
+    tl.value = '3'; lg.addEventListener('change', function () { tl.hidden = lg.value === '0'; }); row.appendChild(lg); row.appendChild(tl);
+    return function () { return { legion: Number(lg.value), tele: lg.value === '0' ? null : Number(tl.value) }; };
+  }, function (name, x) { return API.rpc('sw_leader_add', { p_event: SL.id, p_name: name, p_legion: x.legion, p_tele: x.tele, p_squad: 0 }); }, function (name) {
+    return API.get('/sw_answers?select=id,player_name,name_key,legion,tele,squad,by_leader&event_id=eq.' + encodeURIComponent(SL.id) + '&order=player_name').then(function (rows) { SL.answers = rows; swSay(name + ' added. Type his power below.'); drawSL(); });
+  });
   const top = el('div', 'card'); body.appendChild(top);
   top.appendChild(el('strong', '', all.length + ' answers'));
   top.appendChild(el('p', miss ? 'warnmark' : 'muted', miss ? miss + ' playing player(s) have no power yet. Type it as 12.5m, 800k or 12500000. Power is kept for the next weeks and is never shown to players.' : 'Power is set for everybody. It is kept for the next weeks and is never shown to players.'));
@@ -146,7 +159,7 @@ function swPlayersTab(body) {
   if (!rows.length) list.appendChild(el('p', 'muted', all.length ? 'Nobody in this list.' : 'No answers yet.'));
   rows.forEach(function (a) {
     const r = el('div', 'card lrow'); list.appendChild(r);
-    r.appendChild(Faces.el(SL.server, a.name_key, a.player_name)); r.appendChild(el('span', 'lname', a.player_name));
+    r.appendChild(Faces.el(SL.server, a.name_key, a.player_name)); r.appendChild(el('span', 'lname', a.player_name)); if (a.by_leader) r.appendChild(el('span', 'chip', 'Added by leadership'));
     r.appendChild(el('span', 'chip ' + (a.legion ? 'ok' : ''), a.legion ? 'Legion ' + a.legion : 'Not present'));
     if (a.legion) r.appendChild(el('span', 'muted', 'Teleports ' + SW_TELE[a.tele] + (Number(a.squad) ? ' · squad ' + shortPow(Number(a.squad)) : '')));
     if (a.legion) {

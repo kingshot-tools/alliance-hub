@@ -8,12 +8,25 @@ function renderAdmin() {
   drawServers(app);
 }
 function drawLogin(app) { loginForm(app, { admin: true }, renderAdmin); }
-const ADM_ERR = { not_admin: 'Not allowed.', bad_number: 'Server number must be 1 to 99999.', bad_name: 'Name needs 2 to 60 characters.', bad_alliances: 'Alliance tags: 2 to 8 characters each, no duplicates, at least one.',
+const ADM_ERR = { not_admin: 'Not allowed.', no_server: 'Server not found.', alliance_exists: 'That alliance already exists on this server.', too_many: 'A server can have up to 12 alliances.', bad_number: 'Server number must be 1 to 99999.', bad_name: 'Name needs 2 to 60 characters.', bad_alliances: 'Alliance tags: 2 to 8 characters each, no duplicates, at least one.',
                   server_exists: 'That server number already exists.', no_user: 'No login exists for that owner email. Create it in Supabase (Authentication > Users) first, or leave the field empty.' };
 function drawServers(app) {
   const out = el('div', 'card admincard'); out.appendChild(el('strong', '', 'Servers')); const ul = el('div', 'srvlist'); out.appendChild(ul); app.appendChild(out);
   function refresh() { DB.communities().then(function (l) { ul.textContent = ''; l.forEach(function (c) {
-    const r = el('p', 'chk'); const a = el('a', '', (c.server_number || '—') + ' · ' + c.name); if (c.server_number) a.href = '#/' + c.server_number + '/'; r.appendChild(a); ul.appendChild(r); }); }).catch(function () {}); }
+    const r = el('div', 'srvrow'); const a = el('a', '', (c.server_number || '—') + ' · ' + c.name); if (c.server_number) a.href = '#/' + c.server_number + '/'; r.appendChild(a);
+    const tags = el('span', 'muted small', ''); r.appendChild(tags); ul.appendChild(r);
+    const loadTags = function () { DB.alliances(c.id).then(function (al) { tags.textContent = al.map(function (x) { return x.tag; }).join(', '); }).catch(function () {}); }; loadTags();
+    const add = el('div', 'srvadd'); r.appendChild(add); const ti = document.createElement('input'); ti.type = 'text'; ti.maxLength = 8; ti.placeholder = 'New alliance tag'; ti.autocomplete = 'off'; ti.setAttribute('aria-label', 'New alliance tag for server ' + c.server_number);
+    const ab = el('button', 'btn small', 'Add alliance'); ab.type = 'button'; const am = el('p', 'msg'); am.hidden = true; add.appendChild(ti); add.appendChild(ab); r.appendChild(am);
+    ab.addEventListener('click', function () {
+      ab.disabled = true; am.hidden = true;
+      API.rpc('alliance_add', { p_community: c.id, p_tag: ti.value }).then(function (x) {
+        ab.disabled = false; am.hidden = false;
+        if (x && x.ok) { am.className = 'msg ok'; am.textContent = ti.value.trim().toUpperCase() + ' added.'; ti.value = ''; loadTags(); }
+        else { am.className = 'msg err'; am.textContent = ADM_ERR[x && x.error] || 'Something went wrong.'; }
+      }).catch(function () { ab.disabled = false; am.className = 'msg err'; am.hidden = false; am.textContent = 'Request failed.'; });
+    });
+  }); }).catch(function () {}); }
   refresh();
   const card = el('div', 'card admincard'); app.appendChild(card);
   card.appendChild(el('strong', '', 'Create a server'));
