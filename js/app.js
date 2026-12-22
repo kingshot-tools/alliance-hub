@@ -2,7 +2,7 @@
 function route() {
   Shell.update();
   const h = location.hash || '#/';
-  document.getElementById('app').classList.remove('wide', 'narrow', 'profwide');
+  document.getElementById('app').classList.remove('wide', 'narrow', 'profwide', 'plwide');
   if (PAGE_LEAVE) PAGE_LEAVE();
   if (typeof rcLeave === 'function' && !/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) rcLeave();
   let m;
