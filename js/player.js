@@ -131,7 +131,7 @@ function lpMoves(app) {
   });
 }
 function drawLeadPlayers() {
-  const app = document.getElementById('app'); app.textContent = ''; app.classList.add('wide');
+  const app = document.getElementById('app'); app.textContent = ''; app.classList.add('plwide');
   app.appendChild(el('h1', '', 'Players · server ' + LP.server));
   app.appendChild(el('p', 'muted', 'Players register with their in-game name and alliance. Confirm only people you know are in your alliance. Until you confirm, a person sees nothing of the site.'));
   if (LP.msg) { const m = el('div', 'card copybox'); m.appendChild(el('strong', '', LP.msg.title)); m.appendChild(el('p', '', LP.msg.text)); if (LP.msg.pw) { const code = el('code', '', LP.msg.pw); m.appendChild(code); } app.appendChild(m); }

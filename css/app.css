@@ -657,3 +657,4 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .plgrid>.acrow{border:1px solid var(--line,rgba(128,128,128,.25));border-radius:10px;padding:12px 14px;min-width:0}
 @media (min-width:760px){.plgrid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}
 .plgrid .ev-head{flex-wrap:wrap;gap:6px 8px}
+#app.plwide{max-width:1240px}
