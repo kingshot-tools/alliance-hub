@@ -376,11 +376,24 @@ function swPlanTab(body) {
 
   const ck = el('div', 'card'); body.appendChild(ck); ck.appendChild(el('strong', '', 'Checks (Plan ' + an.plan + ', the plan in use)'));
   if (!an.warn.length) ck.appendChild(el('p', 'msg ok', 'No problems found.')); else an.warn.forEach(function (w) { ck.appendChild(el('p', 'prob warn', '⚠ ' + w)); });
-  const dt = document.createElement('details'); ck.appendChild(dt); dt.appendChild(el('summary', '', 'Text of the plan (to copy into the game chat)'));
-  const txt = SWP.planText(an, S, 'SWORDLAND ' + SL.ev.name.toUpperCase() + ' - LEGION ' + i + ' - ' + typeOfLeg(i).toUpperCase() + (hourOfLeg(i) ? ' (' + hourOfLeg(i) + ' UTC)' : ''));
-  const pre = el('pre', 'notetext', txt); pre.style.whiteSpace = 'pre-wrap'; dt.appendChild(pre);
-  const cp = el('button', 'btn small', 'Copy text'); cp.type = 'button'; cp.addEventListener('click', function () { try { navigator.clipboard.writeText(txt); swSay('Text copied.'); drawSL(); } catch (e) {} }); dt.appendChild(cp);
+  Share.card(body, swShareItems(an, S, g, i), { title: 'Share summary: Legion ' + i + ', Plan ' + an.plan });
   swPublishCard(body);
+}
+
+/* the plan of one legion as short chat messages (see share.js) */
+function swShareItems(an, S, g, i) {
+  const names = function (l) { return l.map(function (p) { return p.name; }).join(', '); }, notes = (g.notes && g.notes[an.plan]) || {}, it = [];
+  const head = 'SWORDLAND L' + i + (hourOfLeg(i) ? ' ' + hourOfLeg(i) + ' UTC' : '') + ' PLAN ' + an.plan;
+  const timing = an.isB ? 'Clock counts down from 60:00. Minute ' + S.regMin + ': buildings open. Swordshrine only in the last ' + S.bMin + ' min by the final rally.' : 'Clock counts down from 60:00. Minute ' + S.regMin + ': normal buildings open. Minute ' + S.topMin + ': top buildings open.';
+  it.push({ label: 'General', head: head, body: Share.join([timing, 'Each team takes the FIRST capture of its own buildings.', String(notes.g || '').trim() && 'Note: ' + String(notes.g).trim()]) });
+  an.teams.forEach(function (t) {
+    const note = String(notes[t.idx] || '').trim();
+    it.push({ label: t.title, head: t.title.toUpperCase(), body: Share.join(['Buildings: ' + (t.blds.length ? t.blds.join(', ') : 'none') + '.', t.leads.length && 'Rally lead: ' + names(t.leads) + '.', note && 'Note: ' + note, 'Players (' + t.members.length + '): ' + names(t.members) + '.']) });
+  });
+  if (an.isB && an.trio.length) it.push({ label: 'Final rally', head: 'SWORDSHRINE FINAL RALLY', body: names(an.trio) + ' stay with their team, then in the last ' + S.bMin + ' min rally the Swordshrine together.' });
+  if (an.carts.length) it.push({ label: 'Cart team', head: 'CART TEAM', body: 'Collect the point carts when a building is captured. Players: ' + names(an.carts) + '.' });
+  if (an.subs.length) it.push({ label: 'Substitutes', head: 'SUBS', body: 'Stay online, you replace absent players: ' + names(an.subs) + '.' });
+  return it;
 }
 function swPublishCard(body) {
   const ev = SL.ev, c = el('div', 'card'); body.appendChild(c);

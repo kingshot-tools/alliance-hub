@@ -59,6 +59,20 @@ function klSaveBar(parent) {
   s.addEventListener('click', function () { klSave().then(function () { klSay('Saved.'); klDraw(); }).catch(function (e) { klSay('Not saved: ' + klErr(e), 'err'); klDraw(); }); });
   klBar();
 }
+
+/* the rallies of every hour as short chat messages (see share.js). Troops are never included. */
+function klShareItems(plan) {
+  const it = [], list = KL.state.rallies;
+  KVR.HOURS.forEach(function (h) {
+    const d = plan.hours[h], g = 'Hour ' + h, active = d.rallies.filter(function (r) { return r.leader || r.members.length; });
+    active.forEach(function (r) {
+      const nm = klRallyName(r, list), mem = r.members.map(function (m) { return m.name; });
+      it.push({ label: nm, group: g, head: 'KVK H' + h + ' ' + nm.toUpperCase(), body: Share.join([r.leader && 'Rally lead: ' + r.leader + '.', mem.length ? 'Players (' + mem.length + '): ' + mem.join(', ') + '.' : 'No players yet.']) });
+    });
+    if (!active.length) it.push({ label: 'Nothing planned', group: g, text: 'KVK H' + h + ': nothing planned.' });
+  });
+  return it;
+}
 function klRallyName(r, list) {
   if (r.kind === 'castle') { let n = 0; list.filter(function (x) { return x.kind === 'castle'; }).forEach(function (x, i) { if (x.id === r.id) n = i; }); return 'Castle ' + (n + 1); }
   return 'Turret ' + (r.turret || '?');
@@ -218,6 +232,7 @@ function klTeamsTab(body) {
     const c = el('div', 'card kvrally'); grid.appendChild(c); c.appendChild(el('strong', '', 'Waiting list (' + cur.bench.length + ')'));
     cur.bench.forEach(function (m) { const row = el('div', 'kvm'); row.appendChild(klGroupChip(m.group, m.pinned)); row.appendChild(el('span', 'nm', m.name)); row.appendChild(moveSel(m, 'bench')); c.appendChild(row); });
   }
+  Share.card(body, klShareItems(plan), { title: 'Share summary', group: KL.shareHour || ('Hour ' + KL.hour), onGroup: function (g) { KL.shareHour = g; } });
   klSaveBar(body);
   const pub = el('div', 'card'); body.appendChild(pub);
   pub.appendChild(el('strong', '', 'Publish'));

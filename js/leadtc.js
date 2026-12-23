@@ -184,6 +184,18 @@ function tlTeamsTab(body) {
   tlSaveBar(body);
 }
 
+
+/* the plan of the legion on screen as short chat messages (see share.js): what each team holds, its targets in order, its notes and its players */
+function tlShareItems() {
+  const st = TL.state, teams = tlTeamsNow(TL.leg), it = [], h = ((TL.ev.settings || {}).hours || [])[TL.leg - 1];
+  const head = 'TRI-ALLIANCE L' + TL.leg + (h ? ' ' + h + ' UTC' : ''), gen = String(st.notes.general || '').trim();
+  it.push({ label: 'General', head: head, body: Share.join(['Our home base: corner ' + st.home + '.', 'Hold the points of your team to the end, do not chase kills.', gen && 'Note: ' + gen]) });
+  TCR.KEYS.forEach(function (k) {
+    const hold = Object.keys(st.owner).filter(function (b) { return st.owner[b] === k; }).map(TCM.label), tg = (st.prio[k] || []).map(TCM.label), note = String(st.notes[k] || '').trim();
+    it.push({ label: TL_NAMES[k] + ' team', head: TL_NAMES[k].toUpperCase() + ' TEAM', body: Share.join(['Hold: ' + (hold.length ? hold.join(', ') : 'none set') + '.', tg.length && 'Targets in order: ' + tg.join(' > ') + '.', note && 'Note: ' + note, 'Players (' + teams[k].length + '): ' + teams[k].join(', ') + '.']) });
+  });
+  return it;
+}
 function tlMapTab(body) {
   tlLegBar(body);
   const c = el('div', 'card'); body.appendChild(c);
@@ -213,6 +225,7 @@ function tlMapTab(body) {
     nc.appendChild(el('label', 'lbl', n[1])); const ta = document.createElement('textarea'); ta.rows = 3; ta.maxLength = 1500; ta.value = TL.state.notes[n[0]] || '';
     ta.addEventListener('input', function () { TL.state.notes[n[0]] = ta.value; tlDirty(); }); nc.appendChild(ta);
   });
+  Share.card(body, tlShareItems(), { title: 'Share summary: ' + tlLegName(TL.leg) });
   const pb = el('button', 'btn', TL.published ? 'Publish again' : 'Publish the plan'); pb.type = 'button'; pb.addEventListener('click', tlPublish);
   body.appendChild(pb); tlSaveBar(body);
 }
