@@ -206,10 +206,28 @@ function drawPlanTab(body) {
   drawPlanActions(body);
 }
 
+
+/* the rallies of every hour as short chat messages (see share.js): leader, note, targets of the map and the players */
+function feShareItems() {
+  const it = [], gen = String(LE.notes.general || '').trim(), map = LE.map || {};
+  Plan.HOURS.forEach(function (h) {
+    const g = 'Hour ' + h, hd = FDM.hourData(map, h), run = LE.rallies.filter(function (r) { return r.hours.indexOf(h) !== -1; });
+    const tg = hd.tg.map(function (k) { return t(FDM.NAME[k] || k); }), pins = hd.pins.map(function (p) { return p.n; }).filter(Boolean);
+    if (tg.length || gen) it.push({ label: 'General', group: g, head: 'FLAMEDRAGON H' + h, body: Share.join([tg.length && 'Targets in order: ' + tg.join(' > ') + '.', pins.length && 'Teleport: ' + pins.join(', ') + '.', gen && 'Note: ' + gen]) });
+    run.forEach(function (r) {
+      const pl = Object.keys(LE.assign[h] || {}).filter(function (k) { return LE.assign[h][k] === r.id; }).map(pById).filter(Boolean).map(function (p) { return p.name; }).sort(function (a, b) { return a.localeCompare(b); });
+      const lp = pById(r.id) || { name: r.name }, note = String(LE.notes.rallies[r.id] || '').trim();
+      it.push({ label: 'Rally of ' + lp.name, group: g, head: 'H' + h + ' RALLY ' + String(lp.name).toUpperCase(), body: Share.join([r.rule === 'tg8t11' && 'TG8 T11 only.', note && 'Note: ' + note, 'Players (' + pl.length + '): ' + (pl.length ? pl.join(', ') : 'none yet') + '.']) });
+    });
+    if (!run.length && !tg.length && !gen) it.push({ label: 'Nothing planned', group: g, text: 'FLAMEDRAGON H' + h + ': nothing planned.' });
+  });
+  return it;
+}
 function drawPlanActions(body) {
   const nc = el('div', 'card'); body.appendChild(nc); nc.appendChild(el('label', 'lbl', 'General note for everybody'));
   const g = document.createElement('textarea'); g.maxLength = 400; g.rows = 3; g.value = LE.notes.general || ''; g.placeholder = 'Shown on the plan page (meeting time, rules, thanks…)';
   g.addEventListener('input', function () { LE.notes.general = g.value; markDirty(); }); nc.appendChild(g);
+  Share.card(body, feShareItems(), { title: 'Share summary', group: LE.shareHour || ('Hour ' + LE.hour), onGroup: function (g) { LE.shareHour = g; } });
   const bar = el('div', 'savebar'); body.appendChild(bar);
   LE.dirtyEl = el('span', 'dirty', 'Unsaved changes'); LE.dirtyEl.hidden = !LE.dirty; bar.appendChild(LE.dirtyEl);
   const save = el('button', 'send', 'Save plan'); save.type = 'button'; save.addEventListener('click', function () { savePlanLE().then(function (ok) { if (ok) say('Plan saved.'); drawLE(); }); });

@@ -658,3 +658,10 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 @media (min-width:760px){.plgrid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}
 .plgrid .ev-head{flex-wrap:wrap;gap:6px 8px}
 #app.plwide{max-width:1240px}
+/* Share summary */
+.sharecard .sharebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.sharerow{margin:10px 0;padding:10px 12px;border:1px solid var(--line,rgba(128,128,128,.25));border-radius:10px}
+.sharehead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sharelabel{font-weight:600;flex:1;min-width:0}
+.sharecnt{font-size:.8rem;color:var(--muted)}.sharecnt.over{color:var(--warn,#e0a030);font-weight:600}
+.sharerow textarea{width:100%;box-sizing:border-box}
