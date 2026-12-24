@@ -665,3 +665,16 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .sharelabel{font-weight:600;flex:1;min-width:0}
 .sharecnt{font-size:.8rem;color:var(--muted)}.sharecnt.over{color:var(--warn,#e0a030);font-weight:600}
 .sharerow textarea{width:100%;box-sizing:border-box}
+/* Appointments */
+.apq{margin:10px 0}.apq .chips{margin-top:6px}
+.apblock{margin:12px 0}.aprow{display:flex;gap:12px;padding:6px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.2))}
+.aprow .apt{min-width:110px;color:var(--muted)}.aprow.mine{font-weight:600;color:var(--gold,#e8b44c)}
+.apmine{margin:8px 0 12px}.apmine .me{margin:2px 0;color:var(--gold,#e8b44c);font-weight:600}
+.apwin{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.apreq{width:100%;border-collapse:collapse;font-size:.9rem}.apreq th,.apreq td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line,rgba(128,128,128,.2));vertical-align:top}
+.apreq tr.bad td{opacity:.65}.apgrid{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 10px;align-items:center}
+.apgrid .apt{color:var(--muted);font-size:.9rem}.apscroll{overflow-x:auto}
+.apq2{display:grid;grid-template-columns:minmax(0,1fr) 150px 170px auto;gap:8px;align-items:center;margin:8px 0}
+@media (max-width:700px){.apq2{grid-template-columns:1fr 1fr}}
+.aprange{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.aprange select{width:auto;min-width:96px}
+.apq2 .row{display:flex;gap:6px;margin:0}

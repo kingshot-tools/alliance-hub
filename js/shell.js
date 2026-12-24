@@ -97,10 +97,10 @@ const Shell = {
         Shell.me[n] = me;
         const ok = me.status === 'leader' || me.status === 'approved';
         if (me.status === 'leader') API.rpc('pl_list', { p_community: co.id }).then(function (l) { Shell.pend[n] = l.filter(function (p) { return p.status === 'pending'; }).length; Shell.drawNav(); }).catch(function () {});
-        return Promise.all([ok ? DB.events(co.id) : [], DB.alliances(co.id), ok ? API.rpc('sc_visible', { p_community: co.id }).catch(function () { return null; }) : null, ok ? API.get('/alliance_modules?select=alliance_id,off&community_id=eq.' + encodeURIComponent(co.id)).catch(function () { return []; }) : [], ok && API.user ? API.get('/tr_seasons?select=id&limit=1&manager_user=eq.' + encodeURIComponent(API.user.id)).catch(function () { return []; }) : []]);
+        return Promise.all([ok ? DB.events(co.id) : [], DB.alliances(co.id), ok ? API.rpc('sc_visible', { p_community: co.id }).catch(function () { return null; }) : null, ok ? API.get('/alliance_modules?select=alliance_id,off&community_id=eq.' + encodeURIComponent(co.id)).catch(function () { return []; }) : [], ok && API.user ? API.get('/tr_seasons?select=id&limit=1&manager_user=eq.' + encodeURIComponent(API.user.id)).catch(function () { return []; }) : [], ok ? API.rpc('appt_on', { p_community: co.id }).catch(function () { return false; }) : false]);
       });
     }).then(function (x) {
-      const list = x[0]; Shell.al[n] = x[1]; Shell.vis[n] = x[2]; Shell.mgr[n] = !!(x[4] && x[4].length); Shell.mod[n] = {}; (x[3] || []).forEach(function (m) { Shell.mod[n][m.alliance_id] = m.off || []; });
+      const list = x[0]; Shell.al[n] = x[1]; Shell.vis[n] = x[2]; Shell.mgr[n] = !!(x[4] && x[4].length); Shell.ap[n] = x[5] === true; Shell.mod[n] = {}; (x[3] || []).forEach(function (m) { Shell.mod[n][m.alliance_id] = m.off || []; });
       Shell.ev[n] = { at: Date.now(), list: list.filter(function (e) { return e.status !== 'draft'; }) };
       if (Shell.server === n) Shell.drawChrome();
       { const k = (location.hash.match(/\/(formation|buffs|rally)\/?$/) || [])[1]; if (k && Shell.server === n && Shell.modHidden(k) && typeof route === 'function') route(); }
@@ -109,7 +109,7 @@ const Shell = {
   schedAllies: function () { const v = Shell.vis[Shell.server]; return Shell.allies().filter(function (a) { return !(v && v.length) || v.indexOf(a.id) !== -1; }); },
   /* has the alliance of the logged-in player switched this module off? (leadership is never limited) */
   modHidden: function (key) { const m = Shell.me[Shell.server]; if (!m || m.status !== 'approved') return false; const o = (Shell.mod[Shell.server] || {})[m.alliance_id]; return !!o && o.indexOf(key) !== -1; },
-  al: {}, mgr: {}, mod: {}, vis: {}, me: {}, pend: {}, co: {},
+  al: {}, ap: {}, mgr: {}, mod: {}, vis: {}, me: {}, pend: {}, co: {},
   setMe: function (n, me) { const was = Shell.me[n] && Shell.me[n].status; Shell.me[n] = me; if (was !== me.status) { Shell.loadEvents(true); Shell.drawChrome(); } },
   isMember: function () { const m = Shell.me[Shell.server]; return !!m && (m.status === 'leader' || m.status === 'approved'); },
   isLeader: function () { const m = Shell.me[Shell.server]; return Shell.isAdmin || (!!m && m.status === 'leader'); },
@@ -148,6 +148,7 @@ const Shell = {
         link(href, ev.type === 'swordland' ? 'sword' : ev.type === 'kvk' || ev.type === 'triclash' ? 'chart' : 'flame', ev.name, h.indexOf('/lead/') === -1 && h.indexOf(ev.id) !== -1, 'sub');
       });
     }
+    if (n && Shell.isMember() && Shell.ap[n]) link('#/' + n + '/appointments', 'tool', t('apNav'), /\/appointments\/?$/.test(h) && h.indexOf('/lead') === -1);
     if (n && Shell.isMember() && !Shell.modHidden('buffs')) {
       nav.appendChild(el('div', 'navh', t('navBuffs')));
       link('#/' + n + '/buffs', 'spark', t('navBuffsWeek'), /\/buffs\/?$/.test(h) && h.indexOf('/lead') === -1);
@@ -171,6 +172,7 @@ const Shell = {
       Shell.events().forEach(function (ev) { link('#/' + n + '/lead/' + ev.id, ev.type === 'swordland' ? 'sword' : ev.type === 'kvk' || ev.type === 'triclash' ? 'chart' : 'flame', ev.name, h.indexOf('/lead/' + ev.id) !== -1, 'sub'); });
       link('#/' + n + '/lead/schedule', 'clock', t('navSchedule'), /\/lead\/schedule/.test(h), 'sub');
       link('#/' + n + '/lead/buffs', 'spark', t('lnBuffs'), /\/lead\/buffs/.test(h), 'sub');
+      link('#/' + n + '/lead/appointments', 'tool', 'Appointments', /\/lead\/appointments/.test(h), 'sub');
       link('#/' + n + '/lead/modules', 'tool', 'Modules', /\/lead\/modules/.test(h), 'sub');
       link('#/' + n + '/lead/transfers', 'users', 'Transfers', /\/lead\/transfers/.test(h), 'sub');
       { const pl = link('#/' + n + '/lead/players', 'users', 'Players', /\/lead\/players/.test(h), 'sub'); if (Shell.pend[n]) pl.appendChild(el('span', 'soon', String(Shell.pend[n]))); }
@@ -194,6 +196,8 @@ const Shell = {
       else if (/\/lead\/people\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Leaders']); }
       else if (/\/lead\/transfers\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Transfers']); }
       else if (/\/transfers\/?$/.test(h)) parts.push(['Transfers']);
+      else if (/\/lead\/appointments\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Appointments']); }
+      else if (/\/appointments\/?$/.test(h)) parts.push([t('apNav')]);
       else if (/\/lead\/modules\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Modules']); }
       else if (/\/lead\/buffs\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([t('navBuffs')]); }
       else if (/\/buffs\/?$/.test(h)) parts.push([t('navBuffs')]);
