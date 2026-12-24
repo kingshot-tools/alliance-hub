@@ -116,7 +116,7 @@ function klRegTab(body) {
   save.addEventListener('click', function () {
     const a = fromLocalUtc(o.value), b = fromLocalUtc(cl.value);
     if (a && b && b <= a) { klSay('The closing time must be after the opening time.', 'err'); return klDraw(); }
-    patch({ opens_at: a, closes_at: b, settings: settings() }, 'Saved.');
+    patch(Object.assign({ opens_at: a, closes_at: b, settings: settings() }, (ev.status === 'draft' && a ? { status: 'open' } : {})), a && ev.status === 'draft' ? 'Saved. Registration opens at the time you set.' : 'Saved.');
   });
   row.appendChild(open); row.appendChild(close); row.appendChild(save);
   const n = el('div', 'card'); body.appendChild(n);

@@ -116,7 +116,7 @@ function swWeekTab(body) {
   }
   function patch(extra, okText) {
     let evSettings; try { evSettings = collect(); } catch (e) { msg.textContent = 'Not saved. ' + e.message; msg.hidden = false; return; }
-    const fields = Object.assign({ name: nm.value.trim() || ev.name, opens_at: fromLocalUtc(o.value), closes_at: fromLocalUtc(cl.value), settings: evSettings }, extra || {});
+    const fields = Object.assign({ name: nm.value.trim() || ev.name, opens_at: fromLocalUtc(o.value), closes_at: fromLocalUtc(cl.value), settings: evSettings }, (ev.status === 'draft' && fromLocalUtc(o.value) ? { status: 'open' } : {}), extra || {});
     API.patch('/events?id=eq.' + encodeURIComponent(ev.id), fields).then(function (r) { SL.ev = r[0] || SL.ev; return saveState(); })
       .then(function () { swSay(okText || 'Saved.'); drawSL(); }).catch(function (e) { msg.textContent = 'Not saved: ' + swErr(e); msg.hidden = false; });
   }

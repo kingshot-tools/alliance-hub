@@ -139,7 +139,7 @@ function drawRegTab(body) {
   function settings() { const s = Object.assign({}, ev.settings || {}); const n = Number(sz.value); s.rally_size = n >= 1 && n <= 30 ? Math.floor(n) : 8; s.partial_needs_first_hour = pf.checked; return s; }
   const row = el('div', 'btnrow'); c.appendChild(row);
   const save = el('button', 'btn', 'Save dates and settings'); save.type = 'button';
-  save.addEventListener('click', function () { patch({ opens_at: fromLocalUtc(o.value), closes_at: fromLocalUtc(cl.value), settings: settings() }, 'Saved.'); });
+  save.addEventListener('click', function () { patch(Object.assign({ opens_at: fromLocalUtc(o.value), closes_at: fromLocalUtc(cl.value), settings: settings() }, (ev.status === 'draft' && o.value ? { status: 'open' } : {})), o.value && ev.status === 'draft' ? 'Saved. Registration opens at the time you set.' : 'Saved.'); });
   const open = el('button', 'btn', 'Open registration now'); open.type = 'button';
   open.addEventListener('click', function () { patch({ status: 'open', opens_at: new Date().toISOString(), closes_at: fromLocalUtc(cl.value), settings: settings() }, 'Registration is open.'); });
   const close = el('button', 'btn', 'Close registration now'); close.type = 'button';

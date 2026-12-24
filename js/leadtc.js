@@ -106,7 +106,7 @@ function tlRegTab(body) {
   const open = el('button', 'btn', 'Open registration now'); open.type = 'button'; open.addEventListener('click', function () { patch({ status: 'open', opens_at: new Date().toISOString(), closes_at: fromLocalUtc(cl.value) }, 'Registration is open.'); });
   const close = el('button', 'btn', 'Close registration now'); close.type = 'button'; close.addEventListener('click', function () { patch({ status: 'closed' }, 'Registration closed.'); });
   const save = el('button', 'btn', 'Save dates'); save.type = 'button';
-  save.addEventListener('click', function () { const a = fromLocalUtc(o.value), b = fromLocalUtc(cl.value); if (a && b && b <= a) { tlSay('The closing time must be after the opening time.', 'err'); return tlDraw(); } patch({ opens_at: a, closes_at: b }, 'Saved.'); });
+  save.addEventListener('click', function () { const a = fromLocalUtc(o.value), b = fromLocalUtc(cl.value); if (a && b && b <= a) { tlSay('The closing time must be after the opening time.', 'err'); return tlDraw(); } patch(Object.assign({ opens_at: a, closes_at: b }, (ev.status === 'draft' && a ? { status: 'open' } : {})), a && ev.status === 'draft' ? 'Saved. Registration opens at the time you set.' : 'Saved.'); });
   row.appendChild(open); row.appendChild(close); row.appendChild(save);
   const hc = el('div', 'card'); body.appendChild(hc); hc.appendChild(el('strong', '', 'Legions'));
   hc.appendChild(el('p', 'hint', 'Players choose Legion 1 or Legion 2 when they register (and can change it while registration is open). You can move anybody on the Players tab. The hour is shown to the players.'));
