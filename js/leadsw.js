@@ -327,7 +327,7 @@ function swPlanTab(body) {
   if (view === 'B') bc.appendChild(el('p', 'hint', 'In Plan B the Swordshrine is taken at the end by a final rally of the 3 strongest players, so it is not given to a team.'));
   { /* the map: choose a team, then click buildings to give them to it */
     if (SL.paint == null || (SL.paint !== 'none' && SL.paint >= g.teams.length)) SL.paint = 0;
-    const own = {}; g.teams.forEach(function (_, ti) { ((g.bld[view][ti]) || []).forEach(function (b) { if (own[b] == null && list.indexOf(b) !== -1) own[b] = ti; }); });
+    const own = {}; g.teams.forEach(function (_, ti) { ((g.bld[view][ti]) || []).forEach(function (b) { if (list.indexOf(b) !== -1) own[b] = (own[b] || []).concat([ti]); }); });
     const bar = el('div', 'paint'); bc.appendChild(bar);
     bar.appendChild(el('span', 'muted', 'Click a building on the map to give it to:'));
     g.teams.concat([null]).forEach(function (_, ti) {
@@ -336,15 +336,23 @@ function swPlanTab(body) {
       pb.setAttribute('aria-pressed', String(SL.paint === key));
       pb.addEventListener('click', function () { SL.paint = key; const y = window.scrollY; drawSL(); window.scrollTo(0, y); }); bar.appendChild(pb);
     });
+    { const sh = el('label', 'chk'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!SL.share; sh.appendChild(cb); sh.appendChild(document.createTextNode(' Share: add the team to a building without taking it from the others (the circle is split in colours)'));
+      cb.addEventListener('change', function () { SL.share = cb.checked; }); bc.appendChild(sh); }
     const mo = { buildings: view === 'B' ? SWP.BUILD_B : SWP.BUILD_A, teams: g.teams.map(function (_, ti) { return { label: 'Team ' + (ti + 1), lead: '' }; }), own: own, sel: null, special: view === 'B' ? { 'Swordshrine': 'Final rally' } : {} };
     mo.onClick = function (b) {
       if (list.indexOf(b) === -1) return;
-      g.teams.forEach(function (_, ti) { g.bld[view][ti] = ((g.bld[view][ti]) || []).filter(function (x) { return x !== b; }); });
-      if (SL.paint !== 'none') (g.bld[view][SL.paint] = g.bld[view][SL.paint] || []).push(b);
+      const had = SL.paint !== 'none' && ((g.bld[view][SL.paint]) || []).indexOf(b) !== -1;
+      if (SL.share && SL.paint !== 'none') {
+        g.bld[view][SL.paint] = ((g.bld[view][SL.paint]) || []).filter(function (x) { return x !== b; });
+        if (!had) g.bld[view][SL.paint].push(b);
+      } else {
+        g.teams.forEach(function (_, ti) { g.bld[view][ti] = ((g.bld[view][ti]) || []).filter(function (x) { return x !== b; }); });
+        if (SL.paint !== 'none') (g.bld[view][SL.paint] = g.bld[view][SL.paint] || []).push(b);
+      }
       swDirty(); const y = window.scrollY; drawSL(); window.scrollTo(0, y);
     };
     bc.appendChild(SWM.make(mo).el);
-    bc.appendChild(el('p', 'hint', 'The table below does the same with ticks, and also lets one building belong to more than one team.'));
+    bc.appendChild(el('p', 'hint', 'The table below does the same with ticks. Tick Share above to let two or more teams go for the same building.'));
   }
   const wrap = el('div', 'gridwrap'); bc.appendChild(wrap);
   const tbl = document.createElement('table'); tbl.className = 'bmatrix'; wrap.appendChild(tbl);

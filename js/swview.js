@@ -68,7 +68,7 @@ function swvMapBlock(app, L, isMe, notes) {
   L.groups.forEach(function (g, i) {
     const lead = g.members.filter(function (m) { return m.lead; }).map(function (m) { return m.n; })[0];
     teams.push({ label: t('swvTeam', { n: g.key.slice(1) }), lead: lead || '' });
-    (plans[g.key] || []).forEach(function (b) { if (own[b] == null) own[b] = i; });
+    (plans[g.key] || []).forEach(function (b) { own[b] = (own[b] == null ? [] : own[b]).concat([i]); });
   });
   const list = L.plan === 'B' ? SWP.BUILD_B : SWP.BUILD_A, special = {}; if (L.plan === 'B') special['Swordshrine'] = t('swvFinal');
   const lay = el('div', 'swmaplay'); app.appendChild(lay);
@@ -88,6 +88,6 @@ function swvMapBlock(app, L, isMe, notes) {
   }
   function pick(i) { cur = i; o.sel = i; sel.value = String(i); m.draw(); fill(); }
   sel.addEventListener('change', function () { pick(Number(sel.value)); });
-  o.onClick = function (b, ti) { if (ti != null) pick(ti); };
+  o.onClick = function (b, ov) { if (ov == null) return; const a = [].concat(ov); pick(a.indexOf(cur) === -1 ? a[0] : a[(a.indexOf(cur) + 1) % a.length]); };
   const m = SWM.make(o); lay.insertBefore(m.el, lay.firstChild); lay.appendChild(side); fill();
 }
