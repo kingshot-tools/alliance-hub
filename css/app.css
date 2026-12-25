@@ -678,3 +678,6 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 @media (max-width:700px){.apq2{grid-template-columns:1fr 1fr}}
 .aprange{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.aprange select{width:auto;min-width:96px}
 .apq2 .row{display:flex;gap:6px;margin:0}
+/* Players tabs (Tri-Alliance): the tags wrap instead of being cut */
+.card.prow .ev-head{flex-wrap:wrap;justify-content:flex-start;gap:6px 8px}
+.card.prow{min-width:0;max-width:100%;box-sizing:border-box}

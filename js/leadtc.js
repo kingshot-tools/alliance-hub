@@ -39,6 +39,7 @@ function tlLegBar(parent) {
   [1, 2].forEach(function (i) { const b = el('button', 'chipbtn', tlLegName(i) + ' (' + tlRegsLeg(i).length + ')'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(TL.leg === i)); b.addEventListener('click', function () { TL.leg = i; TL.state = TL.states[i]; tlDraw(); }); ch.appendChild(b); });
   parent.appendChild(el('p', 'hint', 'Each legion has its own teams and its own map plan.'));
 }
+function tlStrengths() { return API.rpc('tc_strengths', { p_event: TL.id }).then(function (rows) { TL.str = {}; TL.src = {}; (rows || []).forEach(function (s) { TL.str[s.name_key] = Number(s.power) || 0; TL.src[s.name_key] = s.source; }); }); }
 function tlStr() { const o = {}; tlRegsLeg().forEach(function (r) { o[r.name] = TL.str[r.key] || 0; }); return o; }
 function tlDirty() { TL.dirty = true; tlBar(); }
 function tlBar() { const b = document.getElementById('tlbar'); if (!b) return; b.querySelector('.dirty').textContent = TL.dirty ? 'Unsaved changes' : 'Everything is saved'; b.querySelector('.dirty').style.color = TL.dirty ? '' : 'var(--ok)'; b.querySelector('button').disabled = !TL.dirty; }
@@ -52,15 +53,15 @@ function tlSaveBar(parent) {
   tlBar();
 }
 function tlTeamsNow(leg) {
-  leg = leg || TL.leg; const st = TL.states[leg], t = { center: [], left: [], right: [] }, names = {}; tlRegsLeg(leg).forEach(function (r) { names[r.name] = 1; });
+  leg = leg || TL.leg; const st = TL.states[leg], t = { center: [], left: [], right: [], sub: [] }, names = {}; tlRegsLeg(leg).forEach(function (r) { names[r.name] = 1; });
   Object.keys(st.teams).forEach(function (n) { const k = st.teams[n]; if (names[n] && t[k]) t[k].push(n); });
   return t;
 }
 function tlSnapshot() {
   const legs = {};
   [1, 2].forEach(function (i) {
-    const teams = tlTeamsNow(i), st = TL.states[i]; TCR.KEYS.forEach(function (k) { teams[k].sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; }); });
-    legs[i] = { teams: teams, owner: st.owner, prio: st.prio, notes: st.notes, home: st.home };
+    const teams = tlTeamsNow(i), st = TL.states[i]; TCR.KEYS.concat(['sub']).forEach(function (k) { teams[k].sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; }); });
+    legs[i] = { teams: { center: teams.center, left: teams.left, right: teams.right }, subs: teams.sub, owner: st.owner, prio: st.prio, notes: st.notes, home: st.home };
   });
   return { legs: legs, at: new Date().toISOString() };
 }
@@ -85,7 +86,7 @@ function tlDraw() {
   const tabs = el('div', 'tabs'); app.appendChild(tabs);
   TL_TABS.concat(TL.admin ? [['route', 'Routes (owner)']] : []).forEach(function (x) {
     const b = el('button', 'tab', x[1] + (x[0] === 'pl' ? ' (' + TL.regs.length + ')' : '')); b.type = 'button'; b.setAttribute('aria-selected', String(TL.tab === x[0]));
-    b.addEventListener('click', function () { TL.tab = x[0]; TL.msg = null; tlDraw(); }); tabs.appendChild(b);
+    b.addEventListener('click', function () { TL.tab = x[0]; TL.msg = null; if (x[0] === 'pl' || x[0] === 'team') tlStrengths().then(tlDraw, tlDraw); else tlDraw(); }); tabs.appendChild(b);
   });
   if (TL.msg) { const m = el('p', 'msg ' + TL.msg.kind, TL.msg.text); m.setAttribute('role', 'status'); app.appendChild(m); }
   const body = el('div', 'leadbody'); app.appendChild(body);
@@ -154,14 +155,15 @@ function tlPlayersTab(body) {
 function tlTeamsTab(body) {
   tlLegBar(body);
   const names = tlRegsLeg().map(function (r) { return r.name; }), str = tlStr();
-  function apply(teams) { names.forEach(function (n) { delete TL.state.teams[n]; }); TCR.KEYS.forEach(function (k) { teams[k].forEach(function (n) { TL.state.teams[n] = k; }); }); tlDirty(); tlDraw(); }
+  const isSub = function (n) { return TL.state.teams[n] === 'sub'; };
+  function apply(build) { const subs = names.filter(isSub), act = names.filter(function (n) { return !isSub(n); }), teams = build(act); act.forEach(function (n) { delete TL.state.teams[n]; }); TCR.KEYS.forEach(function (k) { teams[k].forEach(function (n) { TL.state.teams[n] = k; }); }); subs.forEach(function (n) { TL.state.teams[n] = 'sub'; }); tlDirty(); tlDraw(); }
   const bar = el('div', 'card'); body.appendChild(bar);
   bar.appendChild(el('p', 'hint', 'The three teams are built to have almost the same total strength. Players you move by hand stay where you put them when you press the buttons below.'));
   const row = el('div', 'btnrow'); bar.appendChild(row);
-  const a = el('button', 'btn', 'Build balanced teams'); a.type = 'button'; a.addEventListener('click', function () { apply(TCR.balance(names, str, TL.state.locked)); }); row.appendChild(a);
-  const s = el('button', 'btn', 'Shuffle'); s.type = 'button'; s.addEventListener('click', function () { apply(TCR.shuffle(names, str, TL.state.locked)); }); row.appendChild(s);
+  const a = el('button', 'btn', 'Build balanced teams'); a.type = 'button'; a.addEventListener('click', function () { apply(function (act) { return TCR.balance(act, str, TL.state.locked); }); }); row.appendChild(a);
+  const s = el('button', 'btn', 'Shuffle'); s.type = 'button'; s.addEventListener('click', function () { apply(function (act) { return TCR.shuffle(act, str, TL.state.locked); }); }); row.appendChild(s);
   const u = el('button', 'btn ghost', 'Release hand-placed players'); u.type = 'button'; u.addEventListener('click', function () { TL.state.locked = {}; tlDirty(); tlDraw(); }); row.appendChild(u);
-  const teams = tlTeamsNow(), placed = {}; TCR.KEYS.forEach(function (k) { teams[k].forEach(function (n) { placed[n] = 1; }); });
+  const teams = tlTeamsNow(), placed = {}; TCR.KEYS.concat(['sub']).forEach(function (k) { teams[k].forEach(function (n) { placed[n] = 1; }); });
   const tot = TCR.totals(teams, str);
   const sum = el('div', 'card'); body.appendChild(sum);
   sum.appendChild(el('p', 'status ' + (tot.gap <= 5 ? 'ok' : 'warn'), 'Difference between the strongest and the weakest team: ' + tot.gap + '%'));
@@ -170,16 +172,17 @@ function tlTeamsTab(body) {
   function col(k, title, list) {
     const c = el('div', 'card'); grid.appendChild(c);
     const h = el('strong', '', title + ' (' + list.length + ')'); if (TCM.colors[k]) { const dot = el('span', 'tcdot'); dot.style.background = TCM.colors[k]; c.appendChild(dot); } c.appendChild(h);
-    if (k !== 'none') c.appendChild(el('p', 'muted', 'Total ' + Math.round(tot[k].sum).toLocaleString('en')));
+    if (k !== 'none' && k !== 'sub') c.appendChild(el('p', 'muted', 'Total ' + Math.round(tot[k].sum).toLocaleString('en')));
     list.forEach(function (n) {
       const r = el('div', 'btnrow'); r.appendChild(el('span', '', n + (TL.state.locked[n] ? ' 📌' : '') + (str[n] ? '' : ' ?')));
       const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Move ' + n);
-      [['', 'Move…'], ['center', 'Center'], ['left', 'Left'], ['right', 'Right'], ['none', 'No team']].forEach(function (o) { sel.appendChild(new Option(o[1], o[0])); });
+      [['', 'Move…'], ['center', 'Center'], ['left', 'Left'], ['right', 'Right'], ['sub', 'Substitute'], ['none', 'No team']].forEach(function (o) { sel.appendChild(new Option(o[1], o[0])); });
       sel.addEventListener('change', function () { if (!sel.value) return; if (sel.value === 'none') { delete TL.state.teams[n]; delete TL.state.locked[n]; } else { TL.state.teams[n] = sel.value; TL.state.locked[n] = sel.value; } tlDirty(); tlDraw(); });
       r.appendChild(sel); c.appendChild(r);
     });
   }
   TCR.KEYS.forEach(function (k) { col(k, TL_NAMES[k], teams[k]); });
+  col('sub', 'Substitutes', teams.sub);
   const un = names.filter(function (n) { return !placed[n]; }); if (un.length) col('none', 'Without a team', un);
   tlSaveBar(body);
 }
@@ -194,6 +197,7 @@ function tlShareItems() {
     const hold = Object.keys(st.owner).filter(function (b) { return st.owner[b] === k; }).map(TCM.label), tg = (st.prio[k] || []).map(TCM.label), note = String(st.notes[k] || '').trim();
     it.push({ label: TL_NAMES[k] + ' team', head: TL_NAMES[k].toUpperCase() + ' TEAM', body: Share.join(['Hold: ' + (hold.length ? hold.join(', ') : 'none set') + '.', tg.length && 'Targets in order: ' + tg.join(' > ') + '.', note && 'Note: ' + note, 'Players (' + teams[k].length + '): ' + teams[k].join(', ') + '.']) });
   });
+  if (teams.sub.length) it.push({ label: 'Substitutes', head: 'SUBS', body: 'Stay online, you replace absent players: ' + teams.sub.join(', ') + '.' });
   return it;
 }
 function tlMapTab(body) {

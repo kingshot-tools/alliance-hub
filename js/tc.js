@@ -26,6 +26,7 @@ function tcMyTeam(snap, me) {
   for (let i = 0; i < TCR.KEYS.length; i++) { const key = TCR.KEYS[i]; if ((snap.teams[key] || []).some(function (n) { return KVR.key(n) === k; })) return key; }
   return null;
 }
+function tcIsSub(snap, me) { if (!snap || !me) return false; const k = KVR.key(me); return (snap.subs || []).some(function (n) { return KVR.key(n) === k; }); }
 function tcRouteText(path) { return path.join(' → '); }
 
 function drawTc() {
@@ -81,7 +82,7 @@ function tcPlan(app) {
         const pth = TCM.path(homeNode, b); if (pth.length) li.appendChild(el('span', 'muted', ' ' + tcRouteText(pth))); ol.appendChild(li);
       });
     }
-  } else app.appendChild(el('p', 'msg', TCV.me ? t('tacNotInTeam') : t('tacNotReg')));
+  } else app.appendChild(el('p', 'msg', TCV.me ? (tcIsSub(snap, TCV.me) ? t('tacSubYou') : t('tacNotInTeam')) : t('tacNotReg')));
   if ((snap.notes || {}).general) { const c = el('div', 'card'); c.appendChild(el('strong', '', t('tacGeneral'))); c.appendChild(el('p', 'pre', snap.notes.general)); app.appendChild(c); }
   if (mine && (snap.notes || {})[mine]) { const c = el('div', 'card'); c.appendChild(el('strong', '', t('tacTeamNote'))); c.appendChild(el('p', 'pre', snap.notes[mine])); app.appendChild(c); }
   const mc = el('div', 'card tcmapcard'); app.appendChild(mc);
@@ -100,4 +101,5 @@ function tcPlan(app) {
     if (TC.mode() === 'cards') sec.appendChild(TC.cards(TCV.server, list.map(function (n) { return { n: n, me: TCV.me && KVR.key(n) === KVR.key(TCV.me) }; })));
     else sec.appendChild(el('p', '', list.join(', ')));
   });
+  if ((snap.subs || []).length) { const sec = el('div', 'tcteam'); tm.appendChild(sec); sec.appendChild(el('p', 'lbl', t('tacSubs') + ' (' + snap.subs.length + ')')); sec.appendChild(el('p', '', snap.subs.join(', '))); }
 }
