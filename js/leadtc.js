@@ -124,16 +124,18 @@ function tlPlayersTab(body) {
   const taken = {}; TL.regs.forEach(function (p) { taken[p.key] = 1; });
   LeadAdd.card(body, TL.ev, taken, function (c) {
     const lg = document.createElement('select'); lg.setAttribute('aria-label', 'Legion');
-    [1, 2].forEach(function (i) { lg.appendChild(new Option(tlLegName(i), String(i))); }); c.appendChild(lg);
-    return function () { return { legion: Number(lg.value) }; };
+    [1, 2].forEach(function (i) { lg.appendChild(new Option(tlLegName(i), String(i))); }); lg.value = String(TL.addLeg || 1); c.appendChild(lg);
+    return function () { TL.addLeg = Number(lg.value); return { legion: Number(lg.value) }; };
   }, function (name, x) { return API.rpc('tc_leader_add', { p_event: TL.id, p_name: name, p_legion: x.legion }); }, function (name) {
     return API.get('/tc_regs?select=id,player_name,name_key,created_at,by_leader,legion&event_id=eq.' + encodeURIComponent(TL.id) + '&order=player_name').then(function (rows) {
       TL.regs = rows.map(tlRegRow); tlSay(name + ' added.'); tlDraw();
     });
   });
   [1, 2].forEach(function (leg) {
-    const rows = tlRegsLeg(leg); body.appendChild(el('h2', 'sub', tlLegName(leg) + ' (' + rows.length + ')'));
-    const list = el('div', 'plist'); body.appendChild(list);
+    const rows = tlRegsLeg(leg); TL.fold = TL.fold || {};
+    const hd = el('button', 'legfold', (TL.fold[leg] ? '▸ ' : '▾ ') + tlLegName(leg) + ' (' + rows.length + ')'); hd.type = 'button'; hd.setAttribute('aria-expanded', String(!TL.fold[leg]));
+    hd.addEventListener('click', function () { TL.fold[leg] = !TL.fold[leg]; tlDraw(); }); body.appendChild(hd);
+    const list = el('div', 'plist'); if (TL.fold[leg]) list.hidden = true; body.appendChild(list);
     rows.forEach(function (p) {
       const c = el('div', 'card prow'), top = el('div', 'ev-head'); top.appendChild(el('strong', '', p.name)); if (p.by) top.appendChild(el('span', 'chip', 'Added by leadership')); top.appendChild(el('span', 'chip ' + (TL.str[p.key] ? '' : 'warn'), tlStrTxt(p))); c.appendChild(top);
       const bar = el('div', 'btnrow'); c.appendChild(bar);

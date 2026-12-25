@@ -29,7 +29,7 @@ function renderHome(server) {
   DB.communityByNumber(server).then(function (c) {
     if (!c) { const e = new Error('nosrv'); e.nosrv = true; throw e; }
     try { localStorage.setItem('hub_server', String(server)); } catch (e) {}
-    homeBanner(box, server, c); homePolls(box, server, c);
+    homeBanner(box, server, c); homePolls(box, server, c); homeLeaderAlliance(server, c);
     return DB.events(c.id);
   }).then(function (list) {
     box.textContent = '';
@@ -53,6 +53,37 @@ function renderHome(server) {
   }).catch(function (e) { box.textContent = ''; box.appendChild(e && e.nosrv ? el('p', 'msg err', t('srvNotFound')) : loadFail(e)); });
 }
 
+/* leadership counts as players of one alliance: a leader of several alliances (or an owner) says which one he represents (English: leadership screen) */
+function homeLeaderAlliance(server, c) {
+  if (!API.token) return;
+  API.rpc('pl_me', { p_server: server }).then(function (m) {
+    if (!m || m.status !== 'leader') return; Shell.me[server] = m;
+    return DB.alliances(c.id).then(function (al) {
+      if (!al.length || document.getElementById('leadhome')) return;
+      const card = el('div', 'card'); card.id = 'leadhome';
+      const cur = m.alliance_id ? al.filter(function (a) { return a.id === m.alliance_id; })[0] : null;
+      card.appendChild(el('strong', '', m.needs_alliance ? 'Which alliance do you represent?' : 'You play for ' + (cur ? cur.tag : '')));
+      card.appendChild(el('p', 'hint', 'Leadership counts as players of their alliance: you appear in its lists and see what its players see.'));
+      const row = el('div', 'btnrow'); card.appendChild(row);
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Alliance');
+      if (m.needs_alliance) sel.appendChild(new Option('Choose…', ''));
+      al.forEach(function (a) { sel.appendChild(new Option(a.tag + (a.name ? ' · ' + a.name : ''), a.id)); });
+      if (m.alliance_id) sel.value = m.alliance_id; row.appendChild(sel);
+      const b = el('button', 'btn', m.needs_alliance ? 'Save' : 'Change'); b.type = 'button'; row.appendChild(b);
+      const msg = el('p', 'msg', ''); card.appendChild(msg);
+      b.addEventListener('click', function () {
+        if (!sel.value) { msg.className = 'msg err'; msg.textContent = 'Please choose an alliance.'; return; }
+        b.disabled = true;
+        API.rpc('leader_home_set', { p_server: server, p_alliance: sel.value }).then(function (r) {
+          if (r && r.ok) { delete Shell.me[server]; route(); return; }
+          b.disabled = false; msg.className = 'msg err'; msg.textContent = { not_yours: 'You can only pick an alliance you lead.', name_taken: 'A player with your name already exists on this server. Ask the owner.' }[r && r.error] || 'Could not save.';
+        }).catch(function (e) { b.disabled = false; msg.className = 'msg err'; msg.textContent = e.message || 'Could not save.'; });
+      });
+      if (!m.needs_alliance && al.length < 2) return;
+      const app = document.getElementById('app'), h = app.querySelector('h1'); if (h) app.insertBefore(card, h); else app.appendChild(card);
+    });
+  }).catch(function () {});
+}
 /* the war banner: the next event of the player's alliance schedule, with a live countdown */
 function homeBanner(box, server, c) {
   const me = Shell.me[server];
@@ -60,7 +91,7 @@ function homeBanner(box, server, c) {
   ask.then(function (m) {
     if (m) Shell.me[server] = m;
     if (!m) return null;
-    if (m.status === 'approved' && m.alliance_id) return [m.alliance_id];
+    if ((m.status === 'approved' || m.status === 'leader') && m.alliance_id) return [m.alliance_id];
     if (m.status !== 'leader') return null;
     return DB.alliances(c.id).then(function (al) { return Promise.all(al.map(function (a) { return API.rpc('can_manage', { p_community: c.id, p_alliance: a.id }).then(function (ok) { return ok ? a.id : null; }); })); }).then(function (ids) { return ids.filter(Boolean); });
   }).then(function (ids) {

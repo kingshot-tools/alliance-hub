@@ -13,7 +13,7 @@ const HubIcon = (function () {
   function pick() {
     const n = Shell.server, me = n ? Shell.me[n] : null, al = n ? (Shell.al[n] || []) : [];
     if (!me) return null; let a = null;
-    if (me.status === 'approved' && me.tag) a = al.filter(function (x) { return x.tag === me.tag; })[0];
+    if ((me.status === 'approved' || me.status === 'leader') && me.tag) a = al.filter(function (x) { return x.tag === me.tag; })[0];
     else if (me.status === 'leader') {
       a = openTag ? al.filter(function (x) { return x.tag === openTag; })[0] : null;
       if (!a) { const ids = mine[n] || []; if (ids.length === 1) a = al.filter(function (x) { return x.id === ids[0]; })[0]; }

@@ -681,3 +681,8 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 /* Players tabs (Tri-Alliance): the tags wrap instead of being cut */
 .card.prow .ev-head{flex-wrap:wrap;justify-content:flex-start;gap:6px 8px}
 .card.prow{min-width:0;max-width:100%;box-sizing:border-box}
+
+.plist{align-items:stretch}
+.plist>.card.prow{display:flex;flex-direction:column;justify-content:space-between;min-height:104px}
+.legfold{display:block;width:100%;text-align:left;margin:18px 0 0;padding:10px 12px;font:inherit;font-weight:700;font-size:1.1rem;background:transparent;color:inherit;border:1px solid var(--line,rgba(128,128,128,.3));border-radius:10px;cursor:pointer}
+.plist[hidden]{display:none}

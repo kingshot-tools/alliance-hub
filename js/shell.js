@@ -119,7 +119,7 @@ const Shell = {
     const n = Shell.server, co = n ? Shell.co[n] : null, me = n ? Shell.me[n] : null;
     let name = t('appName'), src = '', tag = 'AH';
     if (co) {
-      const a = me && me.status === 'approved' && me.tag ? (Shell.al[n] || []).filter(function (x) { return x.tag === me.tag; })[0] : null;
+      const a = me && (me.status === 'approved' || me.status === 'leader') && me.tag ? (Shell.al[n] || []).filter(function (x) { return x.tag === me.tag; })[0] : null;
       if (a) { name = a.tag + ' Hub'; src = a.crest; tag = a.tag; }
       else { name = (co.name || ('Server ' + n)) + ' Hub'; if (/ Hub$/.test(co.name || '')) name = co.name; src = co.crest; tag = 'S' + n; }
     }
