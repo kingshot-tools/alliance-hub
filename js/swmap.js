@@ -1,7 +1,7 @@
 /* swmap.js - the Swordland map: an original vector drawing, buildings coloured by the team responsible. Used by the player plan and the leadership editor. */
 const SWM = (function () {
   const COLORS = ['#ff7a3d', '#4f8df0', '#58d68d', '#a874f0', '#f2c14e', '#ff6b9a', '#5fd0e6', '#c0e05a', '#e08a5a', '#8f9bff', '#7ad9b5', '#d8a0ff'];
-  const POS = { 'Bell Tower': [285, 100], 'Abbey 1': [500, 120], 'Mercenary Camp': [390, 190], 'Sanctum Left': [190, 290], 'Abbey 2': [620, 300], 'Swordshrine': [390, 345], 'Abbey 3': [165, 410], 'Sanctum Right': [570, 450], 'Hall of Reformation': [390, 520], 'Abbey 4': [290, 615], 'Stables': [500, 610] };
+  const POS = { 'Bell Tower': [285, 100], 'Abbey 4': [500, 120], 'Mercenary Camp': [390, 190], 'Sanctum Left': [190, 290], 'Abbey 2': [620, 300], 'Swordshrine': [390, 345], 'Abbey 1': [165, 410], 'Sanctum Right': [570, 450], 'Hall of Reformation': [390, 520], 'Abbey 3': [290, 615], 'Stables': [500, 610] };
   const NS = 'http://www.w3.org/2000/svg';
   function icon(name) {
     const k = name.split(' ')[0];
