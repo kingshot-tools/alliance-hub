@@ -103,7 +103,7 @@ const Shell = {
       const list = x[0]; Shell.al[n] = x[1]; Shell.vis[n] = x[2]; Shell.mgr[n] = !!(x[4] && x[4].length); Shell.ap[n] = x[5] === true; Shell.mod[n] = {}; (x[3] || []).forEach(function (m) { Shell.mod[n][m.alliance_id] = m.off || []; });
       Shell.ev[n] = { at: Date.now(), list: list.filter(function (e) { return e.status !== 'draft'; }) };
       if (Shell.server === n) Shell.drawChrome();
-      { const k = (location.hash.match(/\/(formation|buffs|rally)\/?$/) || [])[1]; if (k && Shell.server === n && Shell.modHidden(k) && typeof route === 'function') route(); }
+      { const k = (location.hash.match(/\/(formation|buffs|rally|infusion)\/?$/) || [])[1]; if (k && Shell.server === n && Shell.modHidden(k) && typeof route === 'function') route(); }
     }).catch(function () {});
   },
   schedAllies: function () { const v = Shell.vis[Shell.server]; return Shell.allies().filter(function (a) { return !(v && v.length) || v.indexOf(a.id) !== -1; }); },
@@ -161,6 +161,7 @@ const Shell = {
     }
     nav.appendChild(el('div', 'navh', t('navTools')));
     if (!Shell.modHidden('rally')) link(n ? '#/' + n + '/rally' : '#/rally', 'tool', t('rcName'), /\/rally\/?$/.test(h));
+    if (!Shell.modHidden('infusion')) link(n ? '#/' + n + '/infusion' : '#/infusion', 'tool', t('ifNav'), /\/infusion\/?$/.test(h));
     if (!n) off('clock', t('navSchedule'));
     if (n && Shell.mgr[n] && !Shell.isLeader()) link('#/' + n + '/transfers', 'users', 'Transfers', /\/transfers\/?$/.test(h));
     if (n && Shell.isMember() && !Shell.modHidden('formation')) link('#/' + n + '/formation', 'users', t('navFormation'), /\/formation\/?$/.test(h));
@@ -187,10 +188,12 @@ const Shell = {
     if (h === '#/admin') parts.push([t('navAdmin')]);
     else if (h === '#/setup') parts.push([t('navSetup')]);
     else if (h === '#/rally') parts.push([t('rcName')]);
+    else if (h === '#/infusion') parts.push([t('ifName')]);
     else if (n) {
       parts.push([t('srvName', { n: n }), '#/' + n + '/']);
       if ((m = h.match(/\/(?:e|p)\/([0-9a-f-]{36})$/i))) parts.push([evName(m[1])]);
       else if (/\/rally\/?$/.test(h)) parts.push([t('rcName')]);
+      else if (/\/infusion\/?$/.test(h)) parts.push([t('ifName')]);
       else if (/\/lead\/schedule/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push([t('navSchedule')]); }
       else if (/\/schedule/.test(h)) parts.push([t('navSchedule')]);
       else if (/\/lead\/people\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Leaders']); }

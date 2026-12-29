@@ -7,6 +7,7 @@ function route() {
   if (typeof rcLeave === 'function' && !/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) rcLeave();
   let m;
   if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?e\/([0-9a-f-]{36})$/i))) { const ev = m[2], sv = m[1] ? Number(m[1]) : null; guard(sv, function () { renderRegister(ev, sv); }); }
+  else if ((m = h.match(/^#\/kq\/([0-9]{1,5})\/([0-9a-f]{32})\/?$/))) renderKvQuick(Number(m[1]), m[2]);
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/schedule(?:\/([^/]+))?\/?$/))) renderLeadSchedule(Number(m[1]), m[2] ? decodeURIComponent(m[2]) : null);
   else if ((m = h.match(/^#\/([0-9]{1,5})\/schedule(?:\/([^/]+))?\/?$/))) { const sv = Number(m[1]), tg = m[2] ? decodeURIComponent(m[2]) : null; guard(sv, function () { renderSchedule(sv, tg); }); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/people\/?$/))) renderLeaders(Number(m[1]));
@@ -15,6 +16,7 @@ function route() {
   else if ((m = h.match(/^#\/([0-9]{1,5})\/formation\/?$/))) { const sv = Number(m[1]); guard(sv, function () { if (modBlocked('formation')) return; renderFormation(sv); }); }
   else if (h === '#/account') renderAccount();
   else if (/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) { if (!modBlocked('rally')) renderRally(); }
+  else if (/^#\/(?:[0-9]{1,5}\/)?infusion\/?$/.test(h)) { if (!modBlocked('infusion')) renderInfusion(); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/crests\/?$/))) renderLeadCrests(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/appointments\/?$/))) renderLeadAppt(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/appointments\/?$/))) { const sv = Number(m[1]); guard(sv, function () { renderAppointments(sv); }); }

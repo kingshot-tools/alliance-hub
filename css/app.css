@@ -686,3 +686,21 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .plist>.card.prow{display:flex;flex-direction:column;justify-content:space-between;min-height:104px}
 .legfold{display:block;width:100%;text-align:left;margin:18px 0 0;padding:10px 12px;font:inherit;font-weight:700;font-size:1.1rem;background:transparent;color:inherit;border:1px solid var(--line,rgba(128,128,128,.3));border-radius:10px;cursor:pointer}
 .plist[hidden]{display:none}
+
+.ifxgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.ifxf select,.ifxf input{width:100%;box-sizing:border-box}
+.ifxrec{margin:14px 0 10px;padding:12px 14px;border-radius:10px;font-weight:600;border:1px solid var(--line,rgba(128,128,128,.3))}
+.ifxrec.g{border-color:#4f8df0}.ifxrec.i{border-color:#58d68d}
+.ifxkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+.ifxk{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;border:1px solid var(--line,rgba(128,128,128,.25))}
+.ifxk strong{font-size:1.3rem}
+.ifxt td:not(:first-child),.ifxt th:not(:first-child){text-align:right}
+
+.bhtg{background:transparent;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:6px 0;text-align:left;width:100%}
+.bhrbody[hidden]{display:none}
+.bhrr1{grid-template-columns:1fr!important;margin-bottom:0!important}.bhrbody>input{width:100%;box-sizing:border-box;margin:6px 0}
+
+.bhsrow{grid-template-columns:104px minmax(0,1fr) 118px!important}
+.bhsrow select,.bhsrow input{height:44px;box-sizing:border-box;width:100%;min-width:0;padding:0 8px;font-size:14px;line-height:1.2;margin:0}
+.bhsrow input.needs{border-color:#e0a030;box-shadow:0 0 0 1px #e0a030}
+@media(max-width:560px){.bhsrow{grid-template-columns:104px minmax(0,1fr) 112px!important}.bhsrow select{grid-column:auto!important}}

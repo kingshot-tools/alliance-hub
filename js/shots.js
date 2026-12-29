@@ -56,19 +56,26 @@ const Shots = (function () {
       const flag = flagCount(ctx, L - 135 * s, ay - 85 * s, L - 85 * s, ay - 30 * s) > 25 * s * s;
       rows.push({ n: name, d: digits(a.text), owner: flag, y: ay });
     }
-    await w.setParameters({ tessedit_pageseg_mode: '3' });
+    /* the list is sorted by damage: a number smaller than the row below it lost a digit, so leave it empty to be typed in */
+    for (let i = 0; i + 1 < rows.length; i++) if (rows[i].d != null && rows[i + 1].d != null && rows[i].d < rows[i + 1].d) { rows[i].d = null; rows[i].warn = true; }
     return rows;
   }
   /* several screenshots -> merged list without duplicates (the same damage number is the same row) */
   function merge(lists) {
     const out = [], seen = {};
-    lists.forEach(function (l) { l.forEach(function (r) { const k = String(r.d); if (seen[k]) { if (r.owner) seen[k].owner = true; if (!seen[k].n && r.n) seen[k].n = r.n; return; } const x = { n: r.n, d: r.d, owner: !!r.owner }; seen[k] = x; out.push(x); }); });
+    lists.forEach(function (l) { l.forEach(function (r) { const k = String(r.d); if (r.d != null && seen[k]) { if (r.owner) seen[k].owner = true; if (!seen[k].n && r.n) seen[k].n = r.n; return; } const x = { n: r.n, d: r.d, owner: !!r.owner, warn: !!r.warn }; if (r.d != null) seen[k] = x; out.push(x); }); });
     let o = false; out.forEach(function (x) { if (x.owner) { if (o) x.owner = false; o = true; } });
     return out;
   }
+  /* a fresh reader for every screenshot: a reused one skipped rows from the second picture on */
+  function newWorker() { return loadScript().then(function () { return window.Tesseract.createWorker('eng', 1, { workerPath: abs(BASE + 'worker.min.js'), corePath: abs(BASE), langPath: abs(BASE), gzip: true }); }); }
   async function read(files, progress) {
-    const w = await getWorker(), lists = [];
-    for (let i = 0; i < files.length; i++) { if (progress) progress(i + 1, files.length); lists.push(await readOne(files[i], w)); }
+    const lists = [];
+    for (let i = 0; i < files.length; i++) {
+      if (progress) progress(i + 1, files.length);
+      const w = await newWorker();
+      try { lists.push(await readOne(files[i], w)); } finally { try { await w.terminate(); } catch (e) { /* ignore */ } }
+    }
     return merge(lists);
   }
   return { read: read, merge: merge, cleanName: cleanName, digits: digits, getWorker: getWorker };

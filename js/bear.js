@@ -159,15 +159,20 @@ function bhShotsReview(rows, done) {
   const ov = el('div', 'dlg-ov'), d = el('div', 'dlg wide bhform'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); ov.appendChild(d);
   d.appendChild(el('h2', '', t('bhShotsReview'))); d.appendChild(el('p', 'muted small', t('bhShotsNote')));
   const list = el('div', 'bhsr'), items = []; d.appendChild(list);
-  rows.forEach(function (x) {
+  const items0 = items;
+  function addRow(x) {
     const row = el('div', 'bhsrow'); list.appendChild(row);
-    const sel = document.createElement('select'); [['j', t('bhShotsJoined')], ['o', t('bhShotsOwner')], ['x', t('bhShotsSkip')]].forEach(function (o) { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
-    sel.value = x.owner ? 'o' : 'j'; sel.setAttribute('aria-label', x.n);
+    const sel = document.createElement('select'); sel.title = ''; [['j', t('bhShotsJoined')], ['o', t('bhShotsOwner')], ['x', t('bhShotsSkip')]].forEach(function (o) { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
+    sel.value = x.owner ? 'o' : 'j'; sel.setAttribute('aria-label', x.n || t('bhJoinerName'));
     const nn = Object.assign(document.createElement('input'), { type: 'text', maxLength: 30, value: x.n || '' }); nn.setAttribute('list', 'bhnames'); nn.setAttribute('aria-label', t('bhJoinerName'));
     const dd = Object.assign(document.createElement('input'), { type: 'text', value: x.d == null ? '' : String(x.d) }); dd.setAttribute('aria-label', t('bhDamage'));
     sel.addEventListener('change', function () { if (sel.value === 'o') items.forEach(function (i) { if (i.sel !== sel && i.sel.value === 'o') i.sel.value = 'j'; }); row.classList.toggle('skip', sel.value === 'x'); });
+    if (x.warn || (!x.d && x.n)) dd.classList.add('needs');
+    if (!x.n) nn.classList.add('needs');
     row.appendChild(sel); row.appendChild(nn); row.appendChild(dd); items.push({ sel: sel, nn: nn, dd: dd });
-  });
+  }
+  rows.forEach(addRow);
+  const addp = el('button', 'btn small ghost', t('bhAddPlayer')); addp.type = 'button'; addp.addEventListener('click', function () { addRow({ n: '', d: null, owner: false }); list.lastChild.querySelector('input').focus(); }); d.appendChild(addp);
   const err = el('p', 'msg err'); err.hidden = true; d.appendChild(err);
   const br = el('div', 'btnrow'); d.appendChild(br);
   const cancel = el('button', 'btn ghost', t('bhCancel')); cancel.type = 'button'; cancel.addEventListener('click', function () { ov.remove(); });
@@ -196,11 +201,16 @@ function bhForm(r) {
   d.appendChild(el('h3', '', t('bhRallies'))); const rl = el('div', 'bhrallies'); d.appendChild(rl); const rr = [];
   const known = {}; BH.rows.forEach(function (h) { (h.rallies || []).forEach(function (x) { bhJoiners(x).forEach(function (q) { known[q.n.toLowerCase()] = q.n; }); }); });
   const dl = document.createElement('datalist'); dl.id = 'bhnames'; Object.keys(known).sort().forEach(function (k) { const o = document.createElement('option'); o.value = known[k]; dl.appendChild(o); }); d.appendChild(dl);
-  function addR(x) {
+  const folds = [];
+  function addR(x, open) {
     const blk = el('div', 'bhrb'); rl.appendChild(blk); const n = rr.length + 1;
-    const top = el('div', 'bhrr1'); blk.appendChild(top); top.appendChild(el('b', '', t('bhRally') + ' ' + n));
-    const a = Object.assign(document.createElement('input'), { type: 'text', value: x ? String(x.r) : '', placeholder: t('bhResult') }); a.setAttribute('aria-label', t('bhRally') + ' ' + n + ' ' + t('bhResult')); top.appendChild(a);
-    const js = el('div', 'bhjs'); blk.appendChild(js); const jr = [];
+    const top = el('div', 'bhrr1'); blk.appendChild(top);
+    const tg = el('button', 'bhtg'); tg.type = 'button'; top.appendChild(tg); const body = el('div', 'bhrbody'); blk.appendChild(body);
+    function fold(on) { body.hidden = !on; const cnt = jr.filter(function (p) { return p[0].value.trim() || p[1].value.trim(); }).length; tg.textContent = (on ? '▾ ' : '▸ ') + t('bhRally') + ' ' + n + (on ? '' : ' · ' + cnt + ' · ' + (a.value || '-')); tg.setAttribute('aria-expanded', String(on)); }
+    tg.addEventListener('click', function () { fold(body.hidden); });
+    folds.push(fold);
+    const a = Object.assign(document.createElement('input'), { type: 'text', value: x ? String(x.r) : '', placeholder: t('bhResult') }); a.setAttribute('aria-label', t('bhRally') + ' ' + n + ' ' + t('bhResult')); body.appendChild(a);
+    const js = el('div', 'bhjs'); body.appendChild(js); const jr = [];
     function addJ(q) {
       const row = el('div', 'bhjr'); js.appendChild(row);
       const nn = Object.assign(document.createElement('input'), { type: 'text', maxLength: 30, value: q ? q.n : '', placeholder: t('bhJoinerName') }); nn.setAttribute('list', 'bhnames'); nn.setAttribute('aria-label', t('bhRally') + ' ' + n + ' ' + t('bhJoinerName'));
@@ -225,12 +235,12 @@ function bhForm(r) {
       } catch (e) { msg.textContent = t('bhShotsFail'); msg.hidden = false; }
       sh.disabled = false;
     });
-    blk.appendChild(sh); blk.appendChild(fi); blk.appendChild(msg);
-    const aj = el('button', 'btn small', t('bhAddJoiner')); aj.type = 'button'; aj.addEventListener('click', function () { if (jr.length < 12) addJ(null); }); blk.appendChild(aj);
-    rr.push([a, jr]);
+    body.appendChild(sh); body.appendChild(fi); body.appendChild(msg);
+    const aj = el('button', 'btn small', t('bhAddJoiner')); aj.type = 'button'; aj.addEventListener('click', function () { if (jr.length < 12) addJ(null); }); body.appendChild(aj);
+    rr.push([a, jr]); fold(!!open);
   }
-  ((r && r.rallies) || []).forEach(addR);
-  const ar = el('button', 'btn small', t('bhAddRally')); ar.type = 'button'; ar.addEventListener('click', function () { if (rr.length < 12) addR(null); }); d.appendChild(ar);
+  ((r && r.rallies) || []).forEach(function (x) { addR(x, false); });
+  const ar = el('button', 'btn small', t('bhAddRally')); ar.type = 'button'; ar.addEventListener('click', function () { if (rr.length < 12) { folds.forEach(function (f) { f(false); }); addR(null, true); } }); d.appendChild(ar);
   const err = el('p', 'msg err'); err.hidden = true; err.setAttribute('role', 'alert'); d.appendChild(err);
   const row = el('div', 'btnrow'); d.appendChild(row);
   const no = el('button', 'btn small', t('bhCancel')); no.type = 'button'; const ok = el('button', 'btn dlg-ok', t('bhSave')); ok.type = 'button'; row.appendChild(no); row.appendChild(ok);

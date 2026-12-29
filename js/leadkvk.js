@@ -20,7 +20,7 @@ function klLoad() {
   return API.get('/events?select=' + EV_COLS + '&id=eq.' + q).then(function (x) {
     const ev = x[0]; if (!ev) throw new Error('event not found'); KL.ev = ev;
     return Promise.all([
-      API.get('/kv_regs?select=id,player_name,name_key,prev_name,alliance_id,troops,upgrade,avail,created_at&event_id=eq.' + q + '&order=player_name'),
+      API.get('/kv_regs?select=id,player_name,name_key,prev_name,alliance_id,troops,upgrade,avail,created_at,src,verified&event_id=eq.' + q + '&order=player_name'),
       API.get('/kv_state?select=state&event_id=eq.' + q), API.get('/kv_attendance?select=name_key,player_name,present&event_id=eq.' + q),
       API.rpc('kv_history', { p_community: ev.community_id }), API.rpc('kv_aliases', { p_community: ev.community_id }),
       API.get('/alliances?select=id,tag&community_id=eq.' + encodeURIComponent(ev.community_id)), API.rpc('is_leader', { p_community: ev.community_id }),
@@ -31,7 +31,7 @@ function klLoad() {
     if (!y[6]) throw new Error('not leadership of this server');
     const allies = {}; y[5].forEach(function (a) { allies[a.id] = a.tag; });
     KL.regs = y[0].map(function (r) {
-      return { key: r.name_key, name: r.player_name, prev: r.prev_name || '', ally: allies[r.alliance_id] || '', troops: r.troops, upgrade: r.upgrade || {}, avail: r.avail || 0, at: Date.parse(r.created_at) || 0, id: r.id };
+      return { key: r.name_key, name: r.player_name, prev: r.prev_name || '', ally: allies[r.alliance_id] || '', troops: r.troops, upgrade: r.upgrade || {}, avail: r.avail || 0, at: Date.parse(r.created_at) || 0, id: r.id, quick: r.src === 'quick', verified: r.verified !== false, aid: r.alliance_id };
     });
     const st = (y[1][0] && y[1][0].state) || {};
     KL.state = { rallies: st.rallies || [], overrides: st.overrides || {} };
@@ -39,7 +39,8 @@ function klLoad() {
     KL.rows = (y[3] || []).map(function (r) { return { key: r.name_key, name: r.player_name, present: !!r.present, event: r.event_id }; });
     KL.alias = KVR.aliasMap((y[4] || []).map(function (r) { return { key: r.name_key, prev: r.prev_name }; }));
     KL.published = !!y[7][0]; KL.dirty = false;
-    KL.opps = y[9] || []; kvmLoadMap(y[8][0]);
+    KL.opps = y[9] || []; kvmLoadMap(y[8][0]); KL.allies = y[5];
+    return Promise.all([API.rpc('kq_settings_get', { p_event: KL.id }).catch(function () { return null; }), API.rpc('kq_pending', { p_event: KL.id }).catch(function () { return []; })]).then(function (z) { KL.kq = z[0]; KL.kqPending = z[1] || []; });
   });
 }
 function klHist(includeThis) { return KVR.history(KL.rows.filter(function (r) { return includeThis || r.event !== KL.id; }), KL.alias); }
@@ -119,6 +120,7 @@ function klRegTab(body) {
     patch(Object.assign({ opens_at: a, closes_at: b, settings: settings() }, (ev.status === 'draft' && a ? { status: 'open' } : {})), a && ev.status === 'draft' ? 'Saved. Registration opens at the time you set.' : 'Saved.');
   });
   row.appendChild(open); row.appendChild(close); row.appendChild(save);
+  klQuickCard(body);
   const n = el('div', 'card'); body.appendChild(n);
   n.appendChild(el('strong', '', KL.regs.length + ' registered'));
   n.appendChild(el('p', 'muted', 'Next: choose the rally leaders in "Rallies", then check the automatic teams in "Teams".'));
@@ -126,7 +128,55 @@ function klRegTab(body) {
 function klDefCap() { const n = Number((KL.ev.settings || {}).rally_size); return n >= 1 && n <= 200 ? n : 8; }
 
 /* ---- tab: players */
+/* the optional quick form: a link without accounts. Leadership chooses the alliances. */
+function klQuickCard(body) {
+  const c = el('div', 'card'); body.appendChild(c); c.appendChild(el('strong', '', 'Quick form (optional)'));
+  const q = KL.kq;
+  if (!q) { c.appendChild(el('p', 'hint', 'Not available yet: the database update (migration 034) has not been run.')); return; }
+  c.appendChild(el('p', 'hint', 'A link players open without an account to send their name, alliance, troops and availability. New names wait in the Players tab as "not verified" until you confirm them. A name that is already registered is never changed directly: the new answers wait for you to accept them.'));
+  const picked = {}; (q.alliances || []).forEach(function (id) { picked[id] = true; });
+  c.appendChild(el('label', 'lbl', 'Alliances shown in the form'));
+  const row = el('div', 'chips'); c.appendChild(row);
+  (KL.allies || []).forEach(function (a) { row.appendChild(swChip(a.tag, !!picked[a.id], function () { picked[a.id] = !picked[a.id]; klDraw(); })); });
+  function save(on, newTok) {
+    const ids = Object.keys(picked).filter(function (k) { return picked[k]; });
+    API.rpc('kq_settings_save', { p_event: KL.id, p_enabled: on, p_alliances: ids, p_new_token: !!newTok }).then(function (r) {
+      if (r && r.ok === false) { klSay(r.error === 'no_alliance' ? 'Choose at least one alliance.' : 'Not saved.', 'err'); return klDraw(); }
+      KL.kq = r; klSay(on ? 'Quick form is on.' : 'Quick form is off.'); klDraw();
+    }).catch(function (e) { klSay('Not saved: ' + klErr(e), 'err'); klDraw(); });
+  }
+  const br = el('div', 'btnrow'); c.appendChild(br);
+  const on = el('button', 'btn', q.enabled ? 'Save alliances' : 'Turn the quick form on'); on.type = 'button'; on.addEventListener('click', function () { save(true, false); }); br.appendChild(on);
+  if (q.enabled) {
+    const off = el('button', 'btn ghost', 'Turn off'); off.type = 'button'; off.addEventListener('click', function () { save(false, false); }); br.appendChild(off);
+    const link = location.origin + location.pathname + '#/kq/' + KL.server + '/' + q.token;
+    c.appendChild(el('label', 'lbl', 'Link for the players (server ' + KL.server + ')'));
+    const li = document.createElement('input'); li.type = 'text'; li.readOnly = true; li.value = link; li.setAttribute('aria-label', 'Quick form link'); li.addEventListener('focus', function () { li.select(); }); c.appendChild(li);
+    const b2 = el('div', 'btnrow'); c.appendChild(b2);
+    const cp = el('button', 'btn', 'Copy link'); cp.type = 'button';
+    cp.addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { klSay('Link copied.'); }, function () { li.select(); klSay('Select the link and copy it.'); }); }); b2.appendChild(cp);
+    const nw = el('button', 'btn ghost', 'Replace the link'); nw.type = 'button';
+    nw.addEventListener('click', function () { uiConfirm('Replace the link? The old link stops working at once. Answers already sent stay.', function () { save(true, true); }); }); b2.appendChild(nw);
+  }
+}
+/* answers sent through the quick form for a name that is already registered */
+function klPendingCard(body) {
+  if (!KL.kqPending || !KL.kqPending.length) return;
+  const c = el('div', 'card'); body.appendChild(c); c.appendChild(el('strong', '', KL.kqPending.length + ' proposed change(s) from the quick form'));
+  c.appendChild(el('p', 'hint', 'These names are already registered. Accepting replaces their answers; ignoring keeps what they have.'));
+  const tag = function (id) { const a = (KL.allies || []).filter(function (x) { return x.id === id; })[0]; return a ? a.tag : '?'; };
+  KL.kqPending.forEach(function (p) {
+    const r = el('div', 'card prow'); c.appendChild(r); r.appendChild(el('strong', '', p.player_name + ' · ' + tag(p.alliance_id)));
+    r.appendChild(el('p', 'muted', 'Now: ' + troopsTxt(p.cur_troops || {}) + ' · plays ' + klAvailTxt(p.cur_avail || 0)));
+    r.appendChild(el('p', 'muted', 'New: ' + troopsTxt(p.troops) + ' · plays ' + klAvailTxt(p.avail || 0)));
+    const br = el('div', 'btnrow'); r.appendChild(br);
+    function decide(ok) { API.rpc('kq_decide', { p_change: p.id, p_accept: ok }).then(function () { return klLoad(); }).then(function () { klSay(ok ? 'Accepted.' : 'Ignored.'); klDraw(); }).catch(function (e) { klSay('Failed: ' + klErr(e), 'err'); klDraw(); }); }
+    const a = el('button', 'btn small', 'Accept'); a.type = 'button'; a.addEventListener('click', function () { decide(true); }); br.appendChild(a);
+    const i = el('button', 'btn small ghost', 'Ignore'); i.type = 'button'; i.addEventListener('click', function () { decide(false); }); br.appendChild(i);
+  });
+}
 function klPlayersTab(body) {
+  klPendingCard(body);
   const f = document.createElement('input'); f.type = 'text'; f.placeholder = 'Search name…'; f.value = KL.filter; f.setAttribute('aria-label', 'Search'); body.appendChild(f);
   const list = el('div', 'plist'); body.appendChild(list);
   function fill() {
@@ -135,11 +185,19 @@ function klPlayersTab(body) {
       if (q && p.name.toLowerCase().indexOf(q) === -1 && p.prev.toLowerCase().indexOf(q) === -1) return; n++;
       const g = KVR.castleGroup(p), c = el('div', 'card prow'), top = el('div', 'ev-head');
       top.appendChild(el('strong', '', p.name + (p.ally ? ' · ' + p.ally : ''))); const ch = el('span', 'chip ' + (g === 1 ? 'ok' : g ? '' : 'warn'), g ? 'G' + g : 'Turrets'); ch.title = KVR.TIER_LABEL[g]; top.appendChild(ch); c.appendChild(top);
+      if (p.quick) {
+        const qc = el('span', 'chip ' + (p.verified ? '' : 'warn'), p.verified ? 'Quick form' : 'Quick form · not verified'); top.appendChild(qc);
+      }
       if (p.prev) c.appendChild(el('p', 'muted', 'Before: ' + p.prev));
       c.appendChild(el('p', 'muted', troopsTxt(p.troops)));
       c.appendChild(el('p', 'muted', 'Plays ' + klAvailTxt(p.avail) + (p.avail ? ' · Castle only if it is not full' : '')));
       if (upTxt(p.upgrade)) c.appendChild(el('p', 'muted', upTxt(p.upgrade)));
       c.appendChild(el('p', 'hint', KVR.TIER_LABEL[g]));
+      if (p.quick && !p.verified) {
+        const v = el('button', 'btn small', 'Confirm name'); v.type = 'button';
+        v.addEventListener('click', function () { API.patch('/kv_regs?id=eq.' + encodeURIComponent(p.id), { verified: true }).then(function () { p.verified = true; klSay(p.name + ' confirmed.'); klDraw(); }).catch(function (e) { klSay('Not saved: ' + klErr(e), 'err'); klDraw(); }); });
+        c.appendChild(v);
+      }
       const d = el('button', 'btn small danger', 'Delete'); d.type = 'button';
       d.addEventListener('click', function () {
         uiConfirm('Delete the registration of ' + p.name + '? The player can register again while registration is open.', () => { API.del('/kv_regs?id=eq.' + encodeURIComponent(p.id)).then(function () {

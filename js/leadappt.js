@@ -142,7 +142,7 @@ function laSet(body, app) {
   const qb = el('div', 'row'); c2.appendChild(qb);
   const add = el('button', 'btn ghost', 'Add question'); add.type = 'button'; add.disabled = dis; qb.appendChild(add);
   add.addEventListener('click', function () { let n = 1; const ids = cfg.questions.map(function (x) { return x.id; }); while (ids.indexOf('q' + n) !== -1) n++; cfg.questions.push({ id: 'q' + n, label: 'New question', type: 'number', required: true }); drawQ(); });
-  const tpl = el('button', 'btn ghost', 'Use the server 657 template'); tpl.type = 'button'; tpl.disabled = dis; qb.appendChild(tpl);
+  const tpl = el('button', 'btn ghost', 'Use template'); tpl.type = 'button'; tpl.disabled = dis; qb.appendChild(tpl);
   tpl.addEventListener('click', function () { cfg.questions = JSON.parse(JSON.stringify(LA_TEMPLATE)); drawQ(); });
   /* rules */
   const c3 = el('div', 'card'); body.appendChild(c3); c3.appendChild(el('strong', '', 'Rules for the automatic suggestion'));
