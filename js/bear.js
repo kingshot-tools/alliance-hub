@@ -144,6 +144,11 @@ function bhChart(host, all) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'bhsvg'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', t('bhImproving')); svg.innerHTML = s; c.appendChild(svg);
   svg.addEventListener('click', function (e) { const i = e.target.getAttribute && e.target.getAttribute('data-i'); if (i == null) return; const r = shown[Number(i)]; BH.pick = BH.pick === r.id ? null : r.id; bhDraw(); });
   if (S.avg3 != null || S.trend) { const lg = el('div', 'fdmleg'); [['#3ddc97', t('bhAvg3')], ['#ff6b6b', t('bhTrend')]].forEach(function (x) { const sp = el('span', ''); const d = el('i', 'fdmdot'); d.style.background = x[0]; sp.appendChild(d); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); }); c.appendChild(lg); }
+  if (BH.mode === 'rally') {
+    const most = shown.reduce(function (m, r) { return Math.max(m, (r.rallies || []).length); }, 0), lg2 = el('div', 'fdmleg'); c.appendChild(lg2);
+    for (let k = 0; k < most; k++) { const sp = el('span', ''); const d = el('i', 'fdmdot'); d.style.background = colors[k % 5]; sp.appendChild(d); sp.appendChild(document.createTextNode(t('bhRally') + ' ' + (k + 1))); lg2.appendChild(sp); }
+    const so = el('span', ''); const dg = el('i', 'fdmdot'); dg.style.background = colors[5]; dg.style.opacity = '.6'; so.appendChild(dg); so.appendChild(document.createTextNode(t('bhOther'))); lg2.appendChild(so);
+  }
   const dt = el('div', 'bhpick'); c.appendChild(dt);
   const pr_ = shown.filter(function (r) { return r.id === BH.pick; })[0];
   if (!pr_) dt.appendChild(el('p', 'muted', t('bhTap')));
