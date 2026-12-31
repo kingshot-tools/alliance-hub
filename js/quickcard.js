@@ -15,15 +15,20 @@ function eqCard(body, o) {
   const q = st.q, single = ev.alliance_id || null, allies = single ? st.allies.filter(function (a) { return a.id === single; }) : st.allies;
   c.appendChild(el('p', 'hint', 'A link players open without an account. It asks the same questions as the normal registration. Their answers appear in your list as "Quick form · not verified" until you tap Confirm name. A name that is already registered is never changed from this form. If the player registers with an account later, his quick answer becomes his registration.'));
   const picked = {}; (single ? [single] : (q.alliances || [])).forEach(function (id) { picked[id] = true; });
+  const scope = {}; (q.scope || []).forEach(function (id) { scope[id] = true; });
   if (!single) {
     c.appendChild(el('label', 'lbl', 'Alliances shown in the form'));
     const row = el('div', 'chips'); c.appendChild(row);
-    allies.forEach(function (a) { row.appendChild(swChip(a.tag, !!picked[a.id], function () { picked[a.id] = !picked[a.id]; c.remove(); st.q = Object.assign({}, q, { alliances: Object.keys(picked).filter(function (k) { return picked[k]; }) }); eqCard(body, o); })); });
-  } else c.appendChild(el('p', 'muted', 'Alliance in the form: ' + (allies[0] ? allies[0].tag : '?')));
+    allies.forEach(function (a) {
+      if (scope[a.id]) row.appendChild(swChip(a.tag, !!picked[a.id], function () { picked[a.id] = !picked[a.id]; c.remove(); st.q = Object.assign({}, q, { alliances: Object.keys(picked).filter(function (k) { return picked[k]; }) }); eqCard(body, o); }));
+      else if (picked[a.id]) row.appendChild(el('span', 'chip', a.tag + ' (set by another leader)'));
+    });
+    if (!q.full) c.appendChild(el('p', 'hint', 'You can open the form for your own alliance. The owner of the server can open it for any alliance.'));
+  } else c.appendChild(el('p', 'muted', 'Alliance in the form: ' + (allies[0] ? allies[0].tag : '?') + '. This event belongs to one alliance, so only that alliance uses the form.'));
   function save(on, newTok) {
     const ids = Object.keys(picked).filter(function (k) { return picked[k]; });
     API.rpc('eq_settings_save', { p_event: ev.id, p_enabled: on, p_alliances: ids, p_new_token: !!newTok }).then(function (r) {
-      if (r && r.ok === false) { o.say(r.error === 'no_alliance' ? 'Choose at least one alliance.' : 'Not saved.', 'err'); return; }
+      if (r && r.ok === false) { o.say(r.error === 'no_alliance' ? 'Choose at least one alliance.' : r.error === 'owner_only' ? 'Only the owner of the server can replace the link.' : 'Not saved.', 'err'); return; }
       EQ.cache[ev.id].q = r; o.say(on ? 'Quick form is on.' : 'Quick form is off.'); c.remove(); eqCard(body, o);
     }).catch(function (e) { o.say('Not saved: ' + ((e && e.message) || 'failed'), 'err'); });
   }
@@ -37,7 +42,7 @@ function eqCard(body, o) {
     const b2 = el('div', 'btnrow'); c.appendChild(b2);
     const cp = el('button', 'btn', 'Copy link'); cp.type = 'button';
     cp.addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { o.say('Link copied.'); }, function () { li.select(); o.say('Select the link and copy it.'); }); }); b2.appendChild(cp);
-    const nw = el('button', 'btn ghost', 'Replace the link'); nw.type = 'button';
+    const nw = el('button', 'btn ghost', 'Replace the link'); nw.hidden = !(q.full || single); nw.type = 'button';
     nw.addEventListener('click', function () { uiConfirm('Replace the link? The old link stops working at once. Answers already sent stay.', function () { save(true, true); }); }); b2.appendChild(nw);
   }
   return c;
