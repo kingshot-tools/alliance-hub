@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
 
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, apikey, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
     const gate = await sb.rpc("mp_gate", { p_server: server });
-    if (gate.error || !gate.data || !gate.data.ok) return json({ ok: false, error: (gate.data && gate.data.error) || "not_allowed" }, 403);
+    if (gate.error || !gate.data || !gate.data.ok) return json({ ok: false, error: (gate.data && gate.data.error) || "not_allowed", detail: gate.error ? String(gate.error.message).slice(0, 200) : undefined }, 403);
 
     const include = (Array.isArray(body.include) ? body.include : PARTS).filter((p: string) => PARTS.includes(p));
     const url = `https://api.mightpulse.com/v1/players/${id}?include=${(include.length ? include : ["base"]).join(",")}`;
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     if (!r.ok) return json({ ok: false, error: "upstream", status: r.status });
     const data = await r.json();
     return json({ ok: true, data });
-  } catch (_e) {
-    return json({ ok: false, error: "failed" });
+  } catch (e) {
+    return json({ ok: false, error: "failed", detail: String(e).slice(0, 200) });
   }
 });

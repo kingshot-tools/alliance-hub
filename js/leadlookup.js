@@ -25,9 +25,15 @@ function lkEntries(j) {
   return out.filter(function (e) { return e[0] && !LK_HIDE.test(e[0]) && e[1] !== '' && e[1] != null; });
 }
 function lkGet(entries, re) { for (let i = 0; i < entries.length; i++) if (re.test(entries[i][0])) return entries[i][1]; return null; }
+function lkWhy(r) {
+  const e = r && r.error;
+  if (e === 'network') return 'Cannot reach the lookup function. Check that it is deployed with the exact name mp-lookup.';
+  if (e === 'http') return r.status === 404 ? 'The function mp-lookup was not found. Deploy it with exactly this name.' : (r.status === 401 || r.status === 403) ? 'Supabase refused the call (HTTP ' + r.status + '). Turn "Verify JWT" off on the function.' : 'The function answered HTTP ' + r.status + (r.detail ? ': ' + r.detail : '') + '.';
+  return (LK_ERR[e] || LK_ERR.failed) + (r && r.detail ? ' (' + r.detail + ')' : '');
+}
 function lkCall(id) {
   return fetch(String(APP_CONFIG.supabaseUrl).replace(/\/$/, '') + '/functions/v1/mp-lookup', { method: 'POST', headers: API.headers(), body: JSON.stringify({ server: LK.server, id: id }) })
-    .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'failed' }; }); });
+    .then(function (r) { return r.json().then(function (j) { if (j && j.ok === undefined) { j = { ok: false, error: 'http', status: r.status, detail: j.message || j.msg || j.error || '' }; } return j; }, function () { return { ok: false, error: 'http', status: r.status, detail: '' }; }); }, function () { return { ok: false, error: 'network' }; });
 }
 function renderLeadLookup(server) {
   const app = document.getElementById('app'); app.textContent = '';
@@ -57,7 +63,7 @@ function lkLookup(id) {
   LK.busy = true; LK.msg = null; LK.res = null; lkDraw();
   return lkCall(id).then(function (r) {
     LK.busy = false;
-    if (!r || !r.ok) { LK.msg = LK_ERR[r && r.error] || LK_ERR.failed; return lkDraw(); }
+    if (!r || !r.ok) { LK.msg = lkWhy(r); return lkDraw(); }
     const entries = lkEntries(r.data), meta = r.data || {};
     const old = LK.list.filter(function (x) { return x.governor_id === id; })[0], sel = {};
     if (old && old.paths.length) old.paths.forEach(function (p) { sel[p] = true; });
