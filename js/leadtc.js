@@ -82,7 +82,7 @@ function tlDraw() {
   TL.state = TL.states[TL.leg];
   const app = document.getElementById('app'), keepY = window.scrollY; app.textContent = ''; app.classList.add('wide');
   const back = el('a', 'back', 'Events'); back.href = '#/' + TL.server + '/lead'; app.appendChild(back);
-  const head = el('div', 'ev-head'); head.appendChild(el('h1', '', TL.ev.name)); head.appendChild(el('span', 'chip ' + (TL.ev.status === 'open' || TL.ev.status === 'published' ? 'ok' : ''), TL.ev.status)); app.appendChild(head);
+  const head = el('div', 'ev-head'); head.appendChild(el('h1', '', Shell.evLabel(TL.ev))); head.appendChild(el('span', 'chip ' + (TL.ev.status === 'open' || TL.ev.status === 'published' ? 'ok' : ''), TL.ev.status)); app.appendChild(head);
   const tabs = el('div', 'tabs'); app.appendChild(tabs);
   TL_TABS.concat(TL.admin ? [['route', 'Routes (owner)']] : []).forEach(function (x) {
     const b = el('button', 'tab', x[1] + (x[0] === 'pl' ? ' (' + TL.regs.length + ')' : '')); b.type = 'button'; b.setAttribute('aria-selected', String(TL.tab === x[0]));

@@ -114,6 +114,8 @@ const Shell = {
   isMember: function () { const m = Shell.me[Shell.server]; return !!m && (m.status === 'leader' || m.status === 'approved'); },
   isLeader: function () { const m = Shell.me[Shell.server]; return Shell.isAdmin || (!!m && m.status === 'leader'); },
   allies: function () { return Shell.al[Shell.server] || []; },
+  /* leadership: the alliance of an event before its name, so events with the same name can be told apart */
+  evLabel: function (ev) { const a = ev && ev.alliance_id ? Shell.allies().filter(function (x) { return x.id === ev.alliance_id; })[0] : null; return a && a.tag && String(ev.name).indexOf(a.tag) !== 0 ? a.tag + ' · ' + ev.name : (ev ? ev.name : ''); },
   events: function () { const c = Shell.ev[Shell.server]; return c ? c.list : []; },
   drawBrand: function () {
     const n = Shell.server, co = n ? Shell.co[n] : null, me = n ? Shell.me[n] : null;
@@ -170,7 +172,7 @@ const Shell = {
     if ((n && Shell.isLeader()) || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
     if (n && Shell.isLeader()) {
       link('#/' + n + '/lead', 'lock', t('lnLead'), /\/lead\/?$/.test(h));
-      Shell.events().forEach(function (ev) { link('#/' + n + '/lead/' + ev.id, ev.type === 'swordland' ? 'sword' : ev.type === 'kvk' || ev.type === 'triclash' ? 'chart' : 'flame', ev.name, h.indexOf('/lead/' + ev.id) !== -1, 'sub'); });
+      Shell.events().forEach(function (ev) { link('#/' + n + '/lead/' + ev.id, ev.type === 'swordland' ? 'sword' : ev.type === 'kvk' || ev.type === 'triclash' ? 'chart' : 'flame', Shell.evLabel(ev), h.indexOf('/lead/' + ev.id) !== -1, 'sub'); });
       link('#/' + n + '/lead/schedule', 'clock', t('navSchedule'), /\/lead\/schedule/.test(h), 'sub');
       link('#/' + n + '/lead/buffs', 'spark', t('lnBuffs'), /\/lead\/buffs/.test(h), 'sub');
       link('#/' + n + '/lead/appointments', 'tool', 'Appointments', /\/lead\/appointments/.test(h), 'sub');
@@ -185,7 +187,7 @@ const Shell = {
   drawCrumbs: function () {
     const box = Shell.$('crumbs'), h = Shell.hash, n = Shell.server; box.textContent = '';
     const parts = [[t('navHome'), '#/']]; let m;
-    function evName(id) { const e = Shell.events().filter(function (x) { return x.id === id; })[0]; return e ? e.name : t('navEvent'); }
+    function evName(id) { const e = Shell.events().filter(function (x) { return x.id === id; })[0]; return e ? (location.hash.indexOf('/lead/') !== -1 ? Shell.evLabel(e) : e.name) : t('navEvent'); }
     if (h === '#/admin') parts.push([t('navAdmin')]);
     else if (h === '#/setup') parts.push([t('navSetup')]);
     else if (h === '#/rally') parts.push([t('rcName')]);

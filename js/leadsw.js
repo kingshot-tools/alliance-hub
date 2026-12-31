@@ -59,7 +59,7 @@ function swErr(e) { return e && e.status === 401 ? 'Please log in again.' : (e &
 function drawSL() {
   const app = document.getElementById('app'), keepY = window.scrollY; app.textContent = '';
   const back = el('a', 'back', 'Events'); back.href = '#/' + SL.server + '/lead'; app.appendChild(back);
-  const head = el('div', 'ev-head'); head.appendChild(el('h1', '', SL.ev.name)); head.appendChild(el('span', 'chip ' + (SL.ev.status === 'open' || SL.ev.status === 'published' ? 'ok' : ''), SL.ev.status)); app.appendChild(head);
+  const head = el('div', 'ev-head'); head.appendChild(el('h1', '', Shell.evLabel(SL.ev))); head.appendChild(el('span', 'chip ' + (SL.ev.status === 'open' || SL.ev.status === 'published' ? 'ok' : ''), SL.ev.status)); app.appendChild(head);
   const tabs = el('div', 'tabs'); app.appendChild(tabs);
   [['week', 'Event'], ['players', 'Players (' + SL.answers.filter(function (a) { return a.legion > 0; }).length + ')'], ['teams', 'Teams'], ['plan', 'Plan & Publish']].forEach(function (x) {
     const b = el('button', 'tab', x[1]); b.type = 'button'; b.setAttribute('aria-selected', String(SL.tab === x[0]));

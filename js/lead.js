@@ -48,7 +48,7 @@ function renderLeadHome(server) {
         API.rpc('pl_list', { p_community: r.c.id }).then(function (l) { const n = l.filter(function (p) { return p.status === 'pending'; }).length; pb.textContent = n ? n + ' waiting' : 'none waiting'; pb.className = 'chip ' + (n ? 'warn' : 'ok'); }).catch(function () { pb.remove(); }); }
       r.events.forEach(function (ev) {
         if (ev.alliance_id && !(r.all || r.mine[ev.alliance_id])) return;
-        const card = el('div', 'card ev'); const head = el('div', 'ev-head'); head.appendChild(el('strong', '', ev.name));
+        const card = el('div', 'card ev'); const head = el('div', 'ev-head'); head.appendChild(el('strong', '', Shell.evLabel(ev)));
         head.appendChild(el('span', 'chip ' + (ev.status === 'open' ? 'ok' : ev.status === 'published' ? 'ok' : ''), ev.status)); card.appendChild(head);
         const a = el('a', 'btn', 'Manage'); a.href = '#/' + server + '/lead/' + ev.id; card.appendChild(a);
         box.appendChild(card);
@@ -108,7 +108,7 @@ function say(text, kind) { LE.msg = text ? { text: text, kind: kind || 'ok' } : 
 function drawLE() {
   const app = document.getElementById('app'); const keepY = window.scrollY; app.textContent = '';
   const back = el('a', 'back', 'Events'); back.href = '#/' + LE.server + '/lead'; app.appendChild(back);
-  const head = el('div', 'ev-head'); head.appendChild(el('h1', '', LE.ev.name)); head.appendChild(el('span', 'chip ' + (LE.ev.status === 'open' || LE.ev.status === 'published' ? 'ok' : ''), LE.ev.status)); app.appendChild(head);
+  const head = el('div', 'ev-head'); head.appendChild(el('h1', '', Shell.evLabel(LE.ev))); head.appendChild(el('span', 'chip ' + (LE.ev.status === 'open' || LE.ev.status === 'published' ? 'ok' : ''), LE.ev.status)); app.appendChild(head);
   const tabs = el('div', 'tabs'); app.appendChild(tabs);
   [['reg', 'Registration'], ['pl', 'Players (' + LE.players.length + ')'], ['plan', 'Plan'], ['map', 'Map']].forEach(function (x) {
     const b = el('button', 'tab', x[1]); b.type = 'button'; b.setAttribute('aria-selected', String(LE.tab === x[0]));

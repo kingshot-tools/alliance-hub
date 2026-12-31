@@ -82,7 +82,7 @@ function klRallyName(r, list) {
 function klDraw() {
   const app = document.getElementById('app'), keepY = window.scrollY; app.textContent = ''; app.classList.add('wide');
   const back = el('a', 'back', 'Events'); back.href = '#/' + KL.server + '/lead'; app.appendChild(back);
-  const head = el('div', 'ev-head'); head.appendChild(el('h1', '', KL.ev.name)); head.appendChild(el('span', 'chip ' + (KL.ev.status === 'open' || KL.ev.status === 'published' ? 'ok' : ''), KL.ev.status)); app.appendChild(head);
+  const head = el('div', 'ev-head'); head.appendChild(el('h1', '', Shell.evLabel(KL.ev))); head.appendChild(el('span', 'chip ' + (KL.ev.status === 'open' || KL.ev.status === 'published' ? 'ok' : ''), KL.ev.status)); app.appendChild(head);
   const tabs = el('div', 'tabs'); app.appendChild(tabs);
   KL_TABS.forEach(function (x) {
     const b = el('button', 'tab', x[1] + (x[0] === 'pl' ? ' (' + KL.regs.length + ')' : '')); b.type = 'button'; b.setAttribute('aria-selected', String(KL.tab === x[0]));
