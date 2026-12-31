@@ -174,6 +174,7 @@ const Shell = {
       link('#/' + n + '/lead/schedule', 'clock', t('navSchedule'), /\/lead\/schedule/.test(h), 'sub');
       link('#/' + n + '/lead/buffs', 'spark', t('lnBuffs'), /\/lead\/buffs/.test(h), 'sub');
       link('#/' + n + '/lead/appointments', 'tool', 'Appointments', /\/lead\/appointments/.test(h), 'sub');
+      link('#/' + n + '/lead/lookup', 'users', 'Player lookup', /\/lead\/lookup/.test(h), 'sub');
       link('#/' + n + '/lead/modules', 'tool', 'Modules', /\/lead\/modules/.test(h), 'sub');
       link('#/' + n + '/lead/transfers', 'users', 'Transfers', /\/lead\/transfers/.test(h), 'sub');
       { const pl = link('#/' + n + '/lead/players', 'users', 'Players', /\/lead\/players/.test(h), 'sub'); if (Shell.pend[n]) pl.appendChild(el('span', 'soon', String(Shell.pend[n]))); }
@@ -199,6 +200,7 @@ const Shell = {
       else if (/\/lead\/people\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Leaders']); }
       else if (/\/lead\/transfers\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Transfers']); }
       else if (/\/transfers\/?$/.test(h)) parts.push(['Transfers']);
+      else if (/\/lead\/lookup\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Player lookup']); }
       else if (/\/lead\/appointments\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Appointments']); }
       else if (/\/appointments\/?$/.test(h)) parts.push([t('apNav')]);
       else if (/\/lead\/modules\/?$/.test(h)) { parts.push([t('lnLead'), '#/' + n + '/lead']); parts.push(['Modules']); }

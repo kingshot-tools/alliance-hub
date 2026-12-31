@@ -704,3 +704,10 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .bhsrow select,.bhsrow input{height:44px;box-sizing:border-box;width:100%;min-width:0;padding:0 8px;font-size:14px;line-height:1.2;margin:0}
 .bhsrow input.needs{border-color:#e0a030;box-shadow:0 0 0 1px #e0a030}
 @media(max-width:560px){.bhsrow{grid-template-columns:104px minmax(0,1fr) 112px!important}.bhsrow select{grid-column:auto!important}}
+
+.lkgrp{margin:12px 0;border-top:1px solid var(--line,rgba(128,128,128,.25));padding-top:8px}
+.lkhd{display:flex;gap:12px;align-items:center;margin-bottom:4px}.lkhd .linkbtn{margin-left:0}
+.lkrow,.lkline{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:baseline;padding:3px 0;font-size:.92rem}
+.lkline{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:0}
+.lkk{color:var(--muted,#9fb0c6);overflow-wrap:anywhere}.lkv{font-weight:600;overflow-wrap:anywhere;text-align:right}
+.lkcard{min-height:0}

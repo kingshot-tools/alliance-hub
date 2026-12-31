@@ -19,6 +19,7 @@ function route() {
   else if (/^#\/(?:[0-9]{1,5}\/)?infusion\/?$/.test(h)) { if (!modBlocked('infusion')) renderInfusion(); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/crests\/?$/))) renderLeadCrests(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/appointments\/?$/))) renderLeadAppt(Number(m[1]));
+  else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/lookup\/?$/))) renderLeadLookup(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/appointments\/?$/))) { const sv = Number(m[1]); guard(sv, function () { renderAppointments(sv); }); }
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/modules\/?$/))) renderLeadModules(Number(m[1]));
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/transfers\/?$/))) renderTransfers(Number(m[1]), 'lead');
