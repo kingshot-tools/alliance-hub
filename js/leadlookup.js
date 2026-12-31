@@ -279,19 +279,24 @@ function lkSaved(host) { lkCards(host, LK.list, { title: 'Kept players', redraw:
 function lkCards(host, list, opt) {
   const c = el('div', 'card'); host.appendChild(c); c.appendChild(el('strong', '', opt.title + ' (' + list.length + ')'));
   if (!list.length) { c.appendChild(el('p', 'muted', 'Nothing kept yet.')); return; }
-  const f = document.createElement('input'); f.type = 'search'; f.placeholder = 'Search name or ID'; f.value = LK.filter; f.setAttribute('aria-label', 'Search kept players'); c.appendChild(f);
+  const f = document.createElement('input'); f.type = 'search'; f.placeholder = 'Search name or ID'; f.value = LK.filter; f.setAttribute('aria-label', 'Search kept players'); f.className = 'lksearch'; c.appendChild(f);
   const box = el('div', 'plgrid'); c.appendChild(box);
   function draw() {
     box.textContent = ''; const q = LK.filter.trim().toLowerCase();
     list.filter(function (x) { return !q || (x.name || '').toLowerCase().indexOf(q) !== -1 || x.governor_id.indexOf(q) !== -1; }).forEach(function (x) {
       const r = el('div', 'card prow lkcard'); box.appendChild(r);
-      r.appendChild(el('p', 'muted', 'ID ' + x.governor_id + ' · saved ' + new Date(x.fetched_at).toISOString().slice(0, 10)));
+      const idl = el('p', 'muted', 'ID ' + x.governor_id + ' · saved ' + new Date(x.fetched_at).toISOString().slice(0, 10)); r.appendChild(idl);
       const kv = Object.keys(x.kept || {}).map(function (k) { return [k, x.kept[k]]; }); const sv = LK.refs; lkRich(r, kv, false); LK.refs = sv;
-      if (x.note) r.appendChild(el('p', 'hint', x.note));
-      const br = el('div', 'btnrow'); r.appendChild(br);
+      const wr = r.querySelector('.lkrich'), more = el('div', 'lkmore'); LK.openIds = LK.openIds || {}; const hdr = wr.firstChild;
+      while (hdr.nextSibling) more.appendChild(hdr.nextSibling); wr.appendChild(more);
+      const tg = el('button', 'lktoggle', ''); tg.type = 'button'; hdr.appendChild(tg); hdr.classList.add('lkhdr'); hdr.tabIndex = 0; hdr.setAttribute('role', 'button');
+      function setOpen(o) { LK.openIds[x.id] = o; more.hidden = !o; r.classList.toggle('open', o); tg.textContent = o ? 'Hide' : 'Show'; hdr.setAttribute('aria-expanded', String(o)); }
+      hdr.addEventListener('click', function () { setOpen(!LK.openIds[x.id]); }); hdr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(!LK.openIds[x.id]); } });
+      if (x.note) more.appendChild(el('p', 'hint', x.note));
+      const br = el('div', 'btnrow'); more.appendChild(br);
       const rf = el('button', 'btn small', 'Refresh'); rf.type = 'button'; rf.addEventListener('click', function () { opt.refresh ? opt.refresh(x.governor_id) : (LK.id = x.governor_id, lkLookup(x.governor_id).then(function () { if (LK.res) lkSave(LK.res.entries, LK.res); })); }); br.appendChild(rf);
       const op = el('button', 'btn small ghost', 'Change what is kept'); op.type = 'button'; op.addEventListener('click', function () { opt.open(x.governor_id); }); br.appendChild(op);
-      const dl = el('button', 'btn small danger', 'Delete'); dl.type = 'button'; dl.addEventListener('click', function () { uiConfirm('Delete ' + (x.name || x.governor_id) + ' from the list?', function () { API.rpc('mp_delete', { p_id: x.id }).then(function () { LK.list = LK.list.filter(function (y) { return y.id !== x.id; }); opt.redraw(); }); }); }); br.appendChild(dl);
+      const dl = el('button', 'btn small danger', 'Delete'); dl.type = 'button'; dl.addEventListener('click', function () { uiConfirm('Delete ' + (x.name || x.governor_id) + ' from the list?', function () { API.rpc('mp_delete', { p_id: x.id }).then(function () { LK.list = LK.list.filter(function (y) { return y.id !== x.id; }); opt.redraw(); }); }); }); br.appendChild(dl); setOpen(!!LK.openIds[x.id]);
     });
   }
   f.addEventListener('input', function () { LK.filter = f.value; draw(); }); draw();

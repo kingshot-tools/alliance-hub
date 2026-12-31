@@ -752,3 +752,10 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .kklist{margin-top:6px}@media (min-width:900px){.kklist{columns:2;column-gap:18px}.kklist .kkrow{break-inside:avoid}}
 
 .kkbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}.kkpick{display:flex;flex-direction:column;gap:2px;flex:1;min-width:200px;font-size:.8rem;color:var(--muted,#9fb0c6)}.kkpick.small{flex:0 0 120px;min-width:110px}
+
+.lkcard .lkhdr{cursor:pointer;align-items:center}.lkcard .lktoggle{margin-left:auto;flex:none;background:none;border:1px solid var(--line,rgba(128,128,128,.4));color:inherit;border-radius:8px;padding:4px 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.lkmore{margin-top:8px}.lkmore[hidden]{display:none}
+
+.lksearch{margin-bottom:14px}
+.lkcard .lkhead .lkpic.big{display:block;width:56px;height:56px;flex:none}
+.lkcard>p.muted:first-child{margin-top:0}
