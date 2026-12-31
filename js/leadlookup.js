@@ -4,10 +4,10 @@ const LK = { server: 0, list: [], res: null, id: '', sel: {}, note: '', busy: fa
 const LK_ERR = { not_configured: 'The lookup is not set up yet: the key is missing in Supabase (secret MIGHTPULSE_KEY).', not_allowed: 'Only leadership of this server can use the lookup.', busy: 'Too many lookups in a minute. Wait a little.',
   bad_input: 'Write the governor ID: digits only.', not_found: 'No player with this ID.', rate_limited: 'MightPulse says too many requests. Try again in a minute.', key_rejected: 'MightPulse refused the key. Check the secret in Supabase.',
   upstream: 'MightPulse had a problem. Try again later.', failed: 'The lookup failed. Try again.' };
-const LK_HIDE = /(^|\.)(online|last_active_at|last_login|ok|fresh|age_seconds|cached_at|fid|avatar_url|flag_url|icon|eid|sid|quality_key)$/;
+const LK_HIDE = /(^|\.)(online|last_active_at|last_login|ok|fresh|age_seconds|cached_at|fid|flag_url|eid|sid|quality_key)$/;
 const LK_META = { ok: 1, fresh: 1, age_seconds: 1, cached_at: 1, error: 1, message: 1 };
 function lkFlat(o, pre, out, d) {
-  if (out.length > 900 || d > 6 || o == null) return;
+  if (out.length > 3000 || d > 8 || o == null) return;
   if (Array.isArray(o)) {
     if (o.every(function (x) { return x == null || typeof x !== 'object'; })) { if (o.length) out.push([pre, o.join(', ')]); return; }
     const seen = {}; o.forEach(function (x, i) { let nm = x && typeof x === 'object' ? (x.name || x.nick_name || x.hero || x.hero_name || x.slot_name || x.slot_label || x.title || x.slot || x.type || x.id || i + 1) : i + 1; nm = String(nm).replace(/[\[\]]/g, ''); if (seen[nm]) nm += ' #' + (seen[nm] + 1); seen[nm] = (seen[nm] || 0) + 1; lkFlat(x, pre + '[' + nm + ']', out, d + 1); }); return;
@@ -21,13 +21,16 @@ function lkShow(path, v) {
   return String(v);
 }
 function lkLabel(p) { return p.replace(/_/g, ' ').replace(/\./g, ' › '); }
+const LK_IMG = /(^|\.)(avatar_url|icon|icon_url|image|image_url|img)$/;
+function lkIsUrl(v) { return typeof v === 'string' && /^https:\/\/[^\s]+$/.test(v) && v.length < 400; }
+function lkPic(url, cls) { const i = document.createElement('img'); i.src = url; i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.className = cls || 'lkpic'; i.addEventListener('error', function () { i.style.display = 'none'; }); return i; }
 function lkEntries(j) {
   const root = j && j.data != null ? j.data : j, out = [];
   if (root && root.player && typeof root.player === 'object') {   /* the player block, then the other parts (heroes, ranks, gear, troops) that sit beside it */
     lkFlat(root.player, '', out, 0);
     Object.keys(root).forEach(function (k) { if (k !== 'player' && !LK_META[k]) lkFlat(root[k], k, out, 0); });
   } else lkFlat(root, '', out, 0);
-  return out.filter(function (e) { return e[0] && !LK_HIDE.test(e[0]) && e[1] !== '' && e[1] != null; });
+  return out.filter(function (e) { return e[0] && !LK_HIDE.test(e[0]) && e[1] !== '' && e[1] != null && !(LK_IMG.test(e[0]) && !lkIsUrl(e[1])); });
 }
 function lkGet(entries, re) { for (let i = 0; i < entries.length; i++) if (re.test(entries[i][0])) return entries[i][1]; return null; }
 function lkWhy(r) {
@@ -71,11 +74,11 @@ function lkLookup(id) {
     if (!r || !r.ok) { LK.msg = lkWhy(r); return lkDraw(); }
     const entries = lkEntries(r.data), meta = r.data || {};
     const old = LK.list.filter(function (x) { return x.governor_id === id; })[0], sel = {};
-    if (old && old.paths.length) old.paths.forEach(function (p) { sel[p] = true; });
+    if (old && old.kept && Object.keys(old.kept).length) Object.keys(old.kept).forEach(function (p) { sel[p] = true; });
     else entries.forEach(function (e) {
       const top = e[0].split(/[.\[]/)[0];
-      if (/^(nick_name|kid|power|kills|town_center_level|vip)$/.test(e[0]) || /^alliance\.(abbr|name|rank_label)$/.test(e[0])) sel[e[0]] = true;
-      else if (top === 'heroes' || top === 'gov_gear' || top === 'troops') { if (!/(^|[.\]])(id|icon|eid|sid|skill_levels|star|quality_key)\b/.test(e[0].replace(/^[^.]*\[[^\]]*\]/, ''))) sel[e[0]] = true; }
+      if (/^(nick_name|kid|power|kills|town_center_level|vip|avatar_url)$/.test(e[0]) || /^alliance\.(abbr|name|rank_label)$/.test(e[0])) sel[e[0]] = true;
+      else if (top === 'heroes' || top === 'gov_gear' || top === 'troops') { if (!/(^|[.\]])(id|eid|sid|skill_levels|star|quality_key)\b/.test(e[0].replace(/^[^.]*\[[^\]]*\]/, ''))) sel[e[0]] = true; }
     });
     LK.res = { id: id, entries: entries, raw: r.data, age: meta.age_seconds, name: lkGet(entries, /(^|\.)nick_name$/), kid: lkGet(entries, /(^|\.)kid$/) }; LK.sel = sel; LK.note = old && old.note ? old.note : ''; lkDraw();
   }).catch(function () { LK.busy = false; LK.msg = LK_ERR.failed; lkDraw(); });
@@ -102,6 +105,7 @@ function lkNode(o, path) {
   const chips = el('div', 'lkchips'); box.appendChild(chips);
   keys.forEach(function (k) {
     const v = o[k]; const full = (path ? path + '.' : '') + k;
+    if (LK_IMG.test(k) && lkIsUrl(v)) { box.insertBefore(lkPic(v, k === 'avatar_url' ? 'lkpic big' : 'lkpic'), box.firstChild); return; }
     if (v != null && typeof v === 'object') { const sub = el('div', 'lksub'); sub.appendChild(el('b', '', lkLabel(k))); sub.appendChild(lkNode(v, full)); box.appendChild(sub); }
     else { const c = el('span', 'lkchip'); c.appendChild(el('i', '', lkLabel(k))); c.appendChild(document.createTextNode(lkShow(k, v))); chips.appendChild(c); }
   });
@@ -116,6 +120,7 @@ function lkBlockView(b, vals) {   /* b.items = [path, value]; vals = what to sho
 }
 function lkResult(host) {
   const R = LK.res, c = el('div', 'card'); host.appendChild(c);
+  const av = lkGet(R.entries, /(^|\.)avatar_url$/); if (av && lkIsUrl(av)) c.appendChild(lkPic(av, 'lkpic big'));
   c.appendChild(el('strong', '', (R.name || 'Governor ' + R.id) + (R.kid != null ? ' · kingdom ' + R.kid : '') + ' · ID ' + R.id));
   if (R.age != null) c.appendChild(el('p', 'hint', 'Data age: ' + Math.round(Number(R.age) / 60) + ' min. Tick the blocks you want to keep; "Pick fields" lets you keep only part of a block.'));
   if (!R.entries.length) { c.appendChild(el('p', 'muted', 'MightPulse returned nothing to keep for this player.')); return; }
@@ -149,10 +154,10 @@ function lkSave(entries, R) {
   const paths = Object.keys(LK.sel).filter(function (p) { return entries.some(function (e) { return e[0] === p; }); });
   if (!paths.length) { LK.msg = 'Tick at least one piece of information.'; return lkDraw(); }
   const kept = {}; entries.forEach(function (e) { if (LK.sel[e[0]]) kept[e[0]] = e[1]; });
-  return API.rpc('mp_save', { p_server: LK.server, p_governor: R.id, p_name: R.name == null ? null : String(R.name), p_kid: R.kid != null && isFinite(Number(R.kid)) ? Number(R.kid) : null, p_kept: kept, p_paths: paths, p_note: LK.note || null }).then(function (r) {
-    if (r && r.ok === false) { LK.msg = r.error === 'full' ? 'The list is full (2000).' : 'Not saved.'; return lkDraw(); }
-    return API.rpc('mp_list', { p_server: LK.server }).then(function (l) { LK.list = l || []; LK.res = null; LK.id = ''; LK.msg = null; lkDraw(); });
-  }).catch(function (e) { LK.msg = 'Not saved: ' + (e.message || ''); lkDraw(); });
+  return API.rpc('mp_save', { p_server: LK.server, p_governor: R.id, p_name: R.name == null ? null : String(R.name), p_kid: R.kid != null && isFinite(Number(R.kid)) ? Number(R.kid) : null, p_kept: kept, p_paths: [], p_note: LK.note || null }).then(function (r) {
+    if (r && r.ok === false) { LK.msg = r.error === 'full' ? 'The list is full (2000).' : r.error === 'too_big' ? 'Too much ticked to save. Untick some blocks (or run migration 036 in Supabase).' : 'Not saved (' + (r.error || 'unknown') + ').'; lkDraw(); return window.scrollTo(0, 0); }
+    return API.rpc('mp_list', { p_server: LK.server }).then(function (l) { LK.list = l || []; LK.res = null; LK.id = ''; LK.msg = null; lkDraw(); window.scrollTo(0, 0); });
+  }).catch(function (e) { LK.msg = 'Not saved: ' + (e.message || e.code || 'unknown error'); lkDraw(); window.scrollTo(0, 0); });
 }
 function lkSaved(host) {
   const c = el('div', 'card'); host.appendChild(c); c.appendChild(el('strong', '', 'Kept players (' + LK.list.length + ')'));
@@ -163,9 +168,10 @@ function lkSaved(host) {
     box.textContent = ''; const q = LK.filter.trim().toLowerCase();
     LK.list.filter(function (x) { return !q || (x.name || '').toLowerCase().indexOf(q) !== -1 || x.governor_id.indexOf(q) !== -1; }).forEach(function (x) {
       const r = el('div', 'card prow lkcard'); box.appendChild(r);
+      if (x.kept && lkIsUrl(x.kept.avatar_url)) r.appendChild(lkPic(x.kept.avatar_url, 'lkpic big'));
       r.appendChild(el('strong', '', (x.name || 'Governor') + (x.kid != null ? ' · K' + x.kid : '')));
       r.appendChild(el('p', 'muted', 'ID ' + x.governor_id + ' · ' + new Date(x.fetched_at).toISOString().slice(0, 10)));
-      const kv = Object.keys(x.kept || {}).filter(function (k) { return !/(^|\.)nick_name$/.test(k); }).map(function (k) { return [k, x.kept[k]]; });
+      const kv = Object.keys(x.kept || {}).filter(function (k) { return !/(^|\.)(nick_name|avatar_url)$/.test(k); }).map(function (k) { return [k, x.kept[k]]; });
       lkBlocks(kv).forEach(function (b) { const w = el('div', 'lkbx on'); w.appendChild(el('strong', 'lkbt', b.group === 'player' ? 'Player' : lkLabel(b.group) + (b.id.indexOf('[') !== -1 ? ' · ' + b.title : ''))); w.appendChild(lkBlockView(b, b.items)); r.appendChild(w); });
       if (x.note) r.appendChild(el('p', 'hint', x.note));
       const br = el('div', 'btnrow'); r.appendChild(br);

@@ -722,3 +722,6 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .lkchip{background:rgba(128,150,190,.16);border-radius:999px;padding:2px 9px;font-size:.84rem;font-weight:600}.lkchip i{font-style:normal;font-weight:400;color:var(--muted,#9fb0c6);margin-right:5px}
 .lksub{margin:3px 0 3px 6px}.lksub>b{font-size:.8rem;color:var(--muted,#9fb0c6);font-weight:600}
 .lkpick{margin-top:4px}.lkpick>summary{cursor:pointer;font-size:.85rem;color:var(--muted,#9fb0c6)}
+
+.lkpic{width:40px;height:40px;border-radius:8px;object-fit:cover;vertical-align:middle;margin:0 6px 4px 0}.lkpic.big{width:64px;height:64px;border-radius:50%;display:block;margin-bottom:6px}
+.lkrow .lkv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50%}
