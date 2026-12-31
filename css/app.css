@@ -711,3 +711,4 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .lkline{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:0}
 .lkk{color:var(--muted,#9fb0c6);overflow-wrap:anywhere}.lkv{font-weight:600;overflow-wrap:anywhere;text-align:right}
 .lkcard{min-height:0}
+.lkgrp>summary{cursor:pointer;font-weight:700;padding:6px 0}
