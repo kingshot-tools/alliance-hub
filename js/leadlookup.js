@@ -46,7 +46,7 @@ function lkCall(id) {
 function renderLeadLookup(server) {
   const app = document.getElementById('app'); app.textContent = '';
   leadGate(app, function () {
-    LK.server = server; LK.res = null; LK.msg = null; app.classList.add('wide');
+    LK.server = server; LK.res = null; LK.msg = null; LK.after = null; app.classList.add('wide');
     const bk = el('a', 'back', 'Leadership'); bk.href = '#/' + server + '/lead'; app.appendChild(bk);
     app.appendChild(el('h1', '', 'Player lookup')); const host = el('div'); host.id = 'lkhost'; app.appendChild(host); host.appendChild(el('p', 'muted', t('loading')));
     API.rpc('mp_list', { p_server: server }).then(function (l) { LK.list = l || []; lkDraw(); })
@@ -66,12 +66,7 @@ function lkDraw() {
   if (LK.res) lkResult(host);
   lkSaved(host);
 }
-function lkLookup(id) {
-  if (!/^[0-9]{3,12}$/.test(id)) { LK.msg = LK_ERR.bad_input; return lkDraw(); }
-  LK.busy = true; LK.msg = null; LK.res = null; lkDraw();
-  return lkCall(id).then(function (r) {
-    LK.busy = false;
-    if (!r || !r.ok) { LK.msg = lkWhy(r); return lkDraw(); }
+function lkBuild(r, id) {
     const entries = lkEntries(r.data), meta = r.data || {};
     const old = LK.list.filter(function (x) { return x.governor_id === id; })[0], sel = {};
     if (old && old.kept && Object.keys(old.kept).length) Object.keys(old.kept).forEach(function (p) { sel[p] = true; });
@@ -80,7 +75,20 @@ function lkLookup(id) {
       if (/^(nick_name|kid|power|kills|town_center_level|vip|avatar_url)$/.test(e[0]) || /^alliance\.(abbr|name|rank_label)$/.test(e[0])) sel[e[0]] = true;
       else if (top === 'heroes' || top === 'gov_gear' || top === 'troops') { if (!/(^|[.\]])(id|eid|sid|skill_levels|star|quality_key)\b/.test(e[0].replace(/^[^.]*\[[^\]]*\]/, ''))) sel[e[0]] = true; }
     });
-    LK.res = { id: id, entries: entries, raw: r.data, age: meta.age_seconds, name: lkGet(entries, /(^|\.)nick_name$/), kid: lkGet(entries, /(^|\.)kid$/) }; LK.sel = sel; LK.note = old && old.note ? old.note : ''; lkDraw();
+    LK.res = { id: id, entries: entries, raw: r.data, age: meta.age_seconds, name: lkGet(entries, /(^|\.)nick_name$/), kid: lkGet(entries, /(^|\.)kid$/) }; LK.sel = sel; LK.note = old && old.note ? old.note : '';
+}
+function lkOpen(id, host, after) {
+  LK.after = after; LK.msg = null; host.textContent = ''; host.appendChild(el('p', 'muted', 'Looking up…'));
+  return lkCall(id).then(function (r) { host.textContent = ''; if (!r || !r.ok) { host.appendChild(el('p', 'msg err', lkWhy(r))); return; } lkBuild(r, id); lkResult(host); }).catch(function () { host.textContent = ''; host.appendChild(el('p', 'msg err', LK_ERR.failed)); });
+}
+function lkRe() { if (LK.after) return LK.after(); lkDraw(); return window.scrollTo(0, 0); }
+function lkLookup(id) {
+  if (!/^[0-9]{3,12}$/.test(id)) { LK.msg = LK_ERR.bad_input; return lkDraw(); }
+  LK.busy = true; LK.msg = null; LK.res = null; lkDraw();
+  return lkCall(id).then(function (r) {
+    LK.busy = false;
+    if (!r || !r.ok) { LK.msg = lkWhy(r); return lkDraw(); }
+    lkBuild(r, id); lkDraw();
   }).catch(function () { LK.busy = false; LK.msg = LK_ERR.failed; lkDraw(); });
 }
 /* ---- reading the data as blocks: player, alliance, one block per hero / gear piece / troop line ... ---- */
@@ -253,35 +261,37 @@ function lkResult(host) {
     });
   });
   c.appendChild(el('label', 'lbl', 'Note (optional)')); const nt = document.createElement('input'); nt.type = 'text'; nt.maxLength = 300; nt.value = LK.note; nt.addEventListener('input', function () { LK.note = nt.value; }); c.appendChild(nt);
+  if (LK.after && LK.msg) c.appendChild(el('p', 'msg err', LK.msg));
   const br = el('div', 'btnrow'); c.appendChild(br);
   const sv = el('button', 'btn', 'Save the ticked information'); sv.type = 'button'; sv.addEventListener('click', function () { lkSave(R.entries, R); }); br.appendChild(sv);
   const rw = el('button', 'btn ghost small', 'Copy raw data'); rw.type = 'button'; rw.addEventListener('click', function () { try { navigator.clipboard.writeText(JSON.stringify(R.raw, null, 1)); rw.textContent = 'Copied'; } catch (e) { rw.textContent = 'Not copied'; } }); br.appendChild(rw);
 }
 function lkSave(entries, R) {
   const paths = Object.keys(LK.sel).filter(function (p) { return entries.some(function (e) { return e[0] === p; }); });
-  if (!paths.length) { LK.msg = 'Tick at least one piece of information.'; return lkDraw(); }
+  if (!paths.length) { LK.msg = 'Tick at least one piece of information.'; return lkRe(); }
   const kept = {}; entries.forEach(function (e) { if (LK.sel[e[0]]) kept[e[0]] = e[1]; });
   return API.rpc('mp_save', { p_server: LK.server, p_governor: R.id, p_name: R.name == null ? null : String(R.name), p_kid: R.kid != null && isFinite(Number(R.kid)) ? Number(R.kid) : null, p_kept: kept, p_paths: [], p_note: LK.note || null }).then(function (r) {
-    if (r && r.ok === false) { LK.msg = r.error === 'full' ? 'The list is full (2000).' : r.error === 'too_big' ? 'Too much ticked to save. Untick some blocks (or run migration 036 in Supabase).' : 'Not saved (' + (r.error || 'unknown') + ').'; lkDraw(); return window.scrollTo(0, 0); }
-    return API.rpc('mp_list', { p_server: LK.server }).then(function (l) { LK.list = l || []; LK.res = null; LK.id = ''; LK.msg = null; lkDraw(); window.scrollTo(0, 0); });
-  }).catch(function (e) { LK.msg = 'Not saved: ' + (e.message || e.code || 'unknown error'); lkDraw(); window.scrollTo(0, 0); });
+    if (r && r.ok === false) { LK.msg = r.error === 'full' ? 'The list is full (2000).' : r.error === 'too_big' ? 'Too much ticked to save. Untick some blocks (or run migration 036 in Supabase).' : 'Not saved (' + (r.error || 'unknown') + ').'; return lkRe(); }
+    return API.rpc('mp_list', { p_server: LK.server }).then(function (l) { LK.list = l || []; LK.res = null; LK.id = ''; LK.msg = null; return lkRe(); });
+  }).catch(function (e) { LK.msg = 'Not saved: ' + (e.message || e.code || 'unknown error'); return lkRe(); });
 }
-function lkSaved(host) {
-  const c = el('div', 'card'); host.appendChild(c); c.appendChild(el('strong', '', 'Kept players (' + LK.list.length + ')'));
-  if (!LK.list.length) { c.appendChild(el('p', 'muted', 'Nothing kept yet.')); return; }
+function lkSaved(host) { lkCards(host, LK.list, { title: 'Kept players', redraw: lkDraw, open: function (id) { LK.id = id; lkLookup(id).then(function () { window.scrollTo(0, 0); }); } }); }
+function lkCards(host, list, opt) {
+  const c = el('div', 'card'); host.appendChild(c); c.appendChild(el('strong', '', opt.title + ' (' + list.length + ')'));
+  if (!list.length) { c.appendChild(el('p', 'muted', 'Nothing kept yet.')); return; }
   const f = document.createElement('input'); f.type = 'search'; f.placeholder = 'Search name or ID'; f.value = LK.filter; f.setAttribute('aria-label', 'Search kept players'); c.appendChild(f);
   const box = el('div', 'plgrid'); c.appendChild(box);
   function draw() {
     box.textContent = ''; const q = LK.filter.trim().toLowerCase();
-    LK.list.filter(function (x) { return !q || (x.name || '').toLowerCase().indexOf(q) !== -1 || x.governor_id.indexOf(q) !== -1; }).forEach(function (x) {
+    list.filter(function (x) { return !q || (x.name || '').toLowerCase().indexOf(q) !== -1 || x.governor_id.indexOf(q) !== -1; }).forEach(function (x) {
       const r = el('div', 'card prow lkcard'); box.appendChild(r);
-      r.appendChild(el('p', 'muted', 'ID ' + x.governor_id + ' · ' + new Date(x.fetched_at).toISOString().slice(0, 10)));
+      r.appendChild(el('p', 'muted', 'ID ' + x.governor_id + ' · saved ' + new Date(x.fetched_at).toISOString().slice(0, 10)));
       const kv = Object.keys(x.kept || {}).map(function (k) { return [k, x.kept[k]]; }); const sv = LK.refs; lkRich(r, kv, false); LK.refs = sv;
       if (x.note) r.appendChild(el('p', 'hint', x.note));
       const br = el('div', 'btnrow'); r.appendChild(br);
-      const rf = el('button', 'btn small', 'Refresh'); rf.type = 'button'; rf.addEventListener('click', function () { LK.id = x.governor_id; lkLookup(x.governor_id).then(function () { if (LK.res) lkSave(LK.res.entries, LK.res); }); }); br.appendChild(rf);
-      const op = el('button', 'btn small ghost', 'Change what is kept'); op.type = 'button'; op.addEventListener('click', function () { LK.id = x.governor_id; lkLookup(x.governor_id); window.scrollTo(0, 0); }); br.appendChild(op);
-      const dl = el('button', 'btn small danger', 'Delete'); dl.type = 'button'; dl.addEventListener('click', function () { uiConfirm('Delete ' + (x.name || x.governor_id) + ' from the list?', function () { API.rpc('mp_delete', { p_id: x.id }).then(function () { LK.list = LK.list.filter(function (y) { return y.id !== x.id; }); lkDraw(); }); }); }); br.appendChild(dl);
+      const rf = el('button', 'btn small', 'Refresh'); rf.type = 'button'; rf.addEventListener('click', function () { opt.refresh ? opt.refresh(x.governor_id) : (LK.id = x.governor_id, lkLookup(x.governor_id).then(function () { if (LK.res) lkSave(LK.res.entries, LK.res); })); }); br.appendChild(rf);
+      const op = el('button', 'btn small ghost', 'Change what is kept'); op.type = 'button'; op.addEventListener('click', function () { opt.open(x.governor_id); }); br.appendChild(op);
+      const dl = el('button', 'btn small danger', 'Delete'); dl.type = 'button'; dl.addEventListener('click', function () { uiConfirm('Delete ' + (x.name || x.governor_id) + ' from the list?', function () { API.rpc('mp_delete', { p_id: x.id }).then(function () { LK.list = LK.list.filter(function (y) { return y.id !== x.id; }); opt.redraw(); }); }); }); br.appendChild(dl);
     });
   }
   f.addEventListener('input', function () { LK.filter = f.value; draw(); }); draw();
