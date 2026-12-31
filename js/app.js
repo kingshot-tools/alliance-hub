@@ -7,6 +7,7 @@ function route() {
   if (typeof rcLeave === 'function' && !/^#\/(?:[0-9]{1,5}\/)?rally\/?$/.test(h)) rcLeave();
   let m;
   if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?e\/([0-9a-f-]{36})$/i))) { const ev = m[2], sv = m[1] ? Number(m[1]) : null; guard(sv, function () { renderRegister(ev, sv); }); }
+  else if ((m = h.match(/^#\/q\/([0-9]{1,5})\/([0-9a-f]{32})\/?$/))) renderQuickEv(Number(m[1]), m[2]);
   else if ((m = h.match(/^#\/kq\/([0-9]{1,5})\/([0-9a-f]{32})\/?$/))) renderKvQuick(Number(m[1]), m[2]);
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/schedule(?:\/([^/]+))?\/?$/))) renderLeadSchedule(Number(m[1]), m[2] ? decodeURIComponent(m[2]) : null);
   else if ((m = h.match(/^#\/([0-9]{1,5})\/schedule(?:\/([^/]+))?\/?$/))) { const sv = Number(m[1]), tg = m[2] ? decodeURIComponent(m[2]) : null; guard(sv, function () { renderSchedule(sv, tg); }); }

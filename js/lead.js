@@ -1,6 +1,6 @@
 /* lead.js - leadership screens (English only): event list, registration settings, players, plan editor. */
 const EV_COLS = 'id,community_id,alliance_id,type,name,status,opens_at,closes_at,settings';
-const REG_COLS = 'id,player_name,alliance_id,avail_all,hours,teleport,objective,troops,created_at';
+const REG_COLS = 'id,player_name,name_key,alliance_id,avail_all,hours,teleport,objective,troops,created_at,src,verified';
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
 function tgTxt(n) { return n === 0 ? 'TC30' : 'TG' + n; }
 function availTxt(r) { return r.avail_all ? 'All the time' : (r.hours.length ? 'Hours ' + r.hours.slice().sort().join(',') : 'No hours') + (r.teleport ? ' + teleport' : ''); }
@@ -148,6 +148,7 @@ function drawRegTab(body) {
   const link = location.origin + location.pathname + '#/' + LE.server + '/e/' + ev.id;
   const lc = el('div', 'card'); body.appendChild(lc); lc.appendChild(el('strong', '', 'Link for players')); lc.appendChild(el('p', 'linkbox', link));
   const cp = el('button', 'btn', 'Copy link'); cp.type = 'button'; cp.addEventListener('click', function () { try { navigator.clipboard.writeText(link); say('Link copied.'); drawLE(); } catch (e) {} }); lc.appendChild(cp);
+  eqCard(body, { ev: ev, server: LE.server, say: function (m, k) { say(m, k); } });
 }
 
 /* ---- tab: players */
@@ -160,6 +161,7 @@ function drawPlayersTab(body) {
       if (q && p.name.toLowerCase().indexOf(q) === -1) return; n++;
       const c = el('div', 'card prow'); const top = el('div', 'ev-head');
       const nm = el('span', 'nmgrp'); nm.appendChild(Faces.el(LE.server, KVR.key(p.name), p.name)); nm.appendChild(el('strong', '', p.name + ' · ' + p.ally)); top.appendChild(nm); top.appendChild(el('span', 'chip ' + (p.obj === 'max' ? 'ok' : 'warn'), p.obj === 'max' ? 'Maximum' : 'Minimum')); c.appendChild(top);
+      eqMark(top, p.raw, LE.ev, function () { fill(); });
       c.appendChild(el('p', 'muted', availTxt(p.raw))); c.appendChild(el('p', 'muted', troopsTxt(p.raw.troops)));
       const d = el('button', 'btn small danger', 'Delete'); d.type = 'button';
       d.addEventListener('click', function () {

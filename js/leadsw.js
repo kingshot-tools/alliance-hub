@@ -15,7 +15,7 @@ function loadSL() {
     const ev = x[0]; if (!ev) throw new Error('event not found'); SL.ev = ev;
     const pq = '/sw_power?select=id,name_key,power&community_id=eq.' + encodeURIComponent(ev.community_id) + '&alliance_id=' + (ev.alliance_id ? 'eq.' + encodeURIComponent(ev.alliance_id) : 'is.null');
     return Promise.all([
-      API.get('/sw_answers?select=id,player_name,name_key,legion,tele,squad,by_leader&event_id=eq.' + q + '&order=player_name'), API.get(pq),
+      API.get('/sw_answers?select=id,player_name,name_key,legion,tele,squad,by_leader,src,verified&event_id=eq.' + q + '&order=player_name'), API.get(pq),
       API.get('/sw_state?select=state&event_id=eq.' + q), API.rpc('can_manage', { p_community: ev.community_id, p_alliance: ev.alliance_id })
     ]);
   }).then(function (y) {
@@ -126,6 +126,7 @@ function swWeekTab(body) {
   SL.weekSave = function () { patch(); };
   row.appendChild(open); row.appendChild(close);
   const link = location.origin + location.pathname + '#/' + SL.server + '/e/' + ev.id;
+  eqCard(body, { ev: ev, server: SL.server, say: swSay });
   const lk = el('div', 'card'); body.appendChild(lk); lk.appendChild(el('strong', '', 'Link for players')); lk.appendChild(el('p', 'linkbox', link));
   const cp = el('button', 'btn', 'Copy link'); cp.type = 'button'; cp.addEventListener('click', function () { try { navigator.clipboard.writeText(link); swSay('Link copied.'); drawSL(); } catch (e) {} }); lk.appendChild(cp);
 }
@@ -144,7 +145,7 @@ function swPlayersTab(body) {
     tl.value = '3'; lg.addEventListener('change', function () { tl.hidden = lg.value === '0'; }); row.appendChild(lg); row.appendChild(tl);
     return function () { return { legion: Number(lg.value), tele: lg.value === '0' ? null : Number(tl.value) }; };
   }, function (name, x) { return API.rpc('sw_leader_add', { p_event: SL.id, p_name: name, p_legion: x.legion, p_tele: x.tele, p_squad: 0 }); }, function (name) {
-    return API.get('/sw_answers?select=id,player_name,name_key,legion,tele,squad,by_leader&event_id=eq.' + encodeURIComponent(SL.id) + '&order=player_name').then(function (rows) { SL.answers = rows; swSay(name + ' added. Type his power below.'); drawSL(); });
+    return API.get('/sw_answers?select=id,player_name,name_key,legion,tele,squad,by_leader,src,verified&event_id=eq.' + encodeURIComponent(SL.id) + '&order=player_name').then(function (rows) { SL.answers = rows; swSay(name + ' added. Type his power below.'); drawSL(); });
   });
   const top = el('div', 'card'); body.appendChild(top);
   top.appendChild(el('strong', '', all.length + ' answers'));
@@ -159,7 +160,7 @@ function swPlayersTab(body) {
   if (!rows.length) list.appendChild(el('p', 'muted', all.length ? 'Nobody in this list.' : 'No answers yet.'));
   rows.forEach(function (a) {
     const r = el('div', 'card lrow'); list.appendChild(r);
-    r.appendChild(Faces.el(SL.server, a.name_key, a.player_name)); r.appendChild(el('span', 'lname', a.player_name)); if (a.by_leader) r.appendChild(el('span', 'chip', 'Added by leadership'));
+    r.appendChild(Faces.el(SL.server, a.name_key, a.player_name)); r.appendChild(el('span', 'lname', a.player_name)); if (a.by_leader) r.appendChild(el('span', 'chip', 'Added by leadership')); eqMark(r, a, SL.ev, drawSL);
     r.appendChild(el('span', 'chip ' + (a.legion ? 'ok' : ''), a.legion ? 'Legion ' + a.legion : 'Not present'));
     if (a.legion) r.appendChild(el('span', 'muted', 'Teleports ' + SW_TELE[a.tele] + (Number(a.squad) ? ' · squad ' + shortPow(Number(a.squad)) : '')));
     if (a.legion) {

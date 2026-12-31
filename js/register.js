@@ -41,7 +41,7 @@ function renderRegister(eventId, server) {
           } else writeStore(eventId, null);
         }).catch(function () {});
       }
-    }).then(function () { if (location.hash.indexOf(eventId) !== -1) drawRegister(app); });
+    }).then(function () { return ptPrefill(RS, RS.server || server); }).then(function () { if (location.hash.indexOf(eventId) !== -1) drawRegister(app); });
   }).catch(function (e) { app.textContent = ''; app.appendChild(loadFail(e)); });
 }
 
@@ -115,7 +115,7 @@ function drawRegister(app) {
     si.addEventListener('change', function () { RS.troops[x[0]].tier = si.value === '' ? undefined : Number(si.value); });
     row.appendChild(sg); row.appendChild(si); tr.appendChild(row);
   });
-  c.appendChild(tr); right.appendChild(c);
+  c.appendChild(tr); ptFormExtras(RS, c); right.appendChild(c);
 
   const msg = el('p', 'msg' + (RS.msg ? ' ' + RS.msg.kind : ''), RS.msg ? RS.msg.text : ''); msg.setAttribute('role', 'status'); msg.hidden = !RS.msg;
   const send = el('button', 'send', RS.busy ? t('fSending') : RS.saved ? t('rgUpdate') : t('fSend')); send.type = 'submit'; send.disabled = !open || RS.busy;
@@ -150,7 +150,7 @@ function submitRegister(trapValue) {
     RS.busy = false;
     if (r && r.ok) {
       if (r.token && r.token !== 'x') { RS.token = r.token; writeStore(RS.eventId, { name: name, token: r.token }); RS.saved = name; }
-      regMsg(r.updated || wasUpdate ? 'rgUpdated' : 'rgSaved', 'ok');
+      regMsg(r.updated || wasUpdate ? 'rgUpdated' : 'rgSaved', 'ok'); ptAfterRegister(RS, RS.server, tp);
     } else regMsg(REG_ERR[r && r.error] || 'fErrOther');
     drawRegister(document.getElementById('app'));
   }).catch(function () { RS.busy = false; regMsg('fErrNet'); drawRegister(document.getElementById('app')); });

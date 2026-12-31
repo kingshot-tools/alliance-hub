@@ -15,7 +15,7 @@ function tlLoad() {
   return API.get('/events?select=' + EV_COLS + '&id=eq.' + q).then(function (x) {
     const ev = x[0]; if (!ev) throw new Error('event not found'); TL.ev = ev;
     return Promise.all([
-      API.get('/tc_regs?select=id,player_name,name_key,created_at,by_leader,legion&event_id=eq.' + q + '&order=player_name'), API.get('/tc_state?select=state&event_id=eq.' + q),
+      API.get('/tc_regs?select=id,player_name,name_key,created_at,by_leader,legion,src,verified&event_id=eq.' + q + '&order=player_name'), API.get('/tc_state?select=state&event_id=eq.' + q),
       API.rpc('tc_strengths', { p_event: TL.id }), API.get('/tc_published?select=published_at&event_id=eq.' + q), API.get('/tc_routes?select=edges&id=eq.1'),
       API.rpc('is_admin_me', {}).catch(function () { return false; })
     ]);
@@ -31,7 +31,7 @@ function tlLoad() {
     TL.edges = y[4][0] ? y[4][0].edges : null; TCM.setEdges(TL.edges);
   });
 }
-function tlRegRow(r) { return { id: r.id, name: r.player_name, key: r.name_key, by: !!r.by_leader, leg: Number(r.legion) || 1 }; }
+function tlRegRow(r) { return { id: r.id, name: r.player_name, key: r.name_key, name_key: r.name_key, src: r.src, verified: r.verified, by: !!r.by_leader, leg: Number(r.legion) || 1 }; }
 function tlRegsLeg(leg) { return TL.regs.filter(function (r) { return r.leg === (leg || TL.leg); }); }
 function tlLegName(i) { const h = ((TL.ev.settings || {}).hours || [])[i - 1]; return 'Legion ' + i + (h ? ' · ' + h + ' UTC' : ''); }
 function tlLegBar(parent) {
@@ -116,6 +116,7 @@ function tlRegTab(body) {
   hs.addEventListener('click', function () { patch({ settings: Object.assign({}, ev.settings || {}, { hours: hi.map(function (x) { return x.value.trim(); }) }) }, 'Hours saved.'); });
   const n = el('div', 'card'); body.appendChild(n); n.appendChild(el('strong', '', TL.regs.length + ' registered (Legion 1: ' + tlRegsLeg(1).length + ', Legion 2: ' + tlRegsLeg(2).length + ')'));
   n.appendChild(el('p', 'muted', 'Next: open "Teams" to build three balanced teams, then "Map plan".'));
+  eqCard(body, { ev: ev, server: TL.server, say: tlSay });
 }
 
 function tlStrTxt(r) { const v = TL.str[r.key]; return v ? (TL.src[r.key] === 'power' ? 'strength ' : 'squad ') + v.toLocaleString('en') : 'strength unknown'; }
@@ -127,7 +128,7 @@ function tlPlayersTab(body) {
     [1, 2].forEach(function (i) { lg.appendChild(new Option(tlLegName(i), String(i))); }); lg.value = String(TL.addLeg || 1); c.appendChild(lg);
     return function () { TL.addLeg = Number(lg.value); return { legion: Number(lg.value) }; };
   }, function (name, x) { return API.rpc('tc_leader_add', { p_event: TL.id, p_name: name, p_legion: x.legion }); }, function (name) {
-    return API.get('/tc_regs?select=id,player_name,name_key,created_at,by_leader,legion&event_id=eq.' + encodeURIComponent(TL.id) + '&order=player_name').then(function (rows) {
+    return API.get('/tc_regs?select=id,player_name,name_key,created_at,by_leader,legion,src,verified&event_id=eq.' + encodeURIComponent(TL.id) + '&order=player_name').then(function (rows) {
       TL.regs = rows.map(tlRegRow); tlSay(name + ' added.'); tlDraw();
     });
   });
@@ -137,7 +138,7 @@ function tlPlayersTab(body) {
     hd.addEventListener('click', function () { TL.fold[leg] = !TL.fold[leg]; tlDraw(); }); body.appendChild(hd);
     const list = el('div', 'plist'); if (TL.fold[leg]) list.hidden = true; body.appendChild(list);
     rows.forEach(function (p) {
-      const c = el('div', 'card prow'), top = el('div', 'ev-head'); top.appendChild(el('strong', '', p.name)); if (p.by) top.appendChild(el('span', 'chip', 'Added by leadership')); top.appendChild(el('span', 'chip ' + (TL.str[p.key] ? '' : 'warn'), tlStrTxt(p))); c.appendChild(top);
+      const c = el('div', 'card prow'), top = el('div', 'ev-head'); top.appendChild(el('strong', '', p.name)); if (p.by) top.appendChild(el('span', 'chip', 'Added by leadership')); eqMark(top, p, TL.ev, tlDraw); top.appendChild(el('span', 'chip ' + (TL.str[p.key] ? '' : 'warn'), tlStrTxt(p))); c.appendChild(top);
       const bar = el('div', 'btnrow'); c.appendChild(bar);
       const other = leg === 1 ? 2 : 1, mv = el('button', 'btn small ghost', 'Move to Legion ' + other); mv.type = 'button';
       mv.addEventListener('click', function () {

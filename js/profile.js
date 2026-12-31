@@ -85,6 +85,9 @@ function drawProfile() {
     if (e.type === 'kvk') API.rpc('kv_my', { p_event: e.id }).then(function (k) { s.textContent = k && k.ok ? t('pfJoined') : t('pfOpen'); }).catch(function () {});
   });
 
+  // my troops (used to prefill event registrations)
+  if (st === 'approved' || leader) plTroopsCard(app, server);
+
   // my Bear Hunts (private)
   if (st === 'approved' || leader) { const bh = el('div', 'bhhost'); app.appendChild(bh); bhMount(bh, PF.c.id); }
 
