@@ -6,7 +6,7 @@ function loginForm(app, opts, onOk) {
   let sv = null;
   if (opts.keep) { card.appendChild(el('label', 'lbl', 'Server number')); sv = document.createElement('input'); sv.type = 'text'; sv.inputMode = 'numeric'; sv.maxLength = 5; sv.autocomplete = 'off'; sv.value = String((typeof Shell !== 'undefined' && Shell.server) || window.LOGIN_SERVER || ''); card.appendChild(sv); card.appendChild(el('p', 'hint', 'Needed when you log in with your in-game name: the same name can exist on two servers.')); }
   card.appendChild(el('label', 'lbl', 'Password'));
-  const pw = document.createElement('input'); pw.type = 'password'; pw.autocomplete = 'current-password'; card.appendChild(pw);
+  const pw = document.createElement('input'); pw.type = 'password'; pw.autocomplete = 'current-password'; card.appendChild(pwEye(pw));
   let keep = null;
   if (opts.keep) { const l = el('label', 'chk'); keep = document.createElement('input'); keep.type = 'checkbox'; keep.checked = true; l.appendChild(keep); l.appendChild(el('span', '', 'Stay logged in on this device')); card.appendChild(l); }
   const msg = el('p', 'msg err'); msg.hidden = true; card.appendChild(msg);

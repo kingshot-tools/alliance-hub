@@ -46,9 +46,9 @@ function plRegisterForm(host, server) {
   c.appendChild(el('label', 'lbl', t('plAlliance')));
   const al = document.createElement('select'); c.appendChild(al); al.appendChild(new Option('…', ''));
   c.appendChild(el('label', 'lbl', t('plPassword')));
-  const p1 = document.createElement('input'); p1.type = 'password'; p1.autocomplete = 'new-password'; p1.maxLength = 72; c.appendChild(p1);
+  const p1 = document.createElement('input'); p1.type = 'password'; p1.autocomplete = 'new-password'; p1.maxLength = 72; c.appendChild(pwEye(p1));
   c.appendChild(el('label', 'lbl', t('plPassword2')));
-  const p2 = document.createElement('input'); p2.type = 'password'; p2.autocomplete = 'new-password'; p2.maxLength = 72; c.appendChild(p2);
+  const p2 = document.createElement('input'); p2.type = 'password'; p2.autocomplete = 'new-password'; p2.maxLength = 72; c.appendChild(pwEye(p2));
   c.appendChild(el('p', 'hint', t('plPwWarn')));
   const trap = document.createElement('input'); trap.type = 'text'; trap.name = 'website'; trap.tabIndex = -1; trap.autocomplete = 'off'; trap.className = 'trap'; trap.setAttribute('aria-hidden', 'true'); c.appendChild(trap);
   const msg = el('p', 'msg err'); msg.hidden = true; msg.setAttribute('role', 'status'); c.appendChild(msg);

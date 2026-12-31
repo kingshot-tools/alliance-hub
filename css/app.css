@@ -772,3 +772,7 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .kkcell .kknm b{font-size:.9rem}
 @media (min-width:900px){.kkpair{grid-template-columns:34px minmax(0,1fr) 90px minmax(0,1fr)}.kkpair .kkdf{display:block;text-align:center;align-self:center;font-weight:600;font-size:.85rem}}
 .kkpair .kkrk{width:auto;text-align:center}
+
+.pwwrap{position:relative;display:block}.pwwrap input{padding-right:50px}
+.pweye{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--muted,#9fb0c6);cursor:pointer;border-radius:10px}
+.pweye:hover,.pweye[aria-pressed=true]{color:var(--acc,#e9b44c)}.pweye:focus-visible{outline:2px solid var(--acc,#e9b44c)}
