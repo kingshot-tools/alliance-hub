@@ -10,7 +10,7 @@ function lkFlat(o, pre, out, d) {
   if (out.length > 900 || d > 6 || o == null) return;
   if (Array.isArray(o)) {
     if (o.every(function (x) { return x == null || typeof x !== 'object'; })) { if (o.length) out.push([pre, o.join(', ')]); return; }
-    o.forEach(function (x, i) { const nm = x && typeof x === 'object' ? (x.name || x.nick_name || x.hero || x.hero_name || x.id || i + 1) : i + 1; lkFlat(x, pre + '[' + nm + ']', out, d + 1); }); return;
+    const seen = {}; o.forEach(function (x, i) { let nm = x && typeof x === 'object' ? (x.name || x.nick_name || x.hero || x.hero_name || x.slot_name || x.slot_label || x.title || x.slot || x.type || x.id || i + 1) : i + 1; nm = String(nm).replace(/[\[\]]/g, ''); if (seen[nm]) nm += ' #' + (seen[nm] + 1); seen[nm] = (seen[nm] || 0) + 1; lkFlat(x, pre + '[' + nm + ']', out, d + 1); }); return;
   }
   if (typeof o === 'object') { Object.keys(o).forEach(function (k) { lkFlat(o[k], pre ? pre + '.' + k : k, out, d + 1); }); return; }
   out.push([pre, o]);
@@ -72,32 +72,78 @@ function lkLookup(id) {
     const entries = lkEntries(r.data), meta = r.data || {};
     const old = LK.list.filter(function (x) { return x.governor_id === id; })[0], sel = {};
     if (old && old.paths.length) old.paths.forEach(function (p) { sel[p] = true; });
-    else entries.forEach(function (e) { if (/^(base\.)?(nick_name|kid|power|kills)$/.test(e[0]) || /^(base\.)?alliance\.(abbr|name)$/.test(e[0])) sel[e[0]] = true; });
-    LK.res = { id: id, entries: entries, age: meta.age_seconds, name: lkGet(entries, /(^|\.)nick_name$/), kid: lkGet(entries, /(^|\.)kid$/) }; LK.sel = sel; LK.note = old && old.note ? old.note : ''; lkDraw();
+    else entries.forEach(function (e) {
+      const top = e[0].split(/[.\[]/)[0];
+      if (/^(nick_name|kid|power|kills|town_center_level|vip)$/.test(e[0]) || /^alliance\.(abbr|name|rank_label)$/.test(e[0])) sel[e[0]] = true;
+      else if (top === 'heroes' || top === 'gov_gear' || top === 'troops') { if (!/(^|[.\]])(id|icon|eid|sid|skill_levels|star|quality_key)\b/.test(e[0].replace(/^[^.]*\[[^\]]*\]/, ''))) sel[e[0]] = true; }
+    });
+    LK.res = { id: id, entries: entries, raw: r.data, age: meta.age_seconds, name: lkGet(entries, /(^|\.)nick_name$/), kid: lkGet(entries, /(^|\.)kid$/) }; LK.sel = sel; LK.note = old && old.note ? old.note : ''; lkDraw();
   }).catch(function () { LK.busy = false; LK.msg = LK_ERR.failed; lkDraw(); });
+}
+/* ---- reading the data as blocks: player, alliance, one block per hero / gear piece / troop line ... ---- */
+function lkTok(path) { const t = []; path.replace(/([^.\[\]]+)|\[([^\]]*)\]/g, function (m, a, b) { t.push(a != null ? a : b); return m; }); return t; }
+function lkBlockOf(path) {
+  const m = path.match(/^([^.\[]+)\[([^\]]+)\]/);
+  if (m) return { id: m[1] + '[' + m[2] + ']', group: m[1], title: m[2] };
+  if (path.indexOf('.') === -1) return { id: 'player', group: 'player', title: 'Player' };
+  const g = path.split('.')[0]; return { id: g, group: g === 'alliance' ? 'player' : g, title: g === 'alliance' ? 'Alliance' : lkLabel(g) };
+}
+function lkBlocks(entries) {
+  const map = {}, order = [];
+  entries.forEach(function (e) { const b = lkBlockOf(e[0]); if (!map[b.id]) { map[b.id] = { id: b.id, group: b.group, title: b.title, items: [] }; order.push(map[b.id]); } map[b.id].items.push(e); });
+  return order;
+}
+function lkTree(items, strip) {
+  const root = {}; items.forEach(function (e) { const tk = lkTok(e[0]).slice(strip); let o = root; tk.forEach(function (k, i) { if (i === tk.length - 1) o[k] = e[1]; else o = (o[k] && typeof o[k] === 'object') ? o[k] : (o[k] = {}); }); return 0; }); return root;
+}
+const LK_FIRST = ['name', 'level', 'stars', 'star_label', 'quality_label', 'quality', 'power', 'position', 'slot', 'tier'];
+function lkNode(o, path) {
+  const box = el('div', 'lknode'), keys = Object.keys(o).sort(function (a, b) { const x = LK_FIRST.indexOf(a), y = LK_FIRST.indexOf(b); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
+  const chips = el('div', 'lkchips'); box.appendChild(chips);
+  keys.forEach(function (k) {
+    const v = o[k]; const full = (path ? path + '.' : '') + k;
+    if (v != null && typeof v === 'object') { const sub = el('div', 'lksub'); sub.appendChild(el('b', '', lkLabel(k))); sub.appendChild(lkNode(v, full)); box.appendChild(sub); }
+    else { const c = el('span', 'lkchip'); c.appendChild(el('i', '', lkLabel(k))); c.appendChild(document.createTextNode(lkShow(k, v))); chips.appendChild(c); }
+  });
+  if (!chips.childNodes.length) chips.remove();
+  return box;
+}
+function lkQual(items) { for (let i = 0; i < items.length; i++) if (/quality|colou?r/.test(items[i][0])) { const m = String(items[i][1]).match(/(gold|red|purple|blue|green|white|orange|mythic|legendary|epic)/i); if (m) return m[1].toLowerCase(); } return ''; }
+function lkBlockView(b, vals) {   /* b.items = [path, value]; vals = what to show (all, or only the kept ones) */
+  const card = el('div', 'lkblock'); const q = lkQual(vals); if (q) card.setAttribute('data-q', q);
+  card.appendChild(lkNode(lkTree(vals, b.id === 'player' ? 0 : lkTok(b.id).length), ''));
+  return card;
 }
 function lkResult(host) {
   const R = LK.res, c = el('div', 'card'); host.appendChild(c);
   c.appendChild(el('strong', '', (R.name || 'Governor ' + R.id) + (R.kid != null ? ' · kingdom ' + R.kid : '') + ' · ID ' + R.id));
-  if (R.age != null) c.appendChild(el('p', 'hint', 'Data age: ' + Math.round(Number(R.age) / 60) + ' min'));
+  if (R.age != null) c.appendChild(el('p', 'hint', 'Data age: ' + Math.round(Number(R.age) / 60) + ' min. Tick the blocks you want to keep; "Pick fields" lets you keep only part of a block.'));
   if (!R.entries.length) { c.appendChild(el('p', 'muted', 'MightPulse returned nothing to keep for this player.')); return; }
-  const groups = {}, order = [];
-  R.entries.forEach(function (e) { const top = e[0].split(/[.\[]/)[0], g = e[0].indexOf('.') === -1 && e[0].indexOf('[') === -1 ? 'player' : top; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(e); });
-  order.forEach(function (g) {
-    const fold = g !== 'player' && g !== 'alliance', box = document.createElement(fold ? 'details' : 'div'); box.className = 'lkgrp'; c.appendChild(box);
-    if (fold) { const sm = document.createElement('summary'); sm.textContent = lkLabel(g) + ' (' + groups[g].length + ')'; box.appendChild(sm); }
-    const hd = el('div', 'lkhd'); box.appendChild(hd); if (!fold) hd.appendChild(el('strong', '', g === 'player' ? 'Player' : lkLabel(g)));
-    const all = el('button', 'linkbtn', 'all'), none = el('button', 'linkbtn', 'none'); all.type = none.type = 'button'; hd.appendChild(all); hd.appendChild(none);
-    const boxes = [];
-    groups[g].forEach(function (e) {
-      const l = el('label', 'lkrow'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!LK.sel[e[0]]; cb.addEventListener('change', function () { if (cb.checked) LK.sel[e[0]] = true; else delete LK.sel[e[0]]; });
-      l.appendChild(cb); l.appendChild(el('span', 'lkk', lkLabel(g === 'player' ? e[0] : e[0].slice(g.length).replace(/^\./, '') || e[0]))); l.appendChild(el('span', 'lkv', lkShow(e[0], e[1]))); box.appendChild(l); boxes.push([cb, e[0]]);
+  const blocks = lkBlocks(R.entries), groups = {}, gorder = [];
+  blocks.forEach(function (b) { if (!groups[b.group]) { groups[b.group] = []; gorder.push(b.group); } groups[b.group].push(b); });
+  const syncs = [];
+  gorder.forEach(function (g) {
+    c.appendChild(el('h3', 'lkgh', g === 'player' ? 'Player and alliance' : lkLabel(g)));
+    groups[g].forEach(function (b) {
+      const bx = el('div', 'lkbx'); c.appendChild(bx);
+      const hd = el('label', 'lkbh'); const cb = document.createElement('input'); cb.type = 'checkbox'; hd.appendChild(cb); hd.appendChild(el('strong', '', b.title)); bx.appendChild(hd);
+      bx.appendChild(lkBlockView(b, b.items));
+      const dt = document.createElement('details'); dt.className = 'lkpick'; const sm = document.createElement('summary'); sm.textContent = 'Pick fields (' + b.items.length + ')'; dt.appendChild(sm); bx.appendChild(dt);
+      const boxes = [];
+      b.items.forEach(function (e) {
+        const l = el('label', 'lkrow'); const k = document.createElement('input'); k.type = 'checkbox'; k.checked = !!LK.sel[e[0]];
+        k.addEventListener('change', function () { if (k.checked) LK.sel[e[0]] = true; else delete LK.sel[e[0]]; sync(); });
+        l.appendChild(k); l.appendChild(el('span', 'lkk', lkLabel(e[0]))); l.appendChild(el('span', 'lkv', lkShow(e[0], e[1]))); dt.appendChild(l); boxes.push([k, e[0]]);
+      });
+      function sync() { const n = boxes.filter(function (x) { return x[0].checked; }).length; cb.checked = n === boxes.length; cb.indeterminate = n > 0 && n < boxes.length; bx.classList.toggle('on', n > 0); }
+      cb.addEventListener('change', function () { boxes.forEach(function (x) { x[0].checked = cb.checked; if (cb.checked) LK.sel[x[1]] = true; else delete LK.sel[x[1]]; }); sync(); });
+      sync();
     });
-    all.addEventListener('click', function () { boxes.forEach(function (b) { b[0].checked = true; LK.sel[b[1]] = true; }); });
-    none.addEventListener('click', function () { boxes.forEach(function (b) { b[0].checked = false; delete LK.sel[b[1]]; }); });
   });
   c.appendChild(el('label', 'lbl', 'Note (optional)')); const nt = document.createElement('input'); nt.type = 'text'; nt.maxLength = 300; nt.value = LK.note; nt.addEventListener('input', function () { LK.note = nt.value; }); c.appendChild(nt);
-  const sv = el('button', 'btn', 'Save the ticked information'); sv.type = 'button'; sv.addEventListener('click', function () { lkSave(R.entries, R); }); c.appendChild(sv);
+  const br = el('div', 'btnrow'); c.appendChild(br);
+  const sv = el('button', 'btn', 'Save the ticked information'); sv.type = 'button'; sv.addEventListener('click', function () { lkSave(R.entries, R); }); br.appendChild(sv);
+  const rw = el('button', 'btn ghost small', 'Copy raw data'); rw.type = 'button'; rw.addEventListener('click', function () { try { navigator.clipboard.writeText(JSON.stringify(R.raw, null, 1)); rw.textContent = 'Copied'; } catch (e) { rw.textContent = 'Not copied'; } }); br.appendChild(rw);
 }
 function lkSave(entries, R) {
   const paths = Object.keys(LK.sel).filter(function (p) { return entries.some(function (e) { return e[0] === p; }); });
@@ -119,7 +165,8 @@ function lkSaved(host) {
       const r = el('div', 'card prow lkcard'); box.appendChild(r);
       r.appendChild(el('strong', '', (x.name || 'Governor') + (x.kid != null ? ' · K' + x.kid : '')));
       r.appendChild(el('p', 'muted', 'ID ' + x.governor_id + ' · ' + new Date(x.fetched_at).toISOString().slice(0, 10)));
-      Object.keys(x.kept || {}).forEach(function (k) { if (/(^|\.)nick_name$/.test(k)) return; const p = el('p', 'lkline'); p.appendChild(el('span', 'lkk', lkLabel(k))); p.appendChild(el('span', 'lkv', lkShow(k, x.kept[k]))); r.appendChild(p); });
+      const kv = Object.keys(x.kept || {}).filter(function (k) { return !/(^|\.)nick_name$/.test(k); }).map(function (k) { return [k, x.kept[k]]; });
+      lkBlocks(kv).forEach(function (b) { const w = el('div', 'lkbx on'); w.appendChild(el('strong', 'lkbt', b.group === 'player' ? 'Player' : lkLabel(b.group) + (b.id.indexOf('[') !== -1 ? ' · ' + b.title : ''))); w.appendChild(lkBlockView(b, b.items)); r.appendChild(w); });
       if (x.note) r.appendChild(el('p', 'hint', x.note));
       const br = el('div', 'btnrow'); r.appendChild(br);
       const rf = el('button', 'btn small', 'Refresh'); rf.type = 'button'; rf.addEventListener('click', function () { LK.id = x.governor_id; lkLookup(x.governor_id).then(function () { if (LK.res) lkSave(LK.res.entries, LK.res); }); }); br.appendChild(rf);

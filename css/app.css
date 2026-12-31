@@ -712,3 +712,13 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .lkk{color:var(--muted,#9fb0c6);overflow-wrap:anywhere}.lkv{font-weight:600;overflow-wrap:anywhere;text-align:right}
 .lkcard{min-height:0}
 .lkgrp>summary{cursor:pointer;font-weight:700;padding:6px 0}
+
+.lkgh{margin:18px 0 6px;font-size:1rem;text-transform:none;color:var(--gold,#e9b44c)}
+.lkbx{border:1px solid var(--line,rgba(128,128,128,.3));border-radius:10px;padding:8px 10px;margin:8px 0;opacity:.72}.lkbx.on{opacity:1}
+.lkbh{display:flex;gap:8px;align-items:center;margin-bottom:4px}.lkbt{display:block;margin-bottom:2px}
+.lkblock{border-left:4px solid #7b8aa3;padding:2px 0 2px 8px}
+.lkblock[data-q=gold]{border-color:#e9b44c}.lkblock[data-q=red]{border-color:#e5604d}.lkblock[data-q=purple]{border-color:#a97be6}.lkblock[data-q=blue]{border-color:#4f8df0}.lkblock[data-q=green]{border-color:#58d68d}.lkblock[data-q=orange]{border-color:#ff8a3d}
+.lkchips{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0}
+.lkchip{background:rgba(128,150,190,.16);border-radius:999px;padding:2px 9px;font-size:.84rem;font-weight:600}.lkchip i{font-style:normal;font-weight:400;color:var(--muted,#9fb0c6);margin-right:5px}
+.lksub{margin:3px 0 3px 6px}.lksub>b{font-size:.8rem;color:var(--muted,#9fb0c6);font-weight:600}
+.lkpick{margin-top:4px}.lkpick>summary{cursor:pointer;font-size:.85rem;color:var(--muted,#9fb0c6)}
