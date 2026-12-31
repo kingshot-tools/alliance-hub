@@ -114,3 +114,18 @@ function regState(ev) {
   if (ev.closes_at && now >= Date.parse(ev.closes_at)) return 'closed';
   return 'open';
 }
+
+/* password field with an "eye" button that shows / hides what was typed */
+function pwEye(input) {
+  const w = document.createElement('span'); w.className = 'pwwrap';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'pweye';
+  const NS = 'http://www.w3.org/2000/svg';
+  function icon(open) { const v = document.createElementNS(NS, 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('width', '22'); v.setAttribute('height', '22'); v.setAttribute('aria-hidden', 'true'); v.setAttribute('fill', 'none'); v.setAttribute('stroke', 'currentColor'); v.setAttribute('stroke-width', '2'); v.setAttribute('stroke-linecap', 'round'); v.setAttribute('stroke-linejoin', 'round');
+    const a = document.createElementNS(NS, 'path'); a.setAttribute('d', 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'); v.appendChild(a);
+    const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', '12'); c.setAttribute('cy', '12'); c.setAttribute('r', '3'); v.appendChild(c);
+    if (!open) { const l = document.createElementNS(NS, 'path'); l.setAttribute('d', 'M3 3l18 18'); v.appendChild(l); } return v; }
+  function label(show) { const k = show ? 'pwHide' : 'pwShow'; try { const x = typeof t === 'function' ? t(k) : k; if (x && x !== k) return x; } catch (e) { } return show ? 'Hide password' : 'Show password'; }
+  function paint() { const show = input.type === 'text'; b.textContent = ''; b.appendChild(icon(show)); const l = label(show); b.setAttribute('aria-label', l); b.title = l; b.setAttribute('aria-pressed', String(show)); }
+  b.addEventListener('click', function () { const pos = input.selectionStart; input.type = input.type === 'password' ? 'text' : 'password'; paint(); input.focus(); try { input.setSelectionRange(pos, pos); } catch (e) { } });
+  paint(); w.appendChild(input); w.appendChild(b); return w;
+}

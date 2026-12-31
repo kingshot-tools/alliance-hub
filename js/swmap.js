@@ -1,7 +1,7 @@
 /* swmap.js - the Swordland map: an original vector drawing, buildings coloured by the team responsible. Used by the player plan and the leadership editor. */
 const SWM = (function () {
   const COLORS = ['#ff7a3d', '#4f8df0', '#58d68d', '#a874f0', '#f2c14e', '#ff6b9a', '#5fd0e6', '#c0e05a', '#e08a5a', '#8f9bff', '#7ad9b5', '#d8a0ff'];
-  const POS = { 'Bell Tower': [285, 100], 'Abbey 1': [500, 120], 'Mercenary Camp': [390, 190], 'Sanctum Left': [190, 290], 'Abbey 2': [620, 300], 'Swordshrine': [390, 345], 'Abbey 3': [165, 410], 'Sanctum Right': [570, 450], 'Hall of Reformation': [390, 520], 'Abbey 4': [290, 615], 'Stables': [500, 610] };
+  const POS = { 'Bell Tower': [285, 100], 'Abbey 4': [500, 120], 'Mercenary Camp': [390, 190], 'Sanctum Left': [190, 290], 'Abbey 2': [620, 300], 'Swordshrine': [390, 345], 'Abbey 1': [165, 410], 'Sanctum Right': [570, 450], 'Hall of Reformation': [390, 520], 'Abbey 3': [290, 615], 'Stables': [500, 610] };
   const NS = 'http://www.w3.org/2000/svg';
   function icon(name) {
     const k = name.split(' ')[0];
@@ -24,11 +24,19 @@ const SWM = (function () {
       h += '<path d="M390 40L740 345 390 650 40 345z" fill="none" stroke="#e9b44c33" stroke-width="2" stroke-dasharray="6 8"/>';
       o.buildings.forEach(function (n) {
         const p = POS[n]; if (!p) return;
-        const ti = o.own[n], T = ti != null ? o.teams[ti] : null, c = T ? COLORS[ti % COLORS.length] : '#8fa0ba';
-        const dim = o.sel != null && o.sel !== ti;
-        h += '<g class="b' + (dim ? ' dim' : '') + '" data-b="' + esc(n) + '" tabindex="0" role="button" aria-label="' + esc(n + (T ? ', ' + T.label : '')) + '" transform="translate(' + p[0] + ' ' + p[1] + ')">'
-          + '<circle r="46" fill="' + c + '" fill-opacity="' + (T ? '.22' : '.08') + '" stroke="' + c + '" stroke-width="4"' + (T ? '' : ' stroke-dasharray="7 6"') + '/>' + icon(n)
-          + '<text class="lbl" y="68">' + esc(n) + '</text><text class="sub" y="92">' + esc(T ? T.label + (T.lead ? ' · ' + T.lead : '') : ((o.special || {})[n] || '—')) + '</text></g>';
+        const ov = o.own[n], ts = ov == null ? [] : [].concat(ov), ti = ts[0], T = ti != null ? o.teams[ti] : null, c = T ? COLORS[ti % COLORS.length] : '#8fa0ba';
+        const dim = o.sel != null && ts.indexOf(o.sel) === -1, many = ts.length > 1;
+        let disc = '<circle r="46" fill="' + c + '" fill-opacity="' + (T ? '.22' : '.08') + '" stroke="' + c + '" stroke-width="4"' + (T ? '' : ' stroke-dasharray="7 6"') + '/>';
+        if (many) { /* shared building: the circle is cut into one slice per team */
+          disc = ''; ts.forEach(function (x, k) {
+            const a0 = -Math.PI / 2 + k * 2 * Math.PI / ts.length, a1 = -Math.PI / 2 + (k + 1) * 2 * Math.PI / ts.length, col = COLORS[x % COLORS.length];
+            disc += '<path d="M0 0L' + (46 * Math.cos(a0)).toFixed(1) + ' ' + (46 * Math.sin(a0)).toFixed(1) + 'A46 46 0 0 1 ' + (46 * Math.cos(a1)).toFixed(1) + ' ' + (46 * Math.sin(a1)).toFixed(1) + 'z" fill="' + col + '" fill-opacity=".38" stroke="' + col + '" stroke-width="4" stroke-linejoin="round"/>';
+          });
+        }
+        const lab = ts.map(function (x) { return o.teams[x] ? o.teams[x].label + (o.teams[x].lead && !many ? ' · ' + o.teams[x].lead : '') : ''; }).join(' + ');
+        h += '<g class="b' + (dim ? ' dim' : '') + '" data-b="' + esc(n) + '" tabindex="0" role="button" aria-label="' + esc(n + (T ? ', ' + lab : '')) + '" transform="translate(' + p[0] + ' ' + p[1] + ')">'
+          + disc + icon(n)
+          + '<text class="lbl" y="68">' + esc(n) + '</text><text class="sub" y="92">' + esc(T ? lab : ((o.special || {})[n] || '—')) + '</text></g>';
       });
       svg.innerHTML = h;
       svg.querySelectorAll('.b').forEach(function (g) {

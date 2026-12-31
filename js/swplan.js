@@ -110,7 +110,6 @@ const SWP = (function () {
     if (isB && trio.length) owners['Swordshrine'].push('the final rally');
     list.forEach(function (b) {
       if (!owners[b].length) warn.push(b + ' is not assigned to any team in Plan ' + decision.plan + '.');
-      else if (owners[b].length > 1) warn.push(b + ' is assigned to ' + owners[b].join(' and ') + ' in Plan ' + decision.plan + '.');
     });
     const noPower = playing.filter(function (p) { return !(p.power > 0); }).map(function (p) { return p.name; });
     if (noPower.length) warn.push('Power missing for: ' + noPower.join(', ') + '.');

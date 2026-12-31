@@ -67,7 +67,7 @@ function drawProfile() {
   info.appendChild(el('h1', '', name || '—'));
   info.appendChild(el('p', 'muted', t('srvName', { n: server })));
   const bd = el('div', 'chips mini'); info.appendChild(bd);
-  const a = st === 'approved' ? (PF.al || []).filter(function (x) { return x.tag === PF.pl.tag; })[0] : null;
+  const a = (st === 'approved' || (leader && PF.pl.alliance_id)) ? (PF.al || []).filter(function (x) { return x.tag === PF.pl.tag; })[0] : null;
   if (a) { const ch = el('span', 'chip'); ch.appendChild(crestEl(a.crest, a.tag, 'tiny')); ch.appendChild(document.createTextNode(' ' + a.tag)); bd.appendChild(ch); }
   bd.appendChild(el('span', 'chip ' + (st === 'approved' || leader ? 'ok' : 'warn'), leader ? t('pfLeader') : st === 'approved' ? t('pfConfirmed') : t('pfWaiting')));
   if (PF.me.avatar) { const rm = el('button', 'btn small', t('pfPicRemove')); rm.type = 'button'; info.appendChild(rm);
@@ -84,6 +84,9 @@ function drawProfile() {
     s.textContent = joined ? t('pfJoined') : t('pfOpen');
     if (e.type === 'kvk') API.rpc('kv_my', { p_event: e.id }).then(function (k) { s.textContent = k && k.ok ? t('pfJoined') : t('pfOpen'); }).catch(function () {});
   });
+
+  // my troops (used to prefill event registrations)
+  if (st === 'approved' || leader) plTroopsCard(app, server);
 
   // my Bear Hunts (private)
   if (st === 'approved' || leader) { const bh = el('div', 'bhhost'); app.appendChild(bh); bhMount(bh, PF.c.id); }

@@ -10,9 +10,9 @@ function drawChangePw(app, then, forced) {
   const card = el('div', 'card login'); app.appendChild(card);
   if (forced) card.appendChild(el('p', 'hint', 'You are using a temporary password. Choose a new one before you continue. Do not reuse a password you use anywhere important.'));
   card.appendChild(el('label', 'lbl', 'New password (at least 8 characters)'));
-  const a = document.createElement('input'); a.type = 'password'; a.autocomplete = 'new-password'; card.appendChild(a);
+  const a = document.createElement('input'); a.type = 'password'; a.autocomplete = 'new-password'; card.appendChild(pwEye(a));
   card.appendChild(el('label', 'lbl', 'Repeat the new password'));
-  const b = document.createElement('input'); b.type = 'password'; b.autocomplete = 'new-password'; card.appendChild(b);
+  const b = document.createElement('input'); b.type = 'password'; b.autocomplete = 'new-password'; card.appendChild(pwEye(b));
   const msg = el('p', 'msg err'); msg.hidden = true; card.appendChild(msg);
   const go = el('button', 'send', 'Save password'); go.type = 'button'; card.appendChild(go);
   go.addEventListener('click', function () {

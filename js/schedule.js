@@ -76,7 +76,7 @@ function drawSchedule() {
     const l = el('div'); l.appendChild(el('div', 'muted', t('scNextUp'))); l.appendChild(el('b', '', nx.ev.title));
     l.appendChild(el('div', '', scDate(nx.date, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + scTime(nx.at, SC.tz) + (SC.tz === 'utc' ? ' UTC' : '')));
     const r = el('div', 'nxr'); r.appendChild(el('div', 'muted', t('scIn'))); const cd = el('b', 'big', scCountdown(nx.at - Date.now())); r.appendChild(cd);
-    c.appendChild(l); c.appendChild(r); nb.appendChild(c);
+    c.appendChild(l); c.appendChild(r); nb.appendChild(c); scOpenable(c, nx);
     const tm = setInterval(function () { const left = nx.at - Date.now(); if (left <= 0) { drawSchedule(); return; } cd.textContent = scCountdown(left); }, 1000);
     PAGE_LEAVE = function () { clearInterval(tm); PAGE_LEAVE = null; };
   }
@@ -103,8 +103,45 @@ function drawSchedule() {
       const body = el('div'); body.appendChild(el('div', 'nm', e.title)); if (e.descr) body.appendChild(el('p', 'ds', e.descr));
       const ty = scTypeOf(e); if (ty) body.appendChild(el('span', 'tag', ty.name));
       if (e.repeat_every) body.appendChild(el('span', 'tag', e.repeat_every === 1 ? t('scEveryWeek') : t('scEveryN', { n: e.repeat_every })));
-      c.appendChild(body); col.appendChild(c);
+      c.appendChild(body); col.appendChild(c); scOpenable(c, o);
     });
     wrap.appendChild(col);
   });
+}
+
+/* tap an event: a window with everything leadership wrote about it */
+function scOpenable(node, o) {
+  node.classList.add('click'); node.tabIndex = 0; node.setAttribute('role', 'button');
+  node.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) return; scDetail(o); });
+  node.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scDetail(o); } });
+}
+function scLinkify(host, text) {
+  String(text || '').split(/(https:\/\/[^\s<>"']+)/g).forEach(function (part, i) {
+    if (i % 2 === 1) { const a = document.createElement('a'); a.href = part; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = part; host.appendChild(a); }
+    else if (part) host.appendChild(document.createTextNode(part));
+  });
+}
+function scDetail(o) {
+  const e = o.ev, ty = scTypeOf(e), prev = document.activeElement;
+  const ov = el('div', 'dlg-ov'), d = el('div', 'dlg wide scdetail'); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'scd-title'); ov.appendChild(d);
+  d.style.setProperty('--cc', scColor(e));
+  const h = el('h2', '', e.title); h.id = 'scd-title'; d.appendChild(h);
+  const tags = el('div'); d.appendChild(tags);
+  if (ty) { const g = el('span', 'tag'); g.appendChild(el('span', 'dot')); g.appendChild(document.createTextNode(ty.name)); g.style.setProperty('--cc', scColor(e)); tags.appendChild(g); }
+  if (e.repeat_every) tags.appendChild(el('span', 'tag', e.repeat_every === 1 ? t('scEveryWeek') : t('scEveryN', { n: e.repeat_every })));
+  const when = el('div', 'scwhen'); d.appendChild(when);
+  when.appendChild(el('div', 'scday', scDate(o.date, { weekday: 'long', day: 'numeric', month: 'long' })));
+  const tr = el('div', 'sctimes'); when.appendChild(tr);
+  const t1 = el('span'); t1.appendChild(el('b', '', scTime(o.at, 'utc'))); t1.appendChild(document.createTextNode(' UTC')); tr.appendChild(t1);
+  const t2 = el('span'); t2.appendChild(el('b', '', scTime(o.at, 'loc'))); t2.appendChild(document.createTextNode(' · ' + t('scMine'))); tr.appendChild(t2);
+  const st = el('div', 'scstart'); when.appendChild(st);
+  function tick() { const left = o.at - Date.now(); st.textContent = left > 0 ? t('scStartsIn') + ' ' + scCountdown(left) : t('scStarted'); }
+  tick(); const tm = setInterval(tick, 1000);
+  const body = el('div', 'scdescr'); d.appendChild(body);
+  if (e.descr && String(e.descr).trim()) scLinkify(body, e.descr); else { body.classList.add('muted'); body.textContent = t('scNoDescr'); }
+  const row = el('div', 'btnrow'); d.appendChild(row); const x = el('button', 'btn small', t('scClose')); x.type = 'button'; row.appendChild(x);
+  function close() { clearInterval(tm); document.removeEventListener('keydown', key, true); if (ov.parentNode) ov.parentNode.removeChild(ov); if (prev && prev.focus) prev.focus(); }
+  function key(ev) { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } }
+  x.addEventListener('click', close); ov.addEventListener('click', function (ev) { if (ev.target === ov) close(); }); document.addEventListener('keydown', key, true);
+  document.body.appendChild(ov); x.focus();
 }

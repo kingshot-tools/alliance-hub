@@ -1,6 +1,6 @@
 /* lead.js - leadership screens (English only): event list, registration settings, players, plan editor. */
 const EV_COLS = 'id,community_id,alliance_id,type,name,status,opens_at,closes_at,settings';
-const REG_COLS = 'id,player_name,alliance_id,avail_all,hours,teleport,objective,troops,created_at';
+const REG_COLS = 'id,player_name,name_key,alliance_id,avail_all,hours,teleport,objective,troops,created_at,src,verified';
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
 function tgTxt(n) { return n === 0 ? 'TC30' : 'TG' + n; }
 function availTxt(r) { return r.avail_all ? 'All the time' : (r.hours.length ? 'Hours ' + r.hours.slice().sort().join(',') : 'No hours') + (r.teleport ? ' + teleport' : ''); }
@@ -48,7 +48,7 @@ function renderLeadHome(server) {
         API.rpc('pl_list', { p_community: r.c.id }).then(function (l) { const n = l.filter(function (p) { return p.status === 'pending'; }).length; pb.textContent = n ? n + ' waiting' : 'none waiting'; pb.className = 'chip ' + (n ? 'warn' : 'ok'); }).catch(function () { pb.remove(); }); }
       r.events.forEach(function (ev) {
         if (ev.alliance_id && !(r.all || r.mine[ev.alliance_id])) return;
-        const card = el('div', 'card ev'); const head = el('div', 'ev-head'); head.appendChild(el('strong', '', ev.name));
+        const card = el('div', 'card ev'); const head = el('div', 'ev-head'); head.appendChild(el('strong', '', Shell.evLabel(ev)));
         head.appendChild(el('span', 'chip ' + (ev.status === 'open' ? 'ok' : ev.status === 'published' ? 'ok' : ''), ev.status)); card.appendChild(head);
         const a = el('a', 'btn', 'Manage'); a.href = '#/' + server + '/lead/' + ev.id; card.appendChild(a);
         box.appendChild(card);
@@ -108,7 +108,7 @@ function say(text, kind) { LE.msg = text ? { text: text, kind: kind || 'ok' } : 
 function drawLE() {
   const app = document.getElementById('app'); const keepY = window.scrollY; app.textContent = '';
   const back = el('a', 'back', 'Events'); back.href = '#/' + LE.server + '/lead'; app.appendChild(back);
-  const head = el('div', 'ev-head'); head.appendChild(el('h1', '', LE.ev.name)); head.appendChild(el('span', 'chip ' + (LE.ev.status === 'open' || LE.ev.status === 'published' ? 'ok' : ''), LE.ev.status)); app.appendChild(head);
+  const head = el('div', 'ev-head'); head.appendChild(el('h1', '', Shell.evLabel(LE.ev))); head.appendChild(el('span', 'chip ' + (LE.ev.status === 'open' || LE.ev.status === 'published' ? 'ok' : ''), LE.ev.status)); app.appendChild(head);
   const tabs = el('div', 'tabs'); app.appendChild(tabs);
   [['reg', 'Registration'], ['pl', 'Players (' + LE.players.length + ')'], ['plan', 'Plan'], ['map', 'Map']].forEach(function (x) {
     const b = el('button', 'tab', x[1]); b.type = 'button'; b.setAttribute('aria-selected', String(LE.tab === x[0]));
@@ -141,13 +141,14 @@ function drawRegTab(body) {
   const save = el('button', 'btn', 'Save dates and settings'); save.type = 'button';
   save.addEventListener('click', function () { patch(Object.assign({ opens_at: fromLocalUtc(o.value), closes_at: fromLocalUtc(cl.value), settings: settings() }, (ev.status === 'draft' && o.value ? { status: 'open' } : {})), o.value && ev.status === 'draft' ? 'Saved. Registration opens at the time you set.' : 'Saved.'); });
   const open = el('button', 'btn', 'Open registration now'); open.type = 'button';
-  open.addEventListener('click', function () { patch({ status: 'open', opens_at: new Date().toISOString(), closes_at: fromLocalUtc(cl.value), settings: settings() }, 'Registration is open.'); });
+  open.addEventListener('click', function () { const cz = fromLocalUtc(cl.value); if (cz && new Date(cz) <= new Date()) { say('Not opened: the closing time above is already in the past. Set a later closing time, or clear it.', 'err'); return drawLE(); } patch({ status: 'open', opens_at: new Date().toISOString(), closes_at: fromLocalUtc(cl.value), settings: settings() }, 'Registration is open.'); });
   const close = el('button', 'btn', 'Close registration now'); close.type = 'button';
   close.addEventListener('click', function () { patch({ status: 'closed' }, 'Registration closed.'); });
   row.appendChild(open); row.appendChild(close); row.appendChild(save);
   const link = location.origin + location.pathname + '#/' + LE.server + '/e/' + ev.id;
   const lc = el('div', 'card'); body.appendChild(lc); lc.appendChild(el('strong', '', 'Link for players')); lc.appendChild(el('p', 'linkbox', link));
   const cp = el('button', 'btn', 'Copy link'); cp.type = 'button'; cp.addEventListener('click', function () { try { navigator.clipboard.writeText(link); say('Link copied.'); drawLE(); } catch (e) {} }); lc.appendChild(cp);
+  eqCard(body, { ev: ev, server: LE.server, say: function (m, k) { say(m, k); } });
 }
 
 /* ---- tab: players */
@@ -160,6 +161,7 @@ function drawPlayersTab(body) {
       if (q && p.name.toLowerCase().indexOf(q) === -1) return; n++;
       const c = el('div', 'card prow'); const top = el('div', 'ev-head');
       const nm = el('span', 'nmgrp'); nm.appendChild(Faces.el(LE.server, KVR.key(p.name), p.name)); nm.appendChild(el('strong', '', p.name + ' · ' + p.ally)); top.appendChild(nm); top.appendChild(el('span', 'chip ' + (p.obj === 'max' ? 'ok' : 'warn'), p.obj === 'max' ? 'Maximum' : 'Minimum')); c.appendChild(top);
+      eqMark(top, p.raw, LE.ev, function () { fill(); });
       c.appendChild(el('p', 'muted', availTxt(p.raw))); c.appendChild(el('p', 'muted', troopsTxt(p.raw.troops)));
       const d = el('button', 'btn small danger', 'Delete'); d.type = 'button';
       d.addEventListener('click', function () {
