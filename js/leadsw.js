@@ -121,7 +121,7 @@ function swWeekTab(body) {
       .then(function () { swSay(okText || 'Saved.'); drawSL(); }).catch(function (e) { msg.textContent = 'Not saved: ' + swErr(e); msg.hidden = false; });
   }
   const row = el('div', 'btnrow'); body.appendChild(row);
-  const open = el('button', 'btn', 'Open registration now'); open.type = 'button'; open.addEventListener('click', function () { patch({ status: 'open', opens_at: new Date().toISOString() }, 'Registration is open.'); });
+  const open = el('button', 'btn', 'Open registration now'); open.type = 'button'; open.addEventListener('click', function () { const cz = fromLocalUtc(cl.value); if (cz && new Date(cz) <= new Date()) { msg.textContent = 'Not opened: the closing time above is already in the past. Set a later closing time, or clear it, then try again.'; msg.hidden = false; return; } patch({ status: 'open', opens_at: new Date().toISOString(), closes_at: cz }, 'Registration is open.'); });
   const close = el('button', 'btn', 'Close registration now'); close.type = 'button'; close.addEventListener('click', function () { patch({ status: 'closed' }, 'Registration closed.'); });
   SL.weekSave = function () { patch(); };
   row.appendChild(open); row.appendChild(close);
@@ -159,18 +159,22 @@ function swPlayersTab(body) {
   const rows = all.filter(function (a) { return SL.filter === 'all' || String(a.legion) === SL.filter; });
   if (!rows.length) list.appendChild(el('p', 'muted', all.length ? 'Nobody in this list.' : 'No answers yet.'));
   rows.forEach(function (a) {
-    const r = el('div', 'card lrow'); list.appendChild(r);
-    r.appendChild(Faces.el(SL.server, a.name_key, a.player_name)); r.appendChild(el('span', 'lname', a.player_name)); if (a.by_leader) r.appendChild(el('span', 'chip', 'Added by leadership')); eqMark(r, a, SL.ev, drawSL);
-    r.appendChild(el('span', 'chip ' + (a.legion ? 'ok' : ''), a.legion ? 'Legion ' + a.legion : 'Not present'));
-    if (a.legion) r.appendChild(el('span', 'muted', 'Teleports ' + SW_TELE[a.tele] + (Number(a.squad) ? ' · squad ' + shortPow(Number(a.squad)) : '')));
+    const r = el('div', 'card lrow swcard'); list.appendChild(r);
+    const hd = el('div', 'swhead'); r.appendChild(hd); hd.appendChild(Faces.el(SL.server, a.name_key, a.player_name)); hd.appendChild(el('span', 'lname', a.player_name));
+    const tags = el('div', 'swtags'); r.appendChild(tags);
+    if (a.by_leader) tags.appendChild(el('span', 'chip', 'Added by leadership'));
+    tags.appendChild(el('span', 'chip ' + (a.legion ? 'ok' : ''), a.legion ? 'Legion ' + a.legion : 'Not present'));
+    eqMark(tags, a, SL.ev, drawSL);
+    r.appendChild(el('span', 'muted swinfo', a.legion ? 'Teleports ' + SW_TELE[a.tele] + (Number(a.squad) ? ' · squad ' + shortPow(Number(a.squad)) : '') : ' '));
+    const ctl = el('div', 'swctl'); r.appendChild(ctl);
     if (a.legion) {
-      const pw = document.createElement('input'); pw.type = 'text'; pw.inputMode = 'decimal'; pw.placeholder = 'Power'; pw.style.width = '120px'; pw.setAttribute('aria-label', 'Power of ' + a.player_name);
+      const pw = document.createElement('input'); pw.type = 'text'; pw.inputMode = 'decimal'; pw.placeholder = 'Power'; pw.setAttribute('aria-label', 'Power of ' + a.player_name);
       pw.value = SL.power[a.name_key] ? SWP.fmt(SL.power[a.name_key]) : '';
-      pw.addEventListener('change', function () { savePower(a, pw); }); r.appendChild(pw);
+      pw.addEventListener('change', function () { savePower(a, pw); }); ctl.appendChild(pw);
       const ro = document.createElement('select'); ro.setAttribute('aria-label', 'Role of ' + a.player_name);
       [['', 'Auto'], ['active', 'Always active'], ['sub', 'Substitute'], ['out', 'Not selected']].forEach(function (x) { const op = document.createElement('option'); op.value = x[0]; op.textContent = x[1]; ro.appendChild(op); });
       ro.value = SL.state.override[a.name_key] || '';
-      ro.addEventListener('change', function () { if (ro.value) SL.state.override[a.name_key] = ro.value; else delete SL.state.override[a.name_key]; swDirty(); }); r.appendChild(ro);
+      ro.addEventListener('change', function () { if (ro.value) SL.state.override[a.name_key] = ro.value; else delete SL.state.override[a.name_key]; swDirty(); }); ctl.appendChild(ro);
     }
     const d = el('button', 'btn small danger', 'Delete'); d.type = 'button';
     d.addEventListener('click', function () {
@@ -179,7 +183,7 @@ function swPlayersTab(body) {
         [1, 2].forEach(function (i) { const g = LG(i); ['teams'].forEach(function () { g.teams = g.teams.map(function (t) { return t.filter(function (k) { return k !== a.name_key; }); }); }); ['subs', 'out', 'carts', 'leads'].forEach(function (f) { g[f] = g[f].filter(function (k) { return k !== a.name_key; }); }); });
         delete SL.state.override[a.name_key]; swSay(a.player_name + ' deleted. Press Save to keep the teams without this player.'); swDirty(); drawSL();
       }).catch(function (e) { swSay('Not deleted: ' + swErr(e), 'err'); drawSL(); }); }); });
-    r.appendChild(d);
+    d.classList.add('swdel'); r.appendChild(d);
   });
 }
 function savePower(a, input) {

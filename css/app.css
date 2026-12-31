@@ -783,3 +783,13 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .scwhen{margin:10px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06)}.scday{font-weight:700}.sctimes{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0;font-size:1.05rem}.sctimes b{font-variant-numeric:tabular-nums}
 .scstart{font-size:.9rem;color:#9fb0c6;font-variant-numeric:tabular-nums}
 .scdescr{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:10px 0 14px;max-height:50vh;overflow-y:auto}.scdescr a{color:#e9b44c;text-decoration:underline}
+
+/* Swordland answers: all cards the same size */
+.swgrid{align-items:stretch}
+.swgrid .swcard{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:8px;min-height:215px}
+.swgrid .swhead{display:flex;align-items:center;gap:10px}.swgrid .swhead .lname{flex:1;min-width:0;overflow-wrap:anywhere}
+.swgrid .swtags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:30px}
+.swgrid .swinfo{min-height:1.3em}
+.swgrid .swctl{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:44px}.swgrid .swctl input,.swgrid .swctl select{width:100%;min-width:0;flex:none}
+.swgrid .swdel{margin-top:auto;align-self:flex-end}
+.swgrid{grid-auto-rows:1fr}

@@ -141,7 +141,7 @@ function drawRegTab(body) {
   const save = el('button', 'btn', 'Save dates and settings'); save.type = 'button';
   save.addEventListener('click', function () { patch(Object.assign({ opens_at: fromLocalUtc(o.value), closes_at: fromLocalUtc(cl.value), settings: settings() }, (ev.status === 'draft' && o.value ? { status: 'open' } : {})), o.value && ev.status === 'draft' ? 'Saved. Registration opens at the time you set.' : 'Saved.'); });
   const open = el('button', 'btn', 'Open registration now'); open.type = 'button';
-  open.addEventListener('click', function () { patch({ status: 'open', opens_at: new Date().toISOString(), closes_at: fromLocalUtc(cl.value), settings: settings() }, 'Registration is open.'); });
+  open.addEventListener('click', function () { const cz = fromLocalUtc(cl.value); if (cz && new Date(cz) <= new Date()) { say('Not opened: the closing time above is already in the past. Set a later closing time, or clear it.', 'err'); return drawLE(); } patch({ status: 'open', opens_at: new Date().toISOString(), closes_at: fromLocalUtc(cl.value), settings: settings() }, 'Registration is open.'); });
   const close = el('button', 'btn', 'Close registration now'); close.type = 'button';
   close.addEventListener('click', function () { patch({ status: 'closed' }, 'Registration closed.'); });
   row.appendChild(open); row.appendChild(close); row.appendChild(save);
