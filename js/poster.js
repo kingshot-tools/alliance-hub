@@ -160,18 +160,23 @@ function pzBuild(S) {
   }
   const order = pzList(S.order);
   if (order.length) {
-    sec(L.order); let x = P, rowY = y;
-    order.forEach(function (nm, i) { const lab = nm, cw = Math.min(IW, pzMeasure(lab, 26, 600) + 86); if (x + cw > W - P) { x = P; rowY += 66; }
-      parts.push('<rect x="' + x + '" y="' + rowY + '" width="' + cw + '" height="54" rx="14" fill="' + TH.panel + '" stroke="' + TH.line + '" stroke-width="2"/><circle cx="' + (x + 28) + '" cy="' + (rowY + 27) + '" r="16" fill="' + TH.acc + '"/>' + pzT(x + 28, rowY + 35, String(i + 1), 22, '#1a1202', { w: 800, a: 'middle' }) + pzT(x + 56, rowY + 36, lab, 26, TH.text, { w: 600 })); x += cw + 12; });
-    y = rowY + 54 + 6;
+    sec(L.order); let x = P, rowY = y, rowH = 54;
+    order.forEach(function (nm, i) { const maxT = IW - 90, ls = pzWrap(nm, 26, maxT, 600), tw = Math.max.apply(null, ls.map(function (l) { return pzMeasure(l, 26, 600); })), cw = Math.min(IW, tw + 86), chh = Math.max(54, ls.length * 32 + 22);
+      if (x + cw > W - P) { x = P; rowY += rowH + 12; rowH = 54; } rowH = Math.max(rowH, chh);
+      parts.push('<rect x="' + x + '" y="' + rowY + '" width="' + cw + '" height="' + chh + '" rx="14" fill="' + TH.panel + '" stroke="' + TH.line + '" stroke-width="2"/><circle cx="' + (x + 28) + '" cy="' + (rowY + 27) + '" r="16" fill="' + TH.acc + '"/>' + pzT(x + 28, rowY + 35, String(i + 1), 22, '#1a1202', { w: 800, a: 'middle' }) + pzLines(x + 56, rowY + 36, ls, 26, TH.text, 32, { w: 600 })); x += cw + 12; });
+    y = rowY + rowH + 6;
   }
   const lead = pzList(S.leaders), tur = S.tur.map(function (n, i) { return n.trim() ? 'T' + (i + 1) + '   ' + n.trim() : ''; }).filter(Boolean);
   if (lead.length || tur.length) {
     sec(L.leaders.split(' ').length > 2 && !tur.length ? L.leaders : (lead.length && tur.length ? L.leaders + ' · ' + L.turrets : (lead.length ? L.leaders : L.turrets)));
-    const two = lead.length && tur.length, bw = two ? (IW - 16) / 2 : IW, n = Math.max(lead.length, tur.length), hh = 30 + n * 36 + 12;
-    [[lead, P], [tur, P + bw + 16]].forEach(function (c, ci) { if (!c[0].length) return; const x = two ? c[1] : P;
+    const two = lead.length && tur.length, bw = two ? (IW - 16) / 2 : IW, LH = 34, GAP = 10;
+    function col(items) { return items.map(function (l) { return pzWrap(l, 27, bw - 76, 500); }); }
+    const cols = [col(lead), col(tur)];
+    function ht(c) { return c.reduce(function (t, ls) { return t + ls.length * LH + GAP; }, 0); }
+    const hh = 24 + Math.max(ht(cols[0]), ht(cols[1])) + 8;
+    [[cols[0], P], [cols[1], P + bw + 16]].forEach(function (c) { if (!c[0].length) return; const x = two ? c[1] : P; let yy = y + 20 + 26;
       parts.push('<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + hh + '" rx="16" fill="' + TH.panel + '" stroke="' + TH.line + '" stroke-width="2"/>');
-      c[0].forEach(function (l, i) { parts.push('<circle cx="' + (x + 28) + '" cy="' + (y + 40 + i * 36 - 8) + '" r="5" fill="' + TH.acc + '"/>' + pzT(x + 46, y + 40 + i * 36, l.length > 46 ? l.slice(0, 45) + '…' : l, 27, TH.text, { w: 500 })); }); });
+      c[0].forEach(function (ls) { parts.push('<circle cx="' + (x + 28) + '" cy="' + (yy - 9) + '" r="5" fill="' + TH.acc + '"/>' + pzLines(x + 46, yy, ls, 27, TH.text, LH, { w: 500 })); yy += ls.length * LH + GAP; }); });
     y += hh + 4;
   }
   const rat = S.ratios.filter(function (r) { return r.l || r.v; });
