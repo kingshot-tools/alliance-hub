@@ -136,7 +136,11 @@ const BRX = (function () {
 if (typeof window !== 'undefined') window.BRX = BRX;
 
 /* ---------- screens ---------- */
-let BRS = { tab: 'list', reports: [], loaded: false, view: null, edit: null, f: { rep: '', band: '' }, msg: '' };
+/* Draft hero list. Only the five heroes from your own reports have a checked class; the others are names from public fan sites with the class left empty. Skill names are yours to enter. */
+const BR_SEED = [['Diego', 'inf', 1], ['Luna', 'arc', 1], ['Ava', 'cav', 1], ['Liz', 'cav', 1], ['Wee & Woo', 'arc', 1], ['Amadeus', 'inf', 0], ['Jabel', 'cav', 0], ['Chenko', 'cav', 0]]
+  .concat('Charles Yang Triton Sophia Petra Marlin Zoe Helga Hilde Eric Jaeger Saul Yeonwoo Amane Howard Quinn Diana Gordon Fahr Seth Edwin Forrest Olive'.split(' ').map(function (n) { return [n, '', 0]; }))
+  .map(function (x) { return { name: x[0], cls: x[1], ok: !!x[2], sk: [] }; });
+let BRS = { tab: 'list', reports: [], cat: null, loaded: false, view: null, edit: null, f: { rep: '', band: '' }, msg: '' };
 const BRE = { not_allowed: 'Only the owner can open this.', bad_data: 'The report is too big or not valid.', not_found: 'That report no longer exists.' };
 function renderBattles() {
   const app = document.getElementById('app'); app.textContent = ''; app.classList.add('wide');
@@ -144,7 +148,7 @@ function renderBattles() {
   app.appendChild(el('h1', 'logintitle', 'Battle reports'));
   if (!API.token) return loginForm(app, { admin: true }, renderBattles);
   const box = el('div', ''); app.appendChild(box);
-  if (!BRS.loaded) { box.appendChild(el('p', 'muted', 'Loading…')); API.rpc('br_list', {}).then(function (l) { BRS.reports = Array.isArray(l) ? l : []; BRS.loaded = true; brDraw(box); }).catch(function () { box.textContent = ''; box.appendChild(el('p', 'msg err', 'Could not load the reports. Run migration 043 first, and log in as the owner.')); }); return; }
+  if (!BRS.loaded) { box.appendChild(el('p', 'muted', 'Loading…')); Promise.all([API.rpc('br_list', {}), API.rpc('br_cat_get', {}).catch(function () { return null; })]).then(function (a) { BRS.reports = Array.isArray(a[0]) ? a[0] : []; BRS.cat = a[1] && a[1].found && Array.isArray(a[1].data) ? a[1].data : BR_SEED.map(function (h) { return { name: h.name, cls: h.cls, ok: h.ok, sk: [] }; }); BRS.catSaved = !!(a[1] && a[1].found); BRS.loaded = true; brDraw(box); }).catch(function () { box.textContent = ''; box.appendChild(el('p', 'msg err', 'Could not load the reports. Run migration 043 first, and log in as the owner.')); }); return; }
   brDraw(box);
 }
 function brRefresh(box) { BRS.loaded = false; renderBattles(); }
@@ -159,9 +163,9 @@ function brDraw(box) {
   box.textContent = '';
   if (BRS.edit) return brForm(box);
   if (BRS.view) return brView(box);
-  const tabs = el('div', 'chiprow'); [['list', 'Reports'], ['heroes', 'Heroes'], ['cmp', 'Compare'], ['model', 'Model']].forEach(function (x) { tabs.appendChild(swChip(x[1], BRS.tab === x[0], function () { BRS.tab = x[0]; brDraw(box); })); }); box.appendChild(tabs);
+  const tabs = el('div', 'chiprow'); [['list', 'Reports'], ['heroes', 'Heroes'], ['cmp', 'Compare'], ['model', 'Model'], ['cat', 'Hero list']].forEach(function (x) { tabs.appendChild(swChip(x[1], BRS.tab === x[0], function () { BRS.tab = x[0]; brDraw(box); })); }); box.appendChild(tabs);
   if (BRS.msg) { box.appendChild(el('p', 'msg ok', BRS.msg)); BRS.msg = ''; }
-  if (BRS.tab === 'list') brList(box); else if (BRS.tab === 'model') brModel(box); else brAnalysis(box);
+  if (BRS.tab === 'list') brList(box); else if (BRS.tab === 'model') brModel(box); else if (BRS.tab === 'cat') brCat(box); else brAnalysis(box);
 }
 function brList(box) {
   const add = el('button', 'send', 'Add a report'); add.type = 'button'; add.addEventListener('click', function () { BRS.edit = { id: null, R: BRX.blank(), step: 'pick' }; brDraw(box); }); box.appendChild(add);
@@ -221,6 +225,32 @@ function brModel(box) {
   }
   calc();
 }
+
+function brCat(box) {
+  const L = BRS.cat;
+  box.appendChild(el('p', 'hint', 'Your hero list. Pick a hero in a report and the class and skill rows fill in by themselves. Only the heroes from your own reports have a checked class; for the others the class is empty or a guess, so check them in the game and tick "Checked". Enter each hero\'s skill names once, in the order they appear in the battle details, separated by commas.'));
+  const draftNote = el('p', 'msg err', 'This is the draft list. It is not saved until you press Save the list.'); draftNote.hidden = !!BRS.catSaved; box.appendChild(draftNote);
+  const msg = el('p', 'msg'); msg.hidden = true;
+  const rows = el('div', ''); box.appendChild(rows);
+  function draw() {
+    rows.textContent = '';
+    L.forEach(function (h, i) { const r = el('div', 'brg brrow'); rows.appendChild(r);
+      brIn(r, 'Hero', h, 'name', 'text');
+      const w = el('label', 'fld'); w.appendChild(el('span', 'small muted', 'Class')); const s = document.createElement('select'); [['', '?'], ['inf', 'Infantry'], ['cav', 'Cavalry'], ['arc', 'Archer']].forEach(function (o) { s.appendChild(new Option(o[1], o[0])); }); s.value = h.cls || ''; s.addEventListener('change', function () { h.cls = s.value; }); w.appendChild(s); r.appendChild(w);
+      const sk = { v: (h.sk || []).join(', ') }; const si = brIn(r, 'Skill names (comma separated)', sk, 'v', 'text'); si.addEventListener('input', function () { h.sk = sk.v.split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 8); });
+      r.appendChild(swChip('Checked', !!h.ok, function () { h.ok = !h.ok; draw(); }));
+      const x = el('button', 'btn small danger', 'Remove'); x.type = 'button'; x.addEventListener('click', function () { L.splice(i, 1); draw(); }); r.appendChild(x); });
+  }
+  draw();
+  const add = el('button', 'btn ghost', 'Add a hero'); add.type = 'button'; add.addEventListener('click', function () { if (L.length >= 300) return; L.push({ name: '', cls: '', ok: false, sk: [] }); draw(); }); box.appendChild(add);
+  box.appendChild(msg);
+  const save = el('button', 'send', 'Save the list'); save.type = 'button'; box.appendChild(save);
+  save.addEventListener('click', function () {
+    const out = L.filter(function (h) { return h.name.trim(); }).map(function (h) { return { name: h.name.trim().slice(0, 30), cls: h.cls || '', ok: !!h.ok, sk: (h.sk || []).map(function (x) { return String(x).slice(0, 30); }) }; });
+    save.disabled = true; msg.hidden = false; msg.className = 'msg'; msg.textContent = 'Saving…';
+    API.rpc('br_cat_save', { p_data: out }).then(function (x) { save.disabled = false; if (x && x.ok) { BRS.cat = out; BRS.catSaved = true; draftNote.hidden = true; msg.className = 'msg ok'; msg.textContent = 'Saved.'; } else { msg.className = 'msg err'; msg.textContent = BRE[x && x.error] || 'Could not save.'; } }).catch(function () { save.disabled = false; msg.className = 'msg err'; msg.textContent = 'Could not save. Is migration 044 run?'; });
+  });
+}
 function brView(box) {
   const r = BRS.view, d = r.data, A = d.att, D = d.def;
   const back = el('button', 'btn small', 'Back'); back.type = 'button'; back.addEventListener('click', function () { BRS.view = null; brDraw(box); }); box.appendChild(back);
@@ -251,7 +281,7 @@ function brForm(box) {
   const g0 = el('div', 'brg'); box.appendChild(g0);
   brIn(g0, 'When (yyyy-mm-dd hh:mm:ss)', R, 'when', 'text'); brIn(g0, 'Reported by (whose report)', R, 'reporter', 'text', 'br-reporters'); brIn(g0, 'Note', R, 'note', 'text');
   const dl = function (id, vals) { const d = document.createElement('datalist'); d.id = id; vals.forEach(function (v) { d.appendChild(new Option(v, v)); }); box.appendChild(d); };
-  const reps = [], heroes = []; BRS.reports.forEach(function (r) { if (r.data.reporter && reps.indexOf(r.data.reporter) === -1) reps.push(r.data.reporter); ['att', 'def'].forEach(function (s) { (r.data[s].heroes || []).forEach(function (h) { if (h.name && heroes.indexOf(h.name) === -1) heroes.push(h.name); }); }); });
+  const reps = [], heroes = (BRS.cat || []).map(function (c) { return c.name; }); BRS.reports.forEach(function (r) { if (r.data.reporter && reps.indexOf(r.data.reporter) === -1) reps.push(r.data.reporter); ['att', 'def'].forEach(function (s) { (r.data[s].heroes || []).forEach(function (h) { if (h.name && heroes.indexOf(h.name) === -1) heroes.push(h.name); }); }); });
   dl('br-reporters', reps); dl('br-heroes', heroes);
   const sel = function (lab, key, opts) { const w = el('label', 'fld'); w.appendChild(el('span', 'small muted', lab)); const s = document.createElement('select'); opts.forEach(function (o) { s.appendChild(new Option(o[1], o[0])); }); s.value = R[key]; s.addEventListener('change', function () { R[key] = s.value; }); w.appendChild(s); g0.appendChild(w); };
   sel('Winner', 'result', [['att', 'Attacker'], ['def', 'Defender']]); sel('Reporter was the', 'mine', [['att', 'Attacker'], ['def', 'Defender']]);
@@ -288,7 +318,9 @@ function brSide(box, S, title) {
     hb.textContent = '';
     S.heroes.forEach(function (h, hi) {
       h.sk = h.sk || []; const c = el('div', 'brhero'); hb.appendChild(c); const g1 = el('div', 'brg'); c.appendChild(g1);
-      brIn(g1, 'Hero', h, 'name', 'text', 'br-heroes');
+      const ni = brIn(g1, 'Hero', h, 'name', 'text', 'br-heroes');
+      ni.addEventListener('change', function () { const c = (BRS.cat || []).filter(function (x) { return x.name.toLowerCase() === String(h.name).trim().toLowerCase(); })[0]; if (!c) return; h.name = c.name; if (c.cls) h.cls = c.cls;
+        if (!h.sk.some(function (k) { return k.n || k.tr != null || k.k != null; }) && c.sk && c.sk.length) h.sk = c.sk.map(function (n) { return { n: n, tr: null, k: null }; }); drawHeroes(); });
       const w = el('label', 'fld'); w.appendChild(el('span', 'small muted', 'Class')); const s = document.createElement('select'); [['inf', 'Infantry'], ['cav', 'Cavalry'], ['arc', 'Archer']].forEach(function (o) { s.appendChild(new Option(o[1], o[0])); }); s.value = h.cls || 'inf'; h.cls = s.value; s.addEventListener('change', function () { h.cls = s.value; }); w.appendChild(s); g1.appendChild(w);
       brIn(g1, 'Level', h, 'lvl', 'num'); brIn(g1, 'Weapon level', h, 'wpn', 'num');
       h.sk.forEach(function (k, ki) { const r = el('div', 'brg brrow'); c.appendChild(r); brIn(r, 'Skill name', k, 'n', 'text'); brIn(r, 'Triggered', k, 'tr', 'num'); brIn(r, 'Kills (empty if none)', k, 'k', 'num');
