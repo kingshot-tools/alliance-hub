@@ -21,9 +21,9 @@ function pzDefault(kid) {
   return { style: 'A', lang: 'en', rule: 'GOLDEN RULE: SHIELD ON BEFORE AND AFTER COMBAT', title: 'KVK BATTLE PLAN', sub: 'Quick summary · Castle battle', foot: 'KEEP YOUR SHIELD ACTIVE OUTSIDE COMBAT. GOOD LUCK!',
     times: [['10:00 – 11:30', 'Attacks on other kingdoms', 'Player castles allowed'], ['11:30 – 12:00', 'Prep and pause', 'Stop attacks, take position'], ['12:00 – 17:00', 'Castle battle', 'Castle and turrets, no player hits'], ['17:00 – 17:30', 'Peace and bubbles', 'Return home, shield on'], ['17:30 – 22:00', 'Attacks resume', 'Bubble if idle']].map(function (r) { return { t: r[0], l: r[1], n: r[2] }; }),
     order: '', leaders: '', tur: ['', '', '', ''], ratios: [{ l: 'Defence', v: '6 - 4 - 0', s: '60% inf · 40% cav · 0% arch' }, { l: 'Rally', v: '6 - 2 - 2', s: '60% inf · 20% cav · 20% arch' }, { l: 'Attack', v: '5 - 1 - 4', s: '50% inf · 10% cav · 40% arch' }],
-    our: String(kid || ''), opp: '', ourLeft: true, bgDim: 72, bgBlur: 3, petsTitle: '', pets: [{ p: '', l: '', n: '', j: false }, { p: '', l: '', n: '', j: false }, { p: '', l: '', n: '', j: false }] };
+    our: String(kid || ''), opp: '', ourLeft: true, bgDim: 72, bgBlur: 3, petsTitle: '', pets: [{ h: '', l: '', n: '', j: false }, { h: '', l: '', n: '', j: false }, { h: '', l: '', n: '', j: false }] };
 }
-function pzExample(S) { S.pets = [{ p: 'Pet A', l: 'Player A', n: 'First', j: false }, { p: 'Pet B', l: 'Player B', n: 'If needed', j: false }, { p: 'Pet C + Pet D', l: 'Player C, Player D', n: 'Mid', j: false }, { p: 'Pet E', l: 'Player E', n: 'Late', j: false }, { p: 'Pet F', l: 'Player F', n: 'Joker', j: true }]; S.order = 'Player A (first)\nPlayer B (if needed)\nPlayer C + Player D\nPlayer E'; S.leaders = 'Player A / Player B\nPlayer C / Player B\nPlayer D / Player A'; S.tur = ['Player F', 'Player G', 'Player H', 'Player I']; if (!S.opp) S.opp = '000'; }
+function pzExample(S) { S.pets = [{ h: '10:00', l: 'Player A', n: 'First', j: false }, { h: '10:30', l: 'Player B', n: '', j: false }, { h: '11:00', l: 'Player C, Player D', n: 'If needed', j: false }, { h: '11:30', l: 'Player E', n: '', j: false }, { h: '12:00', l: 'Player F', n: 'Joker', j: true }]; S.order = 'Player A (first)\nPlayer B (if needed)\nPlayer C + Player D\nPlayer E'; S.leaders = 'Player A / Player B\nPlayer C / Player B\nPlayer D / Player A'; S.tur = ['Player F', 'Player G', 'Player H', 'Player I']; if (!S.opp) S.opp = '000'; }
 function pzLoad(id, kid) { let s = null; try { s = JSON.parse(localStorage.getItem('hub_poster_' + id) || 'null'); } catch (e) {} const d = pzDefault(kid); return s && typeof s === 'object' ? Object.assign(d, s) : d; }
 let pzTimer = null, pzStatus = null;
 function pzClean() { const o = Object.assign({}, PZ); delete o.__id; delete o.bg; return o; }
@@ -164,19 +164,19 @@ function pzBuild(S) {
       });
     }
   }
-  const pets = (S.pets || []).filter(function (r) { return r.p || r.l; });
+  const pets = (S.pets || []).filter(function (r) { return r.h || r.l; });
   if (pets.length) {
     sec((S.petsTitle || '').trim() || L.pets, true);
     const per = 3, ar = 30, bw = (IW - (per - 1) * ar) / per;
     for (let r0 = 0; r0 < pets.length; r0 += per) {
-      const row = pets.slice(r0, r0 + per).map(function (q) { return { q: q, pl: pzWrap(q.p, 26, bw - 60, 700).slice(0, 2), nl: pzWrap(q.n, 20, bw - 24, 400).slice(0, 2), ll: pzWrap(q.l, 22, bw - 24, 600).slice(0, 4) }; });
-      const hh = 24 + Math.max.apply(null, row.map(function (c) { return Math.max(1, c.pl.length) * 30 + c.nl.length * 24 + c.ll.length * 27 + 22; }));
+      const row = pets.slice(r0, r0 + per).map(function (q) { return { q: q, pl: pzWrap(q.h, 26, bw - 60, 800).slice(0, 2), nl: pzWrap(q.n, 20, bw - 24, 400).slice(0, 2), ll: pzWrap(q.l, 26, bw - 28, 700).slice(0, 4) }; });
+      const hh = 24 + Math.max.apply(null, row.map(function (c) { return Math.max(1, c.pl.length) * 30 + c.nl.length * 24 + c.ll.length * 32 + 22; }));
       row.forEach(function (c, i) {
         const x = P + i * (bw + ar), n = r0 + i + 1, jk = !!c.q.j;
         parts.push('<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + hh + '" rx="14" fill="' + TH.panel + '" stroke="' + (jk ? TH.acc : TH.line) + '" stroke-width="' + (jk ? 3 : 2) + '"/><circle cx="' + (x + 30) + '" cy="' + (y + 34) + '" r="17" fill="' + TH.acc + '"/>' + pzT(x + 30, y + 42, jk ? '\u2605' : String(n), 22, '#1a1202', { w: 800, a: 'middle' }));
-        let yy = y + 42; parts.push(pzLines(x + 58, yy, c.pl, 26, TH.text, 30, { w: 700 })); yy += Math.max(1, c.pl.length) * 30 + 2;
+        let yy = y + 42; parts.push(pzLines(x + 58, yy, c.pl, 26, TH.acc, 30, { w: 800 })); yy += Math.max(1, c.pl.length) * 30 + 2;
         if (c.nl.length) { parts.push(pzLines(x + 14, yy, c.nl, 20, TH.mute, 24)); yy += c.nl.length * 24; }
-        parts.push(pzLines(x + 14, yy + 8, c.ll, 22, TH.acc, 27, { w: 600 }));
+        parts.push(pzLines(x + 14, yy + 10, c.ll, 26, TH.text, 32, { w: 700 }));
         if (i < row.length - 1) parts.push('<path d="M' + (x + bw + 8) + ' ' + (y + hh / 2 - 12) + 'L' + (x + bw + 22) + ' ' + (y + hh / 2) + 'L' + (x + bw + 8) + ' ' + (y + hh / 2 + 12) + '" fill="none" stroke="' + TH.mute + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>');
       });
       y += hh + 14;
@@ -206,10 +206,15 @@ function pzBuild(S) {
   }
   const rat = S.ratios.filter(function (r) { return r.l || r.v; });
   if (rat.length) {
-    sec(L.ratios); const n = rat.length, gap = 14, bw = (IW - (n - 1) * gap) / n;
-    rat.forEach(function (r, i) { const x = P + i * (bw + gap), sl = pzWrap(r.s, 20, bw - 28, 400);
-      parts.push('<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + (104 + sl.length * 24) + '" rx="16" fill="' + TH.panel + '" stroke="' + TH.line + '" stroke-width="2"/>' + pzT(x + 18, y + 38, r.l, 28, TH.text, { w: 700 }) + pzT(x + 18, y + 88, r.v, 46, TH.acc, { w: 800 }) + pzLines(x + 18, y + 118, sl, 20, TH.mute, 24)); });
-    y += 104 + Math.max.apply(null, rat.map(function (r) { return pzWrap(r.s, 20, bw - 28, 400).length; })) * 24 + 6;
+    sec(L.ratios); const per = Math.min(3, rat.length), gap = 14, bw = (IW - (per - 1) * gap) / per;
+    for (let r0 = 0; r0 < rat.length; r0 += per) {
+      const row = rat.slice(r0, r0 + per).map(function (r) { return { r: r, nl: pzWrap(r.l, 28, bw - 36, 700).slice(0, 2), sl: pzWrap(r.s, 20, bw - 28, 400).slice(0, 3) }; });
+      const nmax = Math.max.apply(null, row.map(function (c) { return Math.max(1, c.nl.length); })), smax = Math.max.apply(null, row.map(function (c) { return c.sl.length; })), hh = 30 + nmax * 34 + 62 + smax * 24 + 14;
+      row.forEach(function (c, i) { const x = P + i * (bw + gap);
+        parts.push('<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + hh + '" rx="16" fill="' + TH.panel + '" stroke="' + TH.line + '" stroke-width="2"/>' + pzLines(x + 18, y + 38, c.nl, 28, TH.text, 34, { w: 700 }) + pzT(x + 18, y + 30 + nmax * 34 + 48, c.r.v, 46, TH.acc, { w: 800 }) + pzLines(x + 18, y + 30 + nmax * 34 + 78, c.sl, 20, TH.mute, 24)); });
+      y += hh + 14;
+    }
+    y -= 8;
   }
   sec(L.place); const mh = 620; parts.push(pzMap(S, TH, L, y, mh)); y += mh + 24;
   if (S.foot) { parts.push('<rect y="' + y + '" width="' + W + '" height="16" fill="url(#hz)"/><rect y="' + (y + 16) + '" width="' + W + '" height="70" fill="' + TH.banner + '"/>' + pzT(W / 2, y + 62, S.foot, 27, '#f0c05c', { w: 700, a: 'middle' })); y += 86; }
@@ -287,20 +292,21 @@ function klPosterTab(body) {
   });
   d.appendChild(el('p', 'hint', 'Leave a time empty to remove it from the poster.'));
 
-  d = box('Pets order (who opens each rally)', KL.pzOpen === 'pets'); KL.pzOpen = null;
+  const pzO = KL.pzOpen; KL.pzOpen = null;
+  d = box('Pets order (who opens each rally)', pzO === 'pets');
   field(d, 'Heading (optional, default: Pets order)', 'pt', { get: function () { return S.petsTitle; }, set: function (v) { S.petsTitle = v; }, max: 40 });
-  d.appendChild(el('p', 'hint', 'One step for each rally. The order is the order of the rows. Leave a row empty to skip it.'));
+  d.appendChild(el('p', 'hint', 'One step for each rally, in the order of the rows. Leave a row empty to skip it.'));
   (S.pets = S.pets || []).forEach(function (r, i) {
     const g = el('div', 'pzrow'); d.appendChild(g); g.appendChild(el('strong', '', 'Step ' + (i + 1)));
-    field(g, 'Pet', 'p', { get: function () { return r.p; }, set: function (v) { r.p = v; }, max: 40 });
-    field(g, 'Who opens the rally', 'l', { get: function () { return r.l; }, set: function (v) { r.l = v; }, max: 80 });
-    field(g, 'Note (first, if needed, mid...)', 'n', { get: function () { return r.n; }, set: function (v) { r.n = v; }, max: 30 });
+    field(g, 'Player', 'l', { get: function () { return r.l; }, set: function (v) { r.l = v; }, max: 80 });
+    field(g, 'Hours', 'h', { get: function () { return r.h; }, set: function (v) { r.h = v; }, max: 30, ph: '10:00 - 10:30' });
+    field(g, 'Note', 'n', { get: function () { return r.n; }, set: function (v) { r.n = v; }, max: 40 });
     const bx = el('div', 'btnrow'); g.appendChild(bx);
     bx.appendChild(swChip('Joker (star)', !!r.j, function () { r.j = !r.j; pzSave(); KL.pzOpen = 'pets'; klDraw(); }));
     const rm = el('button', 'btn small danger', 'Remove this step'); rm.type = 'button'; rm.addEventListener('click', function () { S.pets.splice(i, 1); pzSave(); KL.pzOpen = 'pets'; klDraw(); }); bx.appendChild(rm);
   });
-  const addp = el('button', 'btn ghost', 'Add another step'); addp.type = 'button'; addp.disabled = false;
-  addp.addEventListener('click', function () { if (S.pets.length >= 20) { msg.className = 'msg err'; msg.textContent = 'The poster holds up to 20 steps.'; return; } S.pets.push({ p: '', l: '', n: '', j: false }); pzSave(); KL.pzOpen = 'pets'; klDraw(); });
+  const addp = el('button', 'btn ghost', 'Add another step'); addp.type = 'button';
+  addp.addEventListener('click', function () { if (S.pets.length >= 24) { msg.className = 'msg err'; msg.textContent = 'The poster holds up to 24 steps.'; return; } S.pets.push({ h: '', l: '', n: '', j: false }); pzSave(); KL.pzOpen = 'pets'; klDraw(); });
   d.appendChild(addp);
 
   d = box('Rally order and leaders', false);
@@ -310,13 +316,17 @@ function klPosterTab(body) {
   d = box('Turrets', false);
   ['T1 (bottom)', 'T2 (left)', 'T3 (right)', 'T4 (top)'].forEach(function (lab, i) { field(d, lab + ' lead', 'tur' + i, { get: function () { return S.tur[i]; }, set: function (v) { S.tur[i] = v; }, max: 40 }); });
 
-  d = box('Troop ratios', false);
+  d = box('Troop ratios (one per player)', pzO === 'rat');
   S.ratios.forEach(function (r, i) {
     const g = el('div', 'pzrow'); d.appendChild(g); g.appendChild(el('strong', '', 'Ratio ' + (i + 1)));
-    field(g, 'Name', 'l', { get: function () { return r.l; }, set: function (v) { r.l = v; }, max: 30 });
+    field(g, 'Name (player)', 'l', { get: function () { return r.l; }, set: function (v) { r.l = v; }, max: 30 });
     field(g, 'Ratio', 'v', { get: function () { return r.v; }, set: function (v) { r.v = v; }, max: 14, ph: '6 - 4 - 0' });
     field(g, 'Detail', 's', { get: function () { return r.s; }, set: function (v) { r.s = v; }, max: 60 });
+    const rm = el('button', 'btn small danger', 'Remove this ratio'); rm.type = 'button'; rm.addEventListener('click', function () { S.ratios.splice(i, 1); pzSave(); KL.pzOpen = 'rat'; klDraw(); }); g.appendChild(rm);
   });
+  const addr = el('button', 'btn ghost', 'Add another ratio'); addr.type = 'button';
+  addr.addEventListener('click', function () { if (S.ratios.length >= 24) { msg.className = 'msg err'; msg.textContent = 'The poster holds up to 24 ratios.'; return; } S.ratios.push({ l: '', v: '', s: '' }); pzSave(); KL.pzOpen = 'rat'; klDraw(); });
+  d.appendChild(addr);
 
   d = box('Map', false);
   field(d, 'Our kingdom number', 'our', { get: function () { return S.our; }, set: function (v) { S.our = v.replace(/[^0-9]/g, ''); }, max: 6 });
