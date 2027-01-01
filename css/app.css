@@ -801,3 +801,5 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .pzform details>summary{cursor:pointer;font-weight:700}.pzrow{display:grid;gap:6px;margin:10px 0;padding-top:8px;border-top:1px solid var(--line,#26344f)}
 .pzform .fld{display:grid;gap:4px;margin:8px 0}.pzform textarea,.pzform input[type=text],.pzform select{width:100%}
 @media (max-width:900px){.pzwrap{grid-template-columns:1fr}.pzprev{position:static}}
+.brt{width:100%;border-collapse:collapse;font-size:13px}.brt th,.brt td{padding:6px 8px;border-top:1px solid var(--line,#26344f);text-align:left;vertical-align:top}.brt th{font-weight:600;color:var(--muted,#9aa7c0)}.brt .r{text-align:right}.brwrap{overflow-x:auto;margin:8px 0 14px}
+.brg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}.brg .fld{display:grid;gap:3px}.brg input,.brg select{width:100%}.brrow{align-items:end}.brhero{border:1px solid var(--line,#26344f);border-radius:12px;padding:8px 10px;margin:8px 0}

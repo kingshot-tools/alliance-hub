@@ -31,6 +31,7 @@ function route() {
   else if ((m = h.match(/^#\/([0-9]{1,5})\/lead\/?$/))) renderLeadHome(Number(m[1]));
   else if ((m = h.match(/^#\/(?:([0-9]{1,5})\/)?p\/([0-9a-f-]{36})$/i))) { const ev = m[2], sv = m[1] ? Number(m[1]) : null; guard(sv, function () { renderPlanView(ev, sv); }); }
   else if (h === '#/setup') renderSetup();
+  else if (h === '#/admin/battles') renderBattles();
   else if (h === '#/admin') renderAdmin();
   else if ((m = h.match(/^#\/([0-9]{1,5})\/?$/))) { const sv = Number(m[1]); guard(sv, function () { renderHome(sv); }); }
   else renderServerPicker();

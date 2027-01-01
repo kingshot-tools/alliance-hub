@@ -1,0 +1,262 @@
+/* battle.js - owner-only battle report analysis (#/admin/battles). English only.
+   Reports are read from screenshots on this device (OCR), checked by the owner, then saved with br_save (migration 043). */
+const BRX = (function () {
+  const STATS = [['ia', 'Infantry attack'], ['id', 'Infantry defense'], ['il', 'Infantry lethality'], ['ih', 'Infantry health'], ['ca', 'Cavalry attack'], ['cd', 'Cavalry defense'], ['cl', 'Cavalry lethality'], ['ch', 'Cavalry health'], ['aa', 'Archer attack'], ['ad', 'Archer defense'], ['al', 'Archer lethality'], ['ah', 'Archer health']];
+  const CLS = { inf: 'Infantry', cav: 'Cavalry', arc: 'Archer' };
+  const num = function (s) { const d = String(s == null ? '' : s).replace(/[^\d]/g, ''); return d ? Number(d) : null; };
+  const pct = function (s) { const v = parseFloat(String(s).replace(',', '.').replace(/[^\d.\-]/g, '')); return isFinite(v) ? v : null; };
+  const sum = function (a, f) { return (a || []).reduce(function (t, x) { return t + (Number(f(x)) || 0); }, 0); };
+  const r1 = function (v) { return Math.round(v * 10) / 10; }, r2 = function (v) { return Math.round(v * 100) / 100; };
+  function blankSide() { return { name: '', xy: '', power: null, squad: null, losses: null, injured: null, light: null, res: null, stats: {}, troops: [{ t: 'inf', tier: 11, n: null, k: null, inj: null, light: null, res: null }, { t: 'cav', tier: 11, n: null, k: null, inj: null, light: null, res: null }], heroes: [], gear: '', master: { lvl: null, sk: '' } }; }
+  function blank() { return { v: 1, when: '', reporter: '', mine: 'att', result: 'att', note: '', att: blankSide(), def: blankSide() }; }
+  const statKey = function (c, s) { return ({ inf: 'i', cav: 'c', arc: 'a' })[c] + ({ att: 'a', def: 'd', leth: 'l', heal: 'h' })[s]; };
+  /* lines of all screenshots -> a partly filled report. Only what the reader gets right is filled; the owner checks the rest. */
+  function parse(lines) {
+    const R = blank(), found = {}, rows = []; let troops4 = null;
+    lines.forEach(function (raw) {
+      const L = String(raw || '').replace(/\s+/g, ' ').trim(); if (!L) return; let m;
+      if (!found.when && (m = L.match(/(20\d\d-\d\d-\d\d)\s*(\d\d:\d\d:\d\d)/))) { R.when = m[1] + ' ' + m[2]; found.when = 1; }
+      const xy = []; L.replace(/X\s*:\s*(\d{1,4})\s*Y\s*:\s*(\d{1,4})/gi, function (a, x, y) { xy.push(x + '/' + y); return a; });
+      if (xy.length === 2 && !found.xy) { R.att.xy = xy[0]; R.def.xy = xy[1]; found.xy = 1; }
+      if (!found.names && /[\[\(]/.test(L) && !/\d{4}-\d\d/.test(L) && L.length > 8) {
+        const seg = L.split(/(?=[\[\(])/).map(function (s) { return s.replace(/^[\[\(][^\]\)]*[\]\)]?/, function (t) { return t; }); }).filter(function (s) { return /[A-Za-z]{3}/.test(s); });
+        if (seg.length >= 2) { R.att.name = seg[0].replace(/[;|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); R.def.name = seg[1].replace(/[;|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); found.names = 1; }
+      }
+      const pair = function (re, key) { const q = L.match(re); if (q && !found[key]) { const a = num(q[1]), b = num(q[2]); if (a != null && b != null) { R.att[key] = a; R.def[key] = b; found[key] = 1; } } };
+      pair(/([\d.,]+)\s*Squad\s*([\d.,]+)/i, 'squad'); pair(/^([\d.,]+)\s*Losses\s*([\d.,]+)/i, 'losses'); pair(/([\d.,]+)\s*Lightly\s*Injured\s*([\d.,]+)/i, 'light'); pair(/([\d.,]+)\s*Residents\s*([\d.,]+)/i, 'res');
+      if (!/Lightly/i.test(L)) pair(/^([\d.,]+)\s*Injured\s*([\d.,]+)$/i, 'injured');
+      if ((m = L.match(/([+\-]?\d{3,4}[.,]\d)\s*%?\D{0,6}?(Inf\w*|Cav\w*|Arch\w*)\s+(Att\w*|Def\w*|Leth\w*|Heal\w*)\D{0,8}?([+\-]?\d{3,4}[.,]\d)/i))) {
+        const c = /^inf/i.test(m[2]) ? 'inf' : /^cav/i.test(m[2]) ? 'cav' : 'arc', s = /^att/i.test(m[3]) ? 'att' : /^def/i.test(m[3]) ? 'def' : /^leth/i.test(m[3]) ? 'leth' : 'heal';
+        R.att.stats[statKey(c, s)] = pct(m[1]); R.def.stats[statKey(c, s)] = pct(m[4]);
+      }
+      if (!troops4 && (m = L.match(/^(\d{1,3}(?:,\d{3})+)\s+(\d{1,3}(?:,\d{3})+)\s+(\d{1,3}(?:,\d{3})+)\s+(\d{1,3}(?:,\d{3})+)$/))) troops4 = [num(m[1]), num(m[2]), num(m[3]), num(m[4])];
+      if (!/[A-Za-z]{4}/.test(L.replace(/\b(?:Lv|Lightly|Injured|Kills|Losses|Residents)\b/gi, ''))) {
+        const toks = (L.match(/-?\d{1,3}(?:,\d{3})+|-?\d+/g) || []).map(function (x) { return Math.abs(num(x)); });
+        if (toks.length === 5 && rows.length < 4) rows.push(toks);
+      }
+    });
+    if (troops4) { R.att.troops[0].n = troops4[0]; R.att.troops[1].n = troops4[1]; R.def.troops[0].n = troops4[2]; R.def.troops[1].n = troops4[3]; }
+    if (rows.length === 4) rows.forEach(function (r, i) { const T = (i < 2 ? R.att : R.def).troops[i % 2]; T.k = r[0]; T.inj = r[2]; T.light = r[3]; T.res = r[4]; });
+    ['att', 'def'].forEach(function (s) { const S = R[s]; if (S.troops.some(function (x) { return x.k != null; })) { S.kills = sum(S.troops, function (x) { return x.k; }); if (S.injured == null) S.injured = sum(S.troops, function (x) { return x.inj; }); } });
+    R.found = found; return R;
+  }
+  /* ---------- numbers ---------- */
+  const kills = function (S) { return sum(S.troops, function (x) { return x.k; }); };
+  const lost = function (S) { return (Number(S.injured) || 0) + (Number(S.losses) || 0); };
+  const sent = function (S) { return Number(S.squad) || sum(S.troops, function (x) { return x.n; }); };
+  const skillKills = function (S) { return sum(S.heroes, function (h) { return sum(h.sk, function (s) { return s.k; }); }); };
+  const statAvg = function (S) { const v = STATS.map(function (s) { return S.stats && S.stats[s[0]]; }).filter(function (x) { return x != null; }); return v.length >= 6 ? sum(v, function (x) { return x; }) / v.length : null; };
+  /* strength of a side for a hero class: troops sent x (attack + lethality) / (enemy defense + health), all from the report */
+  function strength(S, E, cls) {
+    const p = ({ inf: ['ia', 'il'], cav: ['ca', 'cl'], arc: ['aa', 'al'] })[cls], q = ({ inf: ['id', 'ih'], cav: ['cd', 'ch'], arc: ['ad', 'ah'] })[cls]; if (!p) return null;
+    const a = (S.stats[p[0]] || 0) + (S.stats[p[1]] || 0), d = (E.stats[q[0]] || 0) + (E.stats[q[1]] || 0), n = sent(S);
+    return a > 0 && d > 0 && n > 0 ? (n / 10000) * (a / d) : null;
+  }
+  function bands(reports) {
+    const v = []; reports.forEach(function (r) { ['att', 'def'].forEach(function (s) { const a = statAvg(r.data[s]); if (a != null) v.push(a); }); });
+    if (v.length < 6) return null; v.sort(function (a, b) { return a - b; }); return { lo: v[Math.floor(v.length / 3)], hi: v[Math.floor(v.length * 2 / 3)] };
+  }
+  const bandOf = function (S, b) { const a = statAvg(S); if (a == null || !b) return ''; return a < b.lo ? 'low' : a < b.hi ? 'mid' : 'high'; };
+  function pick(reports, f) {
+    const list = reports.filter(function (r) { return !f.rep || r.data.reporter === f.rep; }), b = bands(list);
+    return { list: list, b: b, ok: function (S) { return !f.band || (b && bandOf(S, b) === f.band); } };
+  }
+  /* heroes: one row per hero skill, over all sides of all reports that pass the filter */
+  function heroTable(reports, f) {
+    const P = pick(reports, f), acc = {}, all = [];
+    P.list.forEach(function (r) { ['att', 'def'].forEach(function (s) {
+      const S = r.data[s], E = r.data[s === 'att' ? 'def' : 'att']; if (!P.ok(S)) return; const sk0 = kills(S);
+      (S.heroes || []).forEach(function (h) { if (!h.name) return; const F = strength(S, E, h.cls);
+        (h.sk || []).forEach(function (k, i) { const key = h.name + '\u0001' + (k.n || 'Skill ' + (i + 1)); const a = acc[key] = acc[key] || { hero: h.name, skill: k.n || 'Skill ' + (i + 1), cls: h.cls, n: 0, tr: 0, k: 0, trK: 0, nK: 0, share: 0, nShare: 0, adj: 0, nAdj: 0 };
+          a.n++; a.tr += Number(k.tr) || 0; if (k.k != null) { a.k += Number(k.k) || 0; a.trK += Number(k.tr) || 0; a.nK++; }
+          if (sk0 > 0 && k.k != null) { a.share += (Number(k.k) || 0) / sk0; a.nShare++; }
+          if (F && k.tr > 0) { const v = (Number(k.k) || 0) / k.tr / F; a.adj += v; a.nAdj++; all.push(v); }
+        }); }); }); });
+    const gm = all.length ? sum(all, function (x) { return x; }) / all.length : null;
+    return Object.keys(acc).map(function (k) { const a = acc[k]; return { hero: a.hero, skill: a.skill, cls: a.cls, n: a.n, tr: a.tr, k: a.k, kpt: a.nK && a.trK ? a.k / a.trK : null, k: a.nK ? a.k : null, share: a.nShare ? a.share / a.nShare : null, idx: gm && a.nAdj ? (a.adj / a.nAdj) / gm : null }; })
+      .sort(function (x, y) { return (y.kpt || 0) - (x.kpt || 0); });
+  }
+  function compare(reports, f) {
+    const P = pick(reports, f), heroes = {}, gap = {}; let attWins = 0, n = 0;
+    STATS.forEach(function (s) { gap[s[0]] = { d: 0, n: 0, ahead: 0 }; });
+    P.list.forEach(function (r) {
+      const d = r.data; if (d.result !== 'att' && d.result !== 'def') return; n++; if (d.result === 'att') attWins++;
+      ['att', 'def'].forEach(function (s) { const S = d[s]; if (!P.ok(S)) return; const won = d.result === s, ratio = lost(S) ? kills(S) / lost(S) : null;
+        (S.heroes || []).forEach(function (h) { if (!h.name) return; const a = heroes[h.name] = heroes[h.name] || { hero: h.name, g: 0, w: 0, rs: 0, nr: 0 }; a.g++; if (won) a.w++; if (ratio != null) { a.rs += ratio; a.nr++; } }); });
+      const W = d[d.result], Lo = d[d.result === 'att' ? 'def' : 'att'];
+      STATS.forEach(function (s) { const x = W.stats && W.stats[s[0]], y = Lo.stats && Lo.stats[s[0]]; if (x != null && y != null) { const g = gap[s[0]]; g.d += x - y; g.n++; if (x > y) g.ahead++; } });
+    });
+    return { n: n, attWins: attWins, reports: P.list.length, b: P.b, heroes: Object.keys(heroes).map(function (k) { const a = heroes[k]; return { hero: a.hero, g: a.g, w: a.w, rate: a.g ? a.w / a.g : null, ratio: a.nr ? a.rs / a.nr : null }; }).sort(function (x, y) { return y.g - x.g; }),
+      gap: STATS.map(function (s) { const g = gap[s[0]]; return { k: s[0], label: s[1], n: g.n, avg: g.n ? g.d / g.n : null, ahead: g.n ? g.ahead / g.n : null }; }) };
+  }
+  return { STATS: STATS, CLS: CLS, blank: blank, blankSide: blankSide, parse: parse, kills: kills, lost: lost, sent: sent, skillKills: skillKills, statAvg: statAvg, strength: strength, heroTable: heroTable, compare: compare, r1: r1, r2: r2, num: num };
+})();
+if (typeof window !== 'undefined') window.BRX = BRX;
+
+/* ---------- screens ---------- */
+let BRS = { tab: 'list', reports: [], loaded: false, view: null, edit: null, f: { rep: '', band: '' }, msg: '' };
+const BRE = { not_allowed: 'Only the owner can open this.', bad_data: 'The report is too big or not valid.', not_found: 'That report no longer exists.' };
+function renderBattles() {
+  const app = document.getElementById('app'); app.textContent = ''; app.classList.add('wide');
+  const back = el('a', 'back', 'Admin'); back.href = '#/admin'; app.appendChild(back);
+  app.appendChild(el('h1', 'logintitle', 'Battle reports'));
+  if (!API.token) return loginForm(app, { admin: true }, renderBattles);
+  const box = el('div', ''); app.appendChild(box);
+  if (!BRS.loaded) { box.appendChild(el('p', 'muted', 'Loading…')); API.rpc('br_list', {}).then(function (l) { BRS.reports = Array.isArray(l) ? l : []; BRS.loaded = true; brDraw(box); }).catch(function () { box.textContent = ''; box.appendChild(el('p', 'msg err', 'Could not load the reports. Run migration 043 first, and log in as the owner.')); }); return; }
+  brDraw(box);
+}
+function brRefresh(box) { BRS.loaded = false; renderBattles(); }
+function brWhen(s) { return String(s || '').replace('T', ' ').replace(/Z$/, ''); }
+function brN(v, d) { return v == null || !isFinite(v) ? '–' : Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 0 : d }); }
+function brTable(head, rows, right) {
+  const t = el('table', 'brt'), tr = el('tr'); head.forEach(function (h, i) { const th = el('th', right && right.indexOf(i) !== -1 ? 'r' : '', h); tr.appendChild(th); }); t.appendChild(tr);
+  rows.forEach(function (r) { const x = el('tr'); r.forEach(function (c, i) { const td = el('td', right && right.indexOf(i) !== -1 ? 'r' : ''); if (c && c.nodeType) td.appendChild(c); else td.textContent = c == null ? '' : String(c); x.appendChild(td); }); t.appendChild(x); });
+  const w = el('div', 'brwrap'); w.appendChild(t); return w;
+}
+function brDraw(box) {
+  box.textContent = '';
+  if (BRS.edit) return brForm(box);
+  if (BRS.view) return brView(box);
+  const tabs = el('div', 'chiprow'); [['list', 'Reports'], ['heroes', 'Heroes'], ['cmp', 'Compare']].forEach(function (x) { tabs.appendChild(swChip(x[1], BRS.tab === x[0], function () { BRS.tab = x[0]; brDraw(box); })); }); box.appendChild(tabs);
+  if (BRS.msg) { box.appendChild(el('p', 'msg ok', BRS.msg)); BRS.msg = ''; }
+  if (BRS.tab === 'list') brList(box); else brAnalysis(box);
+}
+function brList(box) {
+  const add = el('button', 'send', 'Add a report'); add.type = 'button'; add.addEventListener('click', function () { BRS.edit = { id: null, R: BRX.blank(), step: 'pick' }; brDraw(box); }); box.appendChild(add);
+  if (!BRS.reports.length) { box.appendChild(el('p', 'muted', 'No reports yet. Add the screenshots of a rally report to start.')); return; }
+  const rows = BRS.reports.map(function (r) { const d = r.data, a = d.att || {}, f = d.def || {}; const b = el('button', 'btn small', 'Open'); b.type = 'button'; b.addEventListener('click', function () { BRS.view = r; brDraw(box); });
+    return [brWhen(d.when) || '–', d.reporter || '–', (a.name || 'Attacker') + ' vs ' + (f.name || 'Defender'), d.result === 'att' ? 'Attacker' : d.result === 'def' ? 'Defender' : '–', brN(BRX.kills(a)) + ' / ' + brN(BRX.kills(f)), b]; });
+  box.appendChild(brTable(['When', 'Reporter', 'Fight', 'Winner', 'Kills (att / def)', ''], rows));
+}
+function brFilters(box) {
+  const reps = []; BRS.reports.forEach(function (r) { if (r.data.reporter && reps.indexOf(r.data.reporter) === -1) reps.push(r.data.reporter); });
+  const row = el('div', 'brg'), s1 = document.createElement('select'), s2 = document.createElement('select');
+  s1.appendChild(new Option('All reporters', '')); reps.forEach(function (x) { s1.appendChild(new Option(x, x)); }); s1.value = BRS.f.rep;
+  [['', 'All development levels'], ['low', 'Low development'], ['mid', 'Mid development'], ['high', 'High development']].forEach(function (x) { s2.appendChild(new Option(x[1], x[0])); }); s2.value = BRS.f.band;
+  s1.addEventListener('change', function () { BRS.f.rep = s1.value; brDraw(box); }); s2.addEventListener('change', function () { BRS.f.band = s2.value; brDraw(box); });
+  row.appendChild(s1); row.appendChild(s2); box.appendChild(row);
+}
+function brAnalysis(box) {
+  brFilters(box);
+  if (BRS.f.band && !BRX.compare(BRS.reports, { rep: BRS.f.rep, band: '' }).b) box.appendChild(el('p', 'msg err', 'Development levels need at least 3 reports with stat bonuses. Showing nothing for this filter.'));
+  if (BRS.tab === 'heroes') {
+    const T = BRX.heroTable(BRS.reports, BRS.f);
+    box.appendChild(el('p', 'hint', 'Kills per trigger is the raw number. Share is the skill\'s part of all kills of its side in the same report, so it is not affected by how developed the account is. The index corrects kills per trigger for troops sent and the bonus gap (1.00 = average skill); it is an approximation.'));
+    if (!T.length) return box.appendChild(el('p', 'muted', 'No skill data for this filter yet.'));
+    box.appendChild(brTable(['Hero', 'Skill', 'Reports', 'Triggers', 'Kills', 'Kills per trigger', 'Share of side kills', 'Index'], T.map(function (r) {
+      return [r.hero + (BRX.CLS[r.cls] ? ' (' + BRX.CLS[r.cls].toLowerCase() + ')' : ''), r.skill, r.n + (r.n < 5 ? ' · few' : ''), brN(r.tr), r.k == null ? 'support' : brN(r.k), brN(r.kpt, 1), r.share == null ? '–' : brN(r.share * 100, 1) + '%', r.idx == null ? '–' : brN(r.idx, 2)]; }), [2, 3, 4, 5, 6, 7]));
+    box.appendChild(el('p', 'hint', '"few" = fewer than 5 reports, so treat the number as a guess.'));
+  } else {
+    const C = BRX.compare(BRS.reports, BRS.f);
+    box.appendChild(el('p', 'hint', C.n + ' reports with a winner' + (C.n ? '. Attacker won ' + brN(C.attWins / C.n * 100) + '%.' : '.') + (C.n < 20 ? ' With fewer than about 20 reports these are only descriptions, not proof.' : '')));
+    if (!C.n) return;
+    box.appendChild(el('strong', '', 'Win rate by hero'));
+    box.appendChild(brTable(['Hero', 'Fights', 'Wins', 'Win rate', 'Avg kills / losses'], C.heroes.map(function (h) { return [h.hero, h.g + (h.g < 5 ? ' · few' : ''), h.w, h.rate == null ? '–' : brN(h.rate * 100) + '%', h.ratio == null ? '–' : brN(h.ratio, 2)]; }), [1, 2, 3, 4]));
+    box.appendChild(el('strong', '', 'Stat gap: winner minus loser'));
+    box.appendChild(brTable(['Stat', 'Reports', 'Average gap', 'Winner ahead'], C.gap.map(function (g) { return [g.label, g.n, g.avg == null ? '–' : (g.avg > 0 ? '+' : '') + brN(g.avg, 1) + ' pts', g.ahead == null ? '–' : brN(g.ahead * 100) + '%']; }), [1, 2, 3]));
+  }
+}
+function brView(box) {
+  const r = BRS.view, d = r.data, A = d.att, D = d.def;
+  const back = el('button', 'btn small', 'Back'); back.type = 'button'; back.addEventListener('click', function () { BRS.view = null; brDraw(box); }); box.appendChild(back);
+  box.appendChild(el('h2', '', (brWhen(d.when) || 'Report') + ' · ' + (A.name || 'Attacker') + ' vs ' + (D.name || 'Defender')));
+  box.appendChild(el('p', 'muted small', 'Winner: ' + (d.result === 'att' ? 'attacker' : d.result === 'def' ? 'defender' : 'not set') + (d.reporter ? ' · reported by ' + d.reporter : '') + (d.note ? ' · ' + d.note : '')));
+  const m = function (l, a, b, dd) { return [l, a == null ? '–' : dd != null ? brN(a, dd) : brN(a), b == null ? '–' : dd != null ? brN(b, dd) : brN(b)]; };
+  const ratio = function (S) { return BRX.lost(S) ? BRX.kills(S) / BRX.lost(S) : null; }, share = function (S) { return BRX.kills(S) ? BRX.skillKills(S) / BRX.kills(S) * 100 : null; };
+  box.appendChild(brTable(['', A.name || 'Attacker', D.name || 'Defender'], [m('Troops sent', BRX.sent(A), BRX.sent(D)), m('Kills', BRX.kills(A), BRX.kills(D)), m('Injured', A.injured, D.injured), m('Lightly injured', A.light, D.light), m('Residents', A.res, D.res), m('Power change', A.power, D.power),
+    m('Kills / losses', ratio(A), ratio(D), 2), m('Kills from hero skills (%)', share(A), share(D), 1)], [1, 2]));
+  const hr = []; [['Att', A], ['Def', D]].forEach(function (x) { (x[1].heroes || []).forEach(function (h) { (h.sk || []).forEach(function (k, i) { hr.push([h.name + ' (' + x[0] + ')', k.n || 'Skill ' + (i + 1), brN(k.tr), k.k == null ? '–' : brN(k.k), k.tr > 0 && k.k != null ? brN(k.k / k.tr, 1) : '–']); }); }); });
+  if (hr.length) { box.appendChild(el('strong', '', 'Hero skills')); box.appendChild(brTable(['Hero', 'Skill', 'Triggers', 'Kills', 'Per trigger'], hr, [2, 3, 4])); }
+  box.appendChild(el('strong', '', 'Stat bonuses'));
+  box.appendChild(brTable(['Stat', A.name || 'Attacker', D.name || 'Defender', 'Gap'], BRX.STATS.map(function (s) { const a = A.stats[s[0]], b = D.stats[s[0]]; return [s[1], a == null ? '–' : a + '%', b == null ? '–' : b + '%', a != null && b != null ? (a - b > 0 ? '+' : '') + BRX.r1(a - b) : '–']; }), [1, 2, 3]));
+  const gm = [['Governor gear tiers', A.gear || '–', D.gear || '–'], ['Master level', A.master && A.master.lvl || '–', D.master && D.master.lvl || '–'], ['Master skill levels', A.master && A.master.sk || '–', D.master && D.master.sk || '–']];
+  box.appendChild(brTable(['Gear and master', A.name || 'Attacker', D.name || 'Defender'], gm));
+  const b = el('div', 'btnrow'); box.appendChild(b);
+  const ed = el('button', 'btn', 'Edit'); ed.type = 'button'; ed.addEventListener('click', function () { BRS.edit = { id: r.id, R: JSON.parse(JSON.stringify(d)), step: 'form' }; BRS.edit.R.when = brWhen(d.when); BRS.view = null; brDraw(box); }); b.appendChild(ed);
+  const del = el('button', 'btn danger', 'Delete this report'); del.type = 'button'; del.addEventListener('click', function () { uiConfirm('Delete this report?', function () { API.rpc('br_delete', { p_id: r.id }).then(function () { BRS.view = null; BRS.msg = 'Report deleted.'; brRefresh(); }); }, { danger: true }); }); b.appendChild(del);
+}
+/* ---------- add / edit ---------- */
+function brForm(box) {
+  const E = BRS.edit, R = E.R;
+  const back = el('button', 'btn small', 'Cancel'); back.type = 'button'; back.addEventListener('click', function () { BRS.edit = null; brDraw(box); }); box.appendChild(back);
+  if (E.step === 'pick') return brPick(box);
+  box.appendChild(el('h2', '', E.id ? 'Edit report' : 'Check the report'));
+  if (R.found) box.appendChild(el('p', 'hint', 'Read from the screenshots: ' + ['when', 'names', 'xy', 'squad', 'losses', 'light', 'res'].filter(function (k) { return R.found[k]; }).length + ' of 7 basics, ' + Object.keys(R.att.stats).length + ' of 12 stat bonuses for each side' + (R.att.troops[0].k != null ? ', and the troop table.' : '.') + ' Check every number. Heroes, skills, gear, power and the winner are typed here.'));
+  const msg = el('p', 'msg'); msg.hidden = true;
+  const g0 = el('div', 'brg'); box.appendChild(g0);
+  brIn(g0, 'When (yyyy-mm-dd hh:mm:ss)', R, 'when', 'text'); brIn(g0, 'Reported by (whose report)', R, 'reporter', 'text', 'br-reporters'); brIn(g0, 'Note', R, 'note', 'text');
+  const dl = function (id, vals) { const d = document.createElement('datalist'); d.id = id; vals.forEach(function (v) { d.appendChild(new Option(v, v)); }); box.appendChild(d); };
+  const reps = [], heroes = []; BRS.reports.forEach(function (r) { if (r.data.reporter && reps.indexOf(r.data.reporter) === -1) reps.push(r.data.reporter); ['att', 'def'].forEach(function (s) { (r.data[s].heroes || []).forEach(function (h) { if (h.name && heroes.indexOf(h.name) === -1) heroes.push(h.name); }); }); });
+  dl('br-reporters', reps); dl('br-heroes', heroes);
+  const sel = function (lab, key, opts) { const w = el('label', 'fld'); w.appendChild(el('span', 'small muted', lab)); const s = document.createElement('select'); opts.forEach(function (o) { s.appendChild(new Option(o[1], o[0])); }); s.value = R[key]; s.addEventListener('change', function () { R[key] = s.value; }); w.appendChild(s); g0.appendChild(w); };
+  sel('Winner', 'result', [['att', 'Attacker'], ['def', 'Defender']]); sel('Reporter was the', 'mine', [['att', 'Attacker'], ['def', 'Defender']]);
+  brSide(box, R.att, 'Attacker', box); brSide(box, R.def, 'Defender', box);
+  box.appendChild(msg);
+  const save = el('button', 'send', 'Save report'); save.type = 'button'; box.appendChild(save);
+  save.addEventListener('click', function () {
+    msg.hidden = false;
+    if (!/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d(:\d\d)?$/.test(String(R.when).trim())) { msg.className = 'msg err'; msg.textContent = 'Write the date like 2027-01-01 22:20:32.'; return; }
+    const d = JSON.parse(JSON.stringify(R)); delete d.found; d.when = d.when.trim().replace(' ', 'T') + (d.when.length <= 16 ? ':00' : '') + 'Z';
+    ['att', 'def'].forEach(function (s) { const S = d[s]; S.troops = S.troops.filter(function (x) { return x.n != null || x.k != null; }); S.heroes = S.heroes.filter(function (h) { return h.name; }); S.heroes.forEach(function (h) { h.sk = (h.sk || []).filter(function (k) { return k.tr != null || k.k != null; }); }); S.kills = BRX.kills(S); });
+    save.disabled = true; msg.className = 'msg'; msg.textContent = 'Saving…';
+    API.rpc('br_save', { p_id: E.id, p_data: d }).then(function (x) { save.disabled = false; if (x && x.ok) { BRS.edit = null; BRS.msg = 'Report saved.'; brRefresh(); } else { msg.className = 'msg err'; msg.textContent = BRE[x && x.error] || 'Could not save.'; } }).catch(function () { save.disabled = false; msg.className = 'msg err'; msg.textContent = 'Could not save. Is migration 043 run?'; });
+  });
+}
+function brIn(parent, label, obj, key, kind, list) {
+  const w = el('label', 'fld'); w.appendChild(el('span', 'small muted', label)); const i = document.createElement('input'); i.type = 'text'; i.autocomplete = 'off'; if (kind === 'num') i.inputMode = 'decimal'; if (list) i.setAttribute('list', list);
+  i.value = obj[key] == null ? '' : String(obj[key]);
+  i.addEventListener('input', function () { if (kind === 'num') { const v = i.value.replace(/[^\d.\-]/g, ''); obj[key] = v === '' ? null : Number(v); } else obj[key] = i.value; });
+  w.appendChild(i); parent.appendChild(w); return i;
+}
+function brSide(box, S, title) {
+  const d = el('details', 'card'); d.open = true; d.appendChild(el('summary', '', title)); box.appendChild(d);
+  const g = el('div', 'brg'); d.appendChild(g);
+  brIn(g, 'Name', S, 'name', 'text'); brIn(g, 'Coordinates', S, 'xy', 'text'); brIn(g, 'Power change (type −366255)', S, 'power', 'num'); brIn(g, 'Squad', S, 'squad', 'num'); brIn(g, 'Losses', S, 'losses', 'num'); brIn(g, 'Injured', S, 'injured', 'num'); brIn(g, 'Lightly injured', S, 'light', 'num'); brIn(g, 'Residents', S, 'res', 'num');
+  d.appendChild(el('strong', '', 'Stat bonuses (%)')); const gs = el('div', 'brg'); d.appendChild(gs); BRX.STATS.forEach(function (s) { brIn(gs, s[1], S.stats, s[0], 'num'); });
+  d.appendChild(el('strong', '', 'Troops (kills, injured and the rest come from the troop table)'));
+  S.troops.forEach(function (T, i) { const row = el('div', 'brg brrow'); d.appendChild(row);
+    const w = el('label', 'fld'); w.appendChild(el('span', 'small muted', 'Type')); const s = document.createElement('select'); [['inf', 'Infantry'], ['cav', 'Cavalry'], ['arc', 'Archer']].forEach(function (o) { s.appendChild(new Option(o[1], o[0])); }); s.value = T.t; s.addEventListener('change', function () { T.t = s.value; }); w.appendChild(s); row.appendChild(w);
+    brIn(row, 'Tier', T, 'tier', 'num'); brIn(row, 'Sent', T, 'n', 'num'); brIn(row, 'Kills', T, 'k', 'num'); brIn(row, 'Injured', T, 'inj', 'num'); brIn(row, 'Lightly injured', T, 'light', 'num'); brIn(row, 'Residents', T, 'res', 'num'); });
+  d.appendChild(el('strong', '', 'Heroes and skills')); d.appendChild(el('p', 'hint', 'Skills appear as icons in the report, so name each one yourself (for example "Volley"). The name is remembered only through the reports you save, so use the same spelling.'));
+  const hb = el('div', ''); d.appendChild(hb);
+  function drawHeroes() {
+    hb.textContent = '';
+    S.heroes.forEach(function (h, hi) {
+      h.sk = h.sk || []; const c = el('div', 'brhero'); hb.appendChild(c); const g1 = el('div', 'brg'); c.appendChild(g1);
+      brIn(g1, 'Hero', h, 'name', 'text', 'br-heroes');
+      const w = el('label', 'fld'); w.appendChild(el('span', 'small muted', 'Class')); const s = document.createElement('select'); [['inf', 'Infantry'], ['cav', 'Cavalry'], ['arc', 'Archer']].forEach(function (o) { s.appendChild(new Option(o[1], o[0])); }); s.value = h.cls || 'inf'; h.cls = s.value; s.addEventListener('change', function () { h.cls = s.value; }); w.appendChild(s); g1.appendChild(w);
+      brIn(g1, 'Level', h, 'lvl', 'num'); brIn(g1, 'Weapon level', h, 'wpn', 'num');
+      h.sk.forEach(function (k, ki) { const r = el('div', 'brg brrow'); c.appendChild(r); brIn(r, 'Skill name', k, 'n', 'text'); brIn(r, 'Triggered', k, 'tr', 'num'); brIn(r, 'Kills (empty if none)', k, 'k', 'num');
+        const x = el('button', 'btn small danger', 'Remove skill'); x.type = 'button'; x.addEventListener('click', function () { h.sk.splice(ki, 1); drawHeroes(); }); r.appendChild(x); });
+      const bt = el('div', 'btnrow'); c.appendChild(bt);
+      const as = el('button', 'btn small', 'Add skill row'); as.type = 'button'; as.addEventListener('click', function () { if (h.sk.length >= 8) return; h.sk.push({ n: '', tr: null, k: null }); drawHeroes(); }); bt.appendChild(as);
+      const rh = el('button', 'btn small danger', 'Remove hero'); rh.type = 'button'; rh.addEventListener('click', function () { S.heroes.splice(hi, 1); drawHeroes(); }); bt.appendChild(rh);
+    });
+    const ah = el('button', 'btn ghost', 'Add a hero'); ah.type = 'button'; ah.addEventListener('click', function () { if (S.heroes.length >= 5) return; S.heroes.push({ name: '', cls: 'inf', lvl: 80, wpn: null, sk: [{ n: '', tr: null, k: null }] }); drawHeroes(); }); hb.appendChild(ah);
+  }
+  drawHeroes();
+  d.appendChild(el('strong', '', 'Gear and master')); const g2 = el('div', 'brg'); d.appendChild(g2);
+  brIn(g2, 'Governor gear tiers (for example T3 T3 T3 T3 T5 T5)', S, 'gear', 'text'); brIn(g2, 'Master level', S.master, 'lvl', 'num'); brIn(g2, 'Master skill levels (11 10 13 12 15)', S.master, 'sk', 'text');
+}
+function brPick(box) {
+  const E = BRS.edit; box.appendChild(el('h2', '', 'Add a report'));
+  box.appendChild(el('p', 'hint', 'Pick the screenshots of one rally report: the overview, the stat bonuses and the battle details table are the most useful. They are read on this device and never uploaded.'));
+  const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.multiple = true; box.appendChild(f);
+  const st = el('p', 'msg'); st.hidden = true; box.appendChild(st);
+  const go = el('button', 'send', 'Read the screenshots'); go.type = 'button'; box.appendChild(go);
+  const skip = el('button', 'btn ghost', 'Type it by hand instead'); skip.type = 'button'; skip.addEventListener('click', function () { E.step = 'form'; brDraw(box); }); box.appendChild(skip);
+  go.addEventListener('click', function () {
+    if (!f.files.length) { st.hidden = false; st.className = 'msg err'; st.textContent = 'Pick at least one screenshot.'; return; }
+    go.disabled = true; st.hidden = false; st.className = 'msg'; st.textContent = 'Loading the reader…';
+    Shots.newWorker().then(async function (w) {
+      const lines = [];
+      for (let i = 0; i < f.files.length; i++) {
+        st.textContent = 'Reading screenshot ' + (i + 1) + ' of ' + f.files.length + '…';
+        const bm = await createImageBitmap(f.files[i]), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); if (bm.close) bm.close();
+        const r = await w.recognize(c, {}, { blocks: true }); ((r.data && r.data.blocks) || []).forEach(function (b) { b.paragraphs.forEach(function (p) { p.lines.forEach(function (l) { String(l.text || '').split('\n').forEach(function (x) { lines.push(x); }); }); }); });
+      }
+      try { await w.terminate(); } catch (e) { /* ignore */ }
+      E.R = BRX.parse(lines); E.step = 'form'; brDraw(box);
+    }).catch(function () { go.disabled = false; st.className = 'msg err'; st.textContent = 'The reader could not start. Try again, or type the report by hand.'; });
+  });
+}

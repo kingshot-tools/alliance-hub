@@ -185,12 +185,14 @@ const Shell = {
     }
     if (n && Shell.isLeader()) { const lg = link('guide/', 'book', 'Leader guide', false); lg.target = '_blank'; lg.rel = 'noopener'; }
     if (Shell.isAdmin) link('#/admin', 'shield', t('navAdmin'), h === '#/admin');
+    if (Shell.isAdmin) link('#/admin/battles', 'chart', 'Battle reports', h === '#/admin/battles', 'sub');
   },
   drawCrumbs: function () {
     const box = Shell.$('crumbs'), h = Shell.hash, n = Shell.server; box.textContent = '';
     const parts = [[t('navHome'), '#/']]; let m;
     function evName(id) { const e = Shell.events().filter(function (x) { return x.id === id; })[0]; return e ? (location.hash.indexOf('/lead/') !== -1 ? Shell.evLabel(e) : e.name) : t('navEvent'); }
-    if (h === '#/admin') parts.push([t('navAdmin')]);
+    if (h === '#/admin/battles') { parts.push([t('navAdmin'), '#/admin']); parts.push(['Battle reports']); }
+    else if (h === '#/admin') parts.push([t('navAdmin')]);
     else if (h === '#/setup') parts.push([t('navSetup')]);
     else if (h === '#/rally') parts.push([t('rcName')]);
     else if (h === '#/infusion') parts.push([t('ifName')]);

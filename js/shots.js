@@ -78,6 +78,6 @@ const Shots = (function () {
     }
     return merge(lists);
   }
-  return { read: read, merge: merge, cleanName: cleanName, digits: digits, getWorker: getWorker };
+  return { read: read, merge: merge, cleanName: cleanName, digits: digits, getWorker: getWorker, newWorker: newWorker };
 })();
 if (typeof window !== 'undefined') window.Shots = Shots;
