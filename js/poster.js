@@ -2,30 +2,31 @@
  * Two styles: A (dark, all sections) and B (timeline first). The draft is saved on the server (kv_poster, migration 042) and cached in this browser. */
 const PZ_FONT = '"Segoe UI",Roboto,"Noto Sans","Noto Sans Thai","Noto Sans SC","Noto Sans Arabic",Helvetica,Arial,sans-serif';
 const PZ_LBL = {
-  en: { times: 'KEY TIMES (UTC)', order: 'RALLY ORDER', leaders: 'CASTLE RALLY LEADERS', turrets: 'TURRETS', ratios: 'TROOP RATIOS', place: 'PLACEMENT', castle: 'CASTLE', kingdom: 'KINGDOM', opp: 'OPPONENT', left: 'LEFT', right: 'RIGHT' },
-  it: { times: 'ORARI CHIAVE (UTC)', order: 'ORDINE DEI RALLY', leaders: 'CAPI RALLY DEL CASTELLO', turrets: 'TORRI', ratios: 'PROPORZIONI TRUPPE', place: 'POSIZIONAMENTO', castle: 'CASTELLO', kingdom: 'REGNO', opp: 'AVVERSARIO', left: 'SINISTRA', right: 'DESTRA' },
-  es: { times: 'HORAS CLAVE (UTC)', order: 'ORDEN DE RALLIES', leaders: 'LÍDERES DE RALLY DEL CASTILLO', turrets: 'TORRES', ratios: 'PROPORCIÓN DE TROPAS', place: 'POSICIONAMIENTO', castle: 'CASTILLO', kingdom: 'REINO', opp: 'RIVAL', left: 'IZQUIERDA', right: 'DERECHA' },
-  de: { times: 'WICHTIGE ZEITEN (UTC)', order: 'RALLY-REIHENFOLGE', leaders: 'RALLY-ANFÜHRER SCHLOSS', turrets: 'TÜRME', ratios: 'TRUPPENVERHÄLTNIS', place: 'AUFSTELLUNG', castle: 'SCHLOSS', kingdom: 'KÖNIGREICH', opp: 'GEGNER', left: 'LINKS', right: 'RECHTS' },
-  th: { times: 'เวลาสำคัญ (UTC)', order: 'ลำดับแรลลี่', leaders: 'ผู้นำแรลลี่ปราสาท', turrets: 'หอคอย', ratios: 'สัดส่วนทหาร', place: 'ตำแหน่ง', castle: 'ปราสาท', kingdom: 'อาณาจักร', opp: 'ฝ่ายตรงข้าม', left: 'ซ้าย', right: 'ขวา' },
-  zh: { times: '关键时间 (UTC)', order: '集结顺序', leaders: '王城集结队长', turrets: '箭塔', ratios: '兵种比例', place: '站位', castle: '王城', kingdom: '王国', opp: '对手', left: '左侧', right: '右侧' },
-  ar: { times: 'الأوقات المهمة (UTC)', order: 'ترتيب التجميعات', leaders: 'قادة تجميع القلعة', turrets: 'الأبراج', ratios: 'نسب الجنود', place: 'التمركز', castle: 'القلعة', kingdom: 'المملكة', opp: 'الخصم', left: 'يسار', right: 'يمين' }
+  en: { pets: 'PETS ORDER', times: 'KEY TIMES (UTC)', order: 'RALLY ORDER', leaders: 'CASTLE RALLY LEADERS', turrets: 'TURRETS', ratios: 'TROOP RATIOS', place: 'PLACEMENT', castle: 'CASTLE', kingdom: 'KINGDOM', opp: 'OPPONENT', left: 'LEFT', right: 'RIGHT' },
+  it: { pets: 'ORDINE DEI PET', times: 'ORARI CHIAVE (UTC)', order: 'ORDINE DEI RALLY', leaders: 'CAPI RALLY DEL CASTELLO', turrets: 'TORRI', ratios: 'PROPORZIONI TRUPPE', place: 'POSIZIONAMENTO', castle: 'CASTELLO', kingdom: 'REGNO', opp: 'AVVERSARIO', left: 'SINISTRA', right: 'DESTRA' },
+  es: { pets: 'ORDEN DE MASCOTAS', times: 'HORAS CLAVE (UTC)', order: 'ORDEN DE RALLIES', leaders: 'LÍDERES DE RALLY DEL CASTILLO', turrets: 'TORRES', ratios: 'PROPORCIÓN DE TROPAS', place: 'POSICIONAMIENTO', castle: 'CASTILLO', kingdom: 'REINO', opp: 'RIVAL', left: 'IZQUIERDA', right: 'DERECHA' },
+  de: { pets: 'HAUSTIER-REIHENFOLGE', times: 'WICHTIGE ZEITEN (UTC)', order: 'RALLY-REIHENFOLGE', leaders: 'RALLY-ANFÜHRER SCHLOSS', turrets: 'TÜRME', ratios: 'TRUPPENVERHÄLTNIS', place: 'AUFSTELLUNG', castle: 'SCHLOSS', kingdom: 'KÖNIGREICH', opp: 'GEGNER', left: 'LINKS', right: 'RECHTS' },
+  th: { pets: 'ลำดับสัตว์เลี้ยง', times: 'เวลาสำคัญ (UTC)', order: 'ลำดับแรลลี่', leaders: 'ผู้นำแรลลี่ปราสาท', turrets: 'หอคอย', ratios: 'สัดส่วนทหาร', place: 'ตำแหน่ง', castle: 'ปราสาท', kingdom: 'อาณาจักร', opp: 'ฝ่ายตรงข้าม', left: 'ซ้าย', right: 'ขวา' },
+  zh: { pets: '宠物顺序', times: '关键时间 (UTC)', order: '集结顺序', leaders: '王城集结队长', turrets: '箭塔', ratios: '兵种比例', place: '站位', castle: '王城', kingdom: '王国', opp: '对手', left: '左侧', right: '右侧' },
+  ar: { pets: 'ترتيب الحيوانات الأليفة', times: 'الأوقات المهمة (UTC)', order: 'ترتيب التجميعات', leaders: 'قادة تجميع القلعة', turrets: 'الأبراج', ratios: 'نسب الجنود', place: 'التمركز', castle: 'القلعة', kingdom: 'المملكة', opp: 'الخصم', left: 'يسار', right: 'يمين' }
 };
 const PZ_THEME = {
   A: { bg: '#0e1626', panel: '#121d31', panel2: '#18263f', line: '#26344f', text: '#e8edf6', mute: '#9db0cc', acc: '#e8b24a', banner: '#3a2f0a', us: '#5aa2e8', them: '#ef6b6b', neutral: '#e8b24a' },
   B: { bg: '#0f2430', panel: '#143242', panel2: '#1a4054', line: '#2d5a6b', text: '#e6f3f7', mute: '#a6c8d2', acc: '#7fd6e6', banner: '#3d2f0c', us: '#5ec6e8', them: '#f08a6b', neutral: '#f0c05c' }
 };
 const PZ_TCOL = ['#5aa2e8', '#9db0cc', '#e8b24a', '#4cc38a', '#ef6b6b'];
-let PZ = null;
+let PZ = null, PZ_BG = null;
+function pzA(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
 function pzDefault(kid) {
   return { style: 'A', lang: 'en', rule: 'GOLDEN RULE: SHIELD ON BEFORE AND AFTER COMBAT', title: 'KVK BATTLE PLAN', sub: 'Quick summary · Castle battle', foot: 'KEEP YOUR SHIELD ACTIVE OUTSIDE COMBAT. GOOD LUCK!',
     times: [['10:00 – 11:30', 'Attacks on other kingdoms', 'Player castles allowed'], ['11:30 – 12:00', 'Prep and pause', 'Stop attacks, take position'], ['12:00 – 17:00', 'Castle battle', 'Castle and turrets, no player hits'], ['17:00 – 17:30', 'Peace and bubbles', 'Return home, shield on'], ['17:30 – 22:00', 'Attacks resume', 'Bubble if idle']].map(function (r) { return { t: r[0], l: r[1], n: r[2] }; }),
     order: '', leaders: '', tur: ['', '', '', ''], ratios: [{ l: 'Defence', v: '6 - 4 - 0', s: '60% inf · 40% cav · 0% arch' }, { l: 'Rally', v: '6 - 2 - 2', s: '60% inf · 20% cav · 20% arch' }, { l: 'Attack', v: '5 - 1 - 4', s: '50% inf · 10% cav · 40% arch' }],
-    our: String(kid || ''), opp: '', ourLeft: true };
+    our: String(kid || ''), opp: '', ourLeft: true, bgDim: 72, bgBlur: 3, petsTitle: '', pets: [{ p: '', l: '', n: '', j: false }, { p: '', l: '', n: '', j: false }, { p: '', l: '', n: '', j: false }] };
 }
-function pzExample(S) { S.order = 'Player A (first)\nPlayer B (if needed)\nPlayer C + Player D\nPlayer E'; S.leaders = 'Player A / Player B\nPlayer C / Player B\nPlayer D / Player A'; S.tur = ['Player F', 'Player G', 'Player H', 'Player I']; if (!S.opp) S.opp = '000'; }
+function pzExample(S) { S.pets = [{ p: 'Pet A', l: 'Player A', n: 'First', j: false }, { p: 'Pet B', l: 'Player B', n: 'If needed', j: false }, { p: 'Pet C + Pet D', l: 'Player C, Player D', n: 'Mid', j: false }, { p: 'Pet E', l: 'Player E', n: 'Late', j: false }, { p: 'Pet F', l: 'Player F', n: 'Joker', j: true }]; S.order = 'Player A (first)\nPlayer B (if needed)\nPlayer C + Player D\nPlayer E'; S.leaders = 'Player A / Player B\nPlayer C / Player B\nPlayer D / Player A'; S.tur = ['Player F', 'Player G', 'Player H', 'Player I']; if (!S.opp) S.opp = '000'; }
 function pzLoad(id, kid) { let s = null; try { s = JSON.parse(localStorage.getItem('hub_poster_' + id) || 'null'); } catch (e) {} const d = pzDefault(kid); return s && typeof s === 'object' ? Object.assign(d, s) : d; }
 let pzTimer = null, pzStatus = null;
-function pzClean() { const o = Object.assign({}, PZ); delete o.__id; return o; }
+function pzClean() { const o = Object.assign({}, PZ); delete o.__id; delete o.bg; return o; }
 function pzSave() {
   try { localStorage.setItem('hub_poster_' + KL.id, JSON.stringify(pzClean())); } catch (e) {}
   const id = KL.id; clearTimeout(pzTimer); if (pzStatus) pzStatus('Saving...');
@@ -126,8 +127,13 @@ function pzMap(S, TH, L, y0, H) {
   return o.join('');
 }
 function pzBuild(S) {
-  const TH = PZ_THEME[S.style] || PZ_THEME.A, L = PZ_LBL[S.lang] || PZ_LBL.en, W = 1080, P = 40, IW = W - 2 * P, parts = []; let y = 0;
-  function sec(label) { y += 34; parts.push(pzT(P, y + 26, label, 30, TH.acc, { w: 700, ls: 2 })); parts.push('<rect x="' + (P + pzMeasure(label, 30, 700) + 22 + label.length * 2) + '" y="' + (y + 16) + '" width="' + (W - P - (P + pzMeasure(label, 30, 700) + 22 + label.length * 2)) + '" height="2" fill="' + TH.line + '"/>'); y += 50; }
+  let TH = PZ_THEME[S.style] || PZ_THEME.A; const hasBg = !!PZ_BG; if (hasBg) TH = Object.assign({}, TH, { panel: pzA(TH.panel, 0.88), panel2: pzA(TH.panel2, 0.92) });
+  const L = PZ_LBL[S.lang] || PZ_LBL.en, W = 1080, P = 40, IW = W - 2 * P, parts = []; let y = 0;
+  function sec(label, paw) {
+    y += 34; const ox = paw ? 44 : 0, ex = P + ox + pzMeasure(label, 30, 700) + 22 + label.length * 2;
+    if (paw) parts.push('<g transform="translate(' + P + ' ' + (y + 2) + ') scale(1.3)" fill="' + TH.acc + '"><ellipse cx="12" cy="16" rx="6" ry="5"/><circle cx="5" cy="10" r="2.6"/><circle cx="9.5" cy="5.5" r="2.6"/><circle cx="14.5" cy="5.5" r="2.6"/><circle cx="19" cy="10" r="2.6"/></g>');
+    parts.push(pzT(P + ox, y + 26, label, 30, TH.acc, { w: 700, ls: 2 })); parts.push('<rect x="' + ex + '" y="' + (y + 16) + '" width="' + (W - P - ex) + '" height="2" fill="' + TH.line + '"/>'); y += 50;
+  }
   parts.push('<defs><pattern id="hz" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="20" height="40" fill="#e8b24a"/><rect x="20" width="20" height="40" fill="#1a1202"/></pattern></defs>');
   if (S.rule) { parts.push('<rect width="' + W + '" height="16" fill="url(#hz)"/><rect y="16" width="' + W + '" height="66" fill="' + TH.banner + '"/>' + pzT(W / 2, 62, S.rule, 28, '#f0c05c', { w: 700, a: 'middle' }) + '<rect y="82" width="' + W + '" height="16" fill="url(#hz)"/>'); y = 98; }
   if (S.style === 'A') {
@@ -157,6 +163,25 @@ function pzBuild(S) {
         y += hh + 6;
       });
     }
+  }
+  const pets = (S.pets || []).filter(function (r) { return r.p || r.l; });
+  if (pets.length) {
+    sec((S.petsTitle || '').trim() || L.pets, true);
+    const per = 3, ar = 30, bw = (IW - (per - 1) * ar) / per;
+    for (let r0 = 0; r0 < pets.length; r0 += per) {
+      const row = pets.slice(r0, r0 + per).map(function (q) { return { q: q, pl: pzWrap(q.p, 26, bw - 60, 700).slice(0, 2), nl: pzWrap(q.n, 20, bw - 24, 400).slice(0, 2), ll: pzWrap(q.l, 22, bw - 24, 600).slice(0, 4) }; });
+      const hh = 24 + Math.max.apply(null, row.map(function (c) { return Math.max(1, c.pl.length) * 30 + c.nl.length * 24 + c.ll.length * 27 + 22; }));
+      row.forEach(function (c, i) {
+        const x = P + i * (bw + ar), n = r0 + i + 1, jk = !!c.q.j;
+        parts.push('<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + hh + '" rx="14" fill="' + TH.panel + '" stroke="' + (jk ? TH.acc : TH.line) + '" stroke-width="' + (jk ? 3 : 2) + '"/><circle cx="' + (x + 30) + '" cy="' + (y + 34) + '" r="17" fill="' + TH.acc + '"/>' + pzT(x + 30, y + 42, jk ? '\u2605' : String(n), 22, '#1a1202', { w: 800, a: 'middle' }));
+        let yy = y + 42; parts.push(pzLines(x + 58, yy, c.pl, 26, TH.text, 30, { w: 700 })); yy += Math.max(1, c.pl.length) * 30 + 2;
+        if (c.nl.length) { parts.push(pzLines(x + 14, yy, c.nl, 20, TH.mute, 24)); yy += c.nl.length * 24; }
+        parts.push(pzLines(x + 14, yy + 8, c.ll, 22, TH.acc, 27, { w: 600 }));
+        if (i < row.length - 1) parts.push('<path d="M' + (x + bw + 8) + ' ' + (y + hh / 2 - 12) + 'L' + (x + bw + 22) + ' ' + (y + hh / 2) + 'L' + (x + bw + 8) + ' ' + (y + hh / 2 + 12) + '" fill="none" stroke="' + TH.mute + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>');
+      });
+      y += hh + 14;
+    }
+    y -= 6;
   }
   const order = pzList(S.order);
   if (order.length) {
@@ -189,13 +214,14 @@ function pzBuild(S) {
   sec(L.place); const mh = 620; parts.push(pzMap(S, TH, L, y, mh)); y += mh + 24;
   if (S.foot) { parts.push('<rect y="' + y + '" width="' + W + '" height="16" fill="url(#hz)"/><rect y="' + (y + 16) + '" width="' + W + '" height="70" fill="' + TH.banner + '"/>' + pzT(W / 2, y + 62, S.foot, 27, '#f0c05c', { w: 700, a: 'middle' })); y += 86; }
   const H = y;
-  return { svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family=\'' + PZ_FONT.replace(/'/g, '') + '\'><rect width="' + W + '" height="' + H + '" fill="' + TH.bg + '"/>' + parts.join('') + '</svg>', w: W, h: H };
+  return { svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family=\'' + PZ_FONT.replace(/'/g, '') + '\'><rect width="' + W + '" height="' + H + '" fill="' + TH.bg + '"/>' + (hasBg ? '<defs><filter id="bl" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="' + (Number(S.bgBlur) || 0) + '"/></filter></defs><image href="' + PZ_BG + '" x="-30" y="-30" width="' + (W + 60) + '" height="' + (H + 60) + '" preserveAspectRatio="xMidYMid slice"' + (Number(S.bgBlur) ? ' filter="url(#bl)"' : '') + '/><rect width="' + W + '" height="' + H + '" fill="' + TH.bg + '" fill-opacity="' + (Math.min(95, Math.max(0, Number(S.bgDim) || 0)) / 100) + '"/>' : '') + parts.join('') + '</svg>', w: W, h: H };
 }
 
 /* ---- the leadership tab ---- */
 function klPosterTab(body) {
   if (!KL.pzSynced) { body.appendChild(el('p', 'muted', 'Loading the poster...')); KL.pzSynced = true; PZ = pzLoad(KL.id, KL.server); PZ.__id = KL.id; pzSync(function () { if (KL.tab === 'post') klDraw(); }); return; }
-  if (!PZ || PZ.__id !== KL.id) { PZ = pzLoad(KL.id, KL.server); PZ.__id = KL.id; }
+  if (!PZ || PZ.__id !== KL.id) { PZ = pzLoad(KL.id, KL.server); PZ.__id = KL.id; PZ_BG = null; }
+  if (!PZ_BG) { try { PZ_BG = localStorage.getItem('hub_poster_bg_' + KL.id) || null; } catch (e) {} }
   const S = PZ, wrap = el('div', 'pzwrap'); body.appendChild(wrap);
   const form = el('div', 'pzform'), prev = el('div', 'pzprev'); wrap.appendChild(form); wrap.appendChild(prev);
   const stage = el('div', 'pzstage'); prev.appendChild(stage); const msg = el('p', 'hint', KL.pzMsg || ''); msg.setAttribute('aria-live', 'polite'); KL.pzMsg = null;
@@ -225,6 +251,27 @@ function klPosterTab(body) {
   const ex = el('button', 'btn ghost', 'Fill with example names'); ex.type = 'button'; ex.addEventListener('click', function () { pzExample(S); pzSave(); klDraw(); }); br.appendChild(ex);
   const rs = el('button', 'btn ghost', 'Start again'); rs.type = 'button'; rs.addEventListener('click', function () { uiConfirm('Clear this poster and start again?', function () { PZ = pzDefault(KL.server); PZ.__id = KL.id; pzSave(); klDraw(); }); }); br.appendChild(rs);
 
+  const cb = el('div', 'card'); form.appendChild(cb); cb.appendChild(el('strong', '', 'Background picture (optional)'));
+  cb.appendChild(el('p', 'hint', 'Choose a picture from this device. It is darkened so the text stays easy to read. Use a picture you are allowed to use. It stays on this device and is not saved on the server.'));
+  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.setAttribute('aria-label', 'Background picture'); cb.appendChild(fi);
+  const bgRow = el('div', 'fld'); cb.appendChild(bgRow);
+  function slider(lab, key, min, max, step, unit) {
+    const w = el('div', 'fld'); const lb = el('label', 'lbl', lab + ': ' + S[key] + unit); const r = document.createElement('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = S[key]; r.setAttribute('aria-label', lab);
+    r.addEventListener('input', function () { S[key] = Number(r.value); lb.textContent = lab + ': ' + S[key] + unit; changed(); }); w.appendChild(lb); w.appendChild(r); cb.appendChild(w);
+  }
+  slider('Darkening', 'bgDim', 40, 92, 2, '%'); slider('Blur', 'bgBlur', 0, 12, 1, '');
+  const rmb = el('button', 'btn ghost', 'Remove the picture'); rmb.type = 'button'; cb.appendChild(rmb);
+  rmb.addEventListener('click', function () { PZ_BG = null; try { localStorage.removeItem('hub_poster_bg_' + KL.id); } catch (e) {} draw(); });
+  fi.addEventListener('change', function () {
+    const file = fi.files && fi.files[0]; if (!file) return;
+    if (!/^image\//.test(file.type)) { msg.className = 'msg err'; msg.textContent = 'Choose an image file.'; return; }
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = function () { const k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      PZ_BG = c.toDataURL('image/jpeg', 0.82); try { localStorage.setItem('hub_poster_bg_' + KL.id, PZ_BG); } catch (e) {} msg.className = 'hint'; msg.textContent = 'Picture added.'; draw(); };
+    im.onerror = function () { URL.revokeObjectURL(u); msg.className = 'msg err'; msg.textContent = 'This picture could not be read.'; };
+    im.src = u;
+  });
+
   let d = box('Title and banners', true);
   field(d, 'Top banner (the golden rule)', 'rule', { get: function () { return S.rule; }, set: function (v) { S.rule = v; }, max: 80 });
   field(d, 'Title', 'title', { get: function () { return S.title; }, set: function (v) { S.title = v; }, max: 30 });
@@ -239,6 +286,22 @@ function klPosterTab(body) {
     field(g, 'Note', 'n', { get: function () { return r.n; }, set: function (v) { r.n = v; }, max: 70 });
   });
   d.appendChild(el('p', 'hint', 'Leave a time empty to remove it from the poster.'));
+
+  d = box('Pets order (who opens each rally)', KL.pzOpen === 'pets'); KL.pzOpen = null;
+  field(d, 'Heading (optional, default: Pets order)', 'pt', { get: function () { return S.petsTitle; }, set: function (v) { S.petsTitle = v; }, max: 40 });
+  d.appendChild(el('p', 'hint', 'One step for each rally. The order is the order of the rows. Leave a row empty to skip it.'));
+  (S.pets = S.pets || []).forEach(function (r, i) {
+    const g = el('div', 'pzrow'); d.appendChild(g); g.appendChild(el('strong', '', 'Step ' + (i + 1)));
+    field(g, 'Pet', 'p', { get: function () { return r.p; }, set: function (v) { r.p = v; }, max: 40 });
+    field(g, 'Who opens the rally', 'l', { get: function () { return r.l; }, set: function (v) { r.l = v; }, max: 80 });
+    field(g, 'Note (first, if needed, mid...)', 'n', { get: function () { return r.n; }, set: function (v) { r.n = v; }, max: 30 });
+    const bx = el('div', 'btnrow'); g.appendChild(bx);
+    bx.appendChild(swChip('Joker (star)', !!r.j, function () { r.j = !r.j; pzSave(); KL.pzOpen = 'pets'; klDraw(); }));
+    const rm = el('button', 'btn small danger', 'Remove this step'); rm.type = 'button'; rm.addEventListener('click', function () { S.pets.splice(i, 1); pzSave(); KL.pzOpen = 'pets'; klDraw(); }); bx.appendChild(rm);
+  });
+  const addp = el('button', 'btn ghost', 'Add another step'); addp.type = 'button'; addp.disabled = false;
+  addp.addEventListener('click', function () { if (S.pets.length >= 20) { msg.className = 'msg err'; msg.textContent = 'The poster holds up to 20 steps.'; return; } S.pets.push({ p: '', l: '', n: '', j: false }); pzSave(); KL.pzOpen = 'pets'; klDraw(); });
+  d.appendChild(addp);
 
   d = box('Rally order and leaders', false);
   field(d, 'Rally order (one name per line)', 'order', { area: true, rows: 5, max: 400, get: function () { return S.order; }, set: function (v) { S.order = v; } });
