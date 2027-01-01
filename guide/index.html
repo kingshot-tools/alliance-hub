@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alliance Hub leader guide</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A visual guide for new server owners and alliance leaders of Alliance Hub, a Kingshot alliance tool. It explains roles, player approval, the shared schedule, Flamedragon, Swordland, Tri-Alliance Clash, KvK, quick forms, player lookup and privacy, with drawn example screens. Dark navy and gold, sections with a side menu.">
+<style>
+/* layout: fixed side menu on wide screens, scrolling chip menu on phones; one column of sections with drawn example screens */
+:root{--bg:#0a0f18;--panel:#121a29;--panel2:#18233a;--line:#26344f;--text:#e8edf6;--mute:#9db0cc;--gold:#e8b24a;--goldd:#7a5a1e;--ok:#4cc38a;--warn:#e8b24a;--bad:#ef6b6b;--blue:#5aa2e8;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:700;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,5vw,3rem)}h2{font-size:clamp(1.6rem,3.4vw,2.1rem);color:var(--gold)}h3{font-size:1.3rem;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}a{color:var(--gold)}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1180px;margin:0 auto}
+nav.side{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line)}
+nav.side b{display:block;font-family:Georgia,serif;font-size:1.25rem;color:var(--gold);margin-bottom:14px}
+nav.side a{display:block;padding:7px 10px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:600;font-size:.95rem}
+nav.side a:hover,nav.side a:focus-visible{background:var(--panel);color:var(--text);outline:none}
+nav.side a:focus-visible{box-shadow:0 0 0 2px var(--gold)}
+main{padding:36px clamp(16px,4vw,48px) 80px;min-width:0}
+section{padding:44px 0;border-top:1px solid var(--line)}section:first-of-type{border-top:0;padding-top:0}
+section>p.lead{font-size:1.1rem;color:var(--mute);margin-top:10px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:22px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card p{font-size:.96rem;color:var(--mute)}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--panel2);color:var(--mute);border:1px solid var(--line)}
+.tag.ok{color:var(--ok);border-color:#235c44;background:#10281f}.tag.warn{color:var(--warn);border-color:var(--goldd);background:#2a2110}.tag.lead{color:var(--blue);border-color:#27496f;background:#10202f}
+.note{border-left:3px solid var(--gold);background:var(--panel);padding:12px 16px;border-radius:0 10px 10px 0;margin:18px 0;color:var(--mute);max-width:70ch}
+.note b{color:var(--text)}
+.split{display:grid;gap:24px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;margin:22px 0}
+.steps{counter-reset:s;list-style:none;margin:20px 0;padding:0;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:start}
+.steps li::before{content:counter(s);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1a1202;font-weight:800}
+.steps b{display:block}.steps span{color:var(--mute);font-size:.96rem}
+table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--gold);font-weight:700}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.y{color:var(--ok);font-weight:700}.n{color:var(--mute)}
+/* drawn example screens */
+.mock{background:#0d1522;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.mock .bar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:.75rem;color:var(--mute)}
+.mock .bar i{width:9px;height:9px;border-radius:50%;background:#3a4b6b;display:inline-block}
+.mock .body{padding:14px;display:grid;gap:10px}
+.cap{font-size:.8rem;color:var(--mute);margin-top:8px}
+.m-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:.88rem}
+.m-row .av{width:28px;height:28px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font-family:Georgia,serif;font-weight:700;color:var(--gold);font-size:.85rem;flex:none}
+.m-row .sp{flex:1}
+.m-btn{background:linear-gradient(#f0c05c,#d9a23a);color:#1a1202;font-weight:700;border-radius:8px;padding:5px 12px;font-size:.82rem}
+.m-btn.ghost{background:none;border:1px solid var(--line);color:var(--mute)}.m-btn.red{background:#3a1717;color:#ff8a8a}
+.m-h{font-family:Georgia,serif;font-weight:700;font-size:1.05rem}
+.m-tabs{display:flex;gap:6px;flex-wrap:wrap}.m-tabs span{padding:5px 12px;border-radius:8px;border:1px solid var(--line);font-size:.8rem;color:var(--mute)}.m-tabs span.on{background:var(--gold);color:#1a1202;font-weight:700;border-color:var(--gold)}
+.m-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.m-grid span{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:42px;font-size:.62rem;padding:3px;color:var(--mute)}
+.m-grid span.ev{background:#2a2110;border-color:var(--goldd);color:var(--gold)}.m-grid span.ev2{background:#10202f;border-color:#27496f;color:var(--blue)}
+.m-chips{display:flex;gap:6px;flex-wrap:wrap}.m-chips span{padding:4px 11px;border-radius:99px;border:1px solid var(--line);font-size:.8rem;color:var(--mute)}.m-chips span.on{background:var(--gold);color:#1a1202;border-color:var(--gold);font-weight:700}
+.m-field{background:#0a1019;border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--mute);font-size:.85rem}
+.m-bars{display:grid;gap:7px}.m-bar{display:grid;grid-template-columns:90px 1fr 46px;gap:8px;align-items:center;font-size:.76rem;color:var(--mute)}
+.m-bar div{height:10px;border-radius:5px;background:#3a1f1f;overflow:hidden;display:flex}.m-bar div i{background:var(--blue);display:block}
+.map{display:block;width:100%;height:auto}
+.hero{padding:6px 0 10px}.hero p{font-size:1.15rem;color:var(--mute);margin-top:12px}
+.cta{display:inline-block;margin-top:10px;background:linear-gradient(#f0c05c,#d9a23a);color:#1a1202;font-weight:800;padding:10px 20px;border-radius:10px;text-decoration:none}
+.cta:focus-visible{outline:2px solid #fff;outline-offset:2px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}summary{cursor:pointer;font-weight:700}details p{margin:10px 0 0;color:var(--mute)}
+.mobnav{display:none}
+@media (max-width:860px){
+ .shell{grid-template-columns:1fr}nav.side{display:none}
+ .mobnav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px;border-bottom:1px solid var(--line)}
+ .mobnav a{white-space:nowrap;padding:6px 12px;border-radius:99px;border:1px solid var(--line);text-decoration:none;color:var(--mute);font-size:.85rem;font-weight:600}
+ .split{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="mobnav" aria-label="Sections">
+<a href="#start">Start</a><a href="#roles">Who sees what</a><a href="#first">First steps</a><a href="#players">Players</a><a href="#schedule">Schedule</a><a href="#events">Events</a><a href="#quick">Quick form</a><a href="#intel">Lookup</a><a href="#tools">Tools</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a>
+</div>
+<div class="shell">
+<nav class="side" aria-label="Sections">
+<b>Leader guide</b>
+<a href="#start">What it is</a><a href="#roles">Who sees what</a><a href="#first">Your first steps</a><a href="#players">Players and approval</a><a href="#schedule">Schedule</a><a href="#events">Events</a><a href="#quick">Quick form</a><a href="#intel">Player lookup and KvK</a><a href="#tools">Tools for players</a><a href="#privacy">Privacy rules</a><a href="#faq">Questions</a>
+</nav>
+<main>
+
+<section id="start" class="hero">
+<span class="tag">For server owners and alliance leaders</span>
+<h1 style="margin-top:12px">Run your alliance events from one place</h1>
+<p>Alliance Hub keeps the schedule, event sign-ups and plans of your alliance in one site that works on a phone and on a PC. Players sign up, you build the plan, players see the result. Everything is private to your server.</p>
+<a class="cta" href="../">Open the site</a> <a class="cta" style="background:none;border:1px solid var(--gold);color:var(--gold)" href="players/">Player guide</a>
+<div class="grid">
+<div class="card"><h3>One server, many alliances</h3><p>Each alliance has its own space. Alliances on the same server can share their schedule, and nobody sees another server.</p></div>
+<div class="card"><h3>Players sign up, you plan</h3><p>Flamedragon, Swordland, Tri-Alliance Clash and KvK each collect the answers you need and give you a planning board.</p></div>
+<div class="card"><h3>Seven languages for players</h3><p>Players read the site in English, Italian, Spanish, German, Thai, Chinese or Arabic. The leadership screens are in English.</p></div>
+</div>
+<p class="cap">The screens drawn in this guide use made-up names. They show the layout, not real players.</p>
+</section>
+
+<section id="roles">
+<h2>Who sees what</h2>
+<p class="lead">Every account belongs to one server. Leaders and players only see what their role allows.</p>
+<div class="split">
+<div>
+<svg class="map" viewBox="0 0 420 300" role="img" aria-label="A server contains alliances. Each alliance has its own space. Events like Flamedragon and KvK are shared by the whole server.">
+<rect x="4" y="4" width="412" height="292" rx="16" fill="#0d1522" stroke="#26344f"/>
+<text x="20" y="30" fill="#e8b24a" font-family="Georgia,serif" font-size="17" font-weight="700">Server 999</text>
+<rect x="20" y="44" width="380" height="54" rx="10" fill="#2a2110" stroke="#7a5a1e"/>
+<text x="34" y="66" fill="#e8b24a" font-size="13" font-weight="700">Shared on the server</text>
+<text x="34" y="86" fill="#9db0cc" font-size="12">Flamedragon, KvK, shared schedule entries</text>
+<g font-size="12" font-weight="700">
+<rect x="20" y="116" width="116" height="110" rx="10" fill="#121a29" stroke="#26344f"/><text x="34" y="140" fill="#e8edf6">Alliance A</text><text x="34" y="162" fill="#9db0cc" font-weight="400">Own Swordland</text><text x="34" y="180" fill="#9db0cc" font-weight="400">Own dashboard</text><text x="34" y="198" fill="#9db0cc" font-weight="400">Own players</text>
+<rect x="152" y="116" width="116" height="110" rx="10" fill="#121a29" stroke="#26344f"/><text x="166" y="140" fill="#e8edf6">Alliance B</text><text x="166" y="162" fill="#9db0cc" font-weight="400">Own Swordland</text><text x="166" y="180" fill="#9db0cc" font-weight="400">Own dashboard</text><text x="166" y="198" fill="#9db0cc" font-weight="400">Own players</text>
+<rect x="284" y="116" width="116" height="110" rx="10" fill="#121a29" stroke="#26344f"/><text x="298" y="140" fill="#e8edf6">Alliance C</text><text x="298" y="162" fill="#9db0cc" font-weight="400">Own Swordland</text><text x="298" y="180" fill="#9db0cc" font-weight="400">Own dashboard</text><text x="298" y="198" fill="#9db0cc" font-weight="400">Own players</text>
+</g>
+<path d="M78 98v18M210 98v18M342 98v18" stroke="#7a5a1e" stroke-width="2" stroke-dasharray="4 4"/>
+<text x="20" y="256" fill="#9db0cc" font-size="12">Alliances never see each other's private space.</text>
+<text x="20" y="276" fill="#9db0cc" font-size="12">Other servers see nothing of this server.</text>
+</svg>
+</div>
+<div>
+<p><span class="tag lead">Owner</span> creates the server and its alliances and can edit anything on it.</p>
+<p><span class="tag lead">Leader of the server</span> works on every alliance of the server and on the shared events.</p>
+<p><span class="tag lead">Leader of an alliance</span> works only on his own alliance: its players, its Swordland, its Tri-Alliance Clash and its schedule.</p>
+<p><span class="tag ok">Player</span> sees his alliance's space and the shared events of his server, after a leader confirmed him.</p>
+</div>
+</div>
+<div class="scroll"><table>
+<tr><th></th><th>Owner</th><th>Server leader</th><th>Alliance leader</th><th>Player</th></tr>
+<tr><td>Create server and alliances</td><td class="y">Yes</td><td class="n">No</td><td class="n">No</td><td class="n">No</td></tr>
+<tr><td>Confirm new players</td><td class="y">All alliances</td><td class="y">All alliances</td><td class="y">His alliance</td><td class="n">No</td></tr>
+<tr><td>Create Swordland / Tri-Alliance Clash</td><td class="y">Any alliance</td><td class="y">Any alliance</td><td class="y">His alliance</td><td class="n">No</td></tr>
+<tr><td>Edit Flamedragon and KvK</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="n">No</td></tr>
+<tr><td>Quick form for an event</td><td class="y">Any alliance</td><td class="y">Any alliance</td><td class="y">His alliance</td><td class="n">No</td></tr>
+<tr><td>See the schedule and published plans</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+</table></div>
+</section>
+
+<section id="first">
+<h2>Your first steps</h2>
+<p class="lead">A new leader can be ready in ten minutes.</p>
+<ol class="steps">
+<li><div><b>Log in and open Leadership</b><span>Use the account the owner gave you. The Leadership item is in the menu under Manage.</span></div></li>
+<li><div><b>Check the player list</b><span>Players who registered wait for your confirmation. Confirm the ones from your alliance.</span></div></li>
+<li><div><b>Put your events in the Schedule</b><span>Add what is coming with the time in UTC and a description. Players see it in their own time.</span></div></li>
+<li><div><b>Create the event you need</b><span>For example the weekly Swordland. Set the legions and hours, then open registration.</span></div></li>
+<li><div><b>Send the link to your players</b><span>Copy the event link and post it in your alliance chat. Players without an account can use the quick form.</span></div></li>
+<li><div><b>Build the plan and publish it</b><span>Place players on the board, save, and publish. Players open the plan from the same link.</span></div></li>
+</ol>
+<div class="note"><b>Tip.</b> Passwords are never stored on the site by leaders. Ask your players not to reuse an important password when they register.</div>
+</section>
+
+<section id="players">
+<h2>Players and approval</h2>
+<p class="lead">A player registers once with his in-game name and alliance. A leader of that alliance confirms him. After that he sees his alliance's space and the shared events.</p>
+<div class="split">
+<div class="mock"><div class="bar"><i></i><i></i><i></i> Leadership · Players</div><div class="body">
+<div class="m-h">3 waiting for confirmation</div>
+<div class="m-row"><span class="av">N</span><b>Nova Example</b><span class="tag">Alliance A</span><span class="sp"></span><span class="m-btn">Confirm</span><span class="m-btn red">Reject</span></div>
+<div class="m-row"><span class="av">R</span><b>River Sample</b><span class="tag">Alliance A</span><span class="sp"></span><span class="m-btn">Confirm</span><span class="m-btn red">Reject</span></div>
+<div class="m-row"><span class="av">K</span><b>Kite Demo</b><span class="tag">Alliance B</span><span class="sp"></span><span class="m-btn">Confirm</span><span class="m-btn red">Reject</span></div>
+</div><div class="cap" style="padding:0 14px 12px">Example names. A leader of Alliance A only sees the requests of Alliance A.</div></div>
+<div>
+<h3>Leaders can play too</h3><p>A leader is also a player: he can sign up to events like everyone else, with the same form.</p>
+<h3>Players can leave and return</h3><p>A player can ask to be removed and register again later. Leaders can remove a player at any time.</p>
+<h3>Profile</h3><p>Each player has a profile with his troops. The troops are used to fill the next event form for him. Only the player and the leadership of his registration see them.</p>
+</div></div>
+</section>
+
+<section id="schedule">
+<h2>Schedule</h2>
+<p class="lead">One calendar per alliance. An alliance can share its schedule with the other alliances of the server. They can read it but never edit it.</p>
+<div class="split">
+<div class="mock"><div class="bar"><i></i><i></i><i></i> Schedule · Alliance A</div><div class="body">
+<div class="m-tabs"><span class="on">Alliance A</span><span>Alliance B</span><span>Alliance C</span></div>
+<div class="m-grid"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+<span></span><span class="ev">Bear 20:00</span><span></span><span class="ev2">Rally 18:00</span><span></span><span class="ev">Swordland</span><span></span></div>
+<div class="m-row"><b>Next up</b><span class="sp"></span><span class="tag warn">Starts in 2 h 10 min</span></div>
+</div></div>
+<div>
+<h3>Players tap an entry</h3><p>A window opens with the full description you wrote, links included, the time in UTC and in the player's own time, and a countdown.</p>
+<h3>You choose who sees it</h3><p>Show your schedule only to your alliance, or share it with the others on the server. Other servers never see it.</p>
+</div></div>
+</section>
+
+<section id="events">
+<h2>Events</h2>
+<p class="lead">Each event has its own tabs: Event, Players, Teams or plan, and Publish. Events that belong to one alliance carry the alliance tag before the name, so two events with the same name are easy to tell apart.</p>
+
+<h3 style="margin-top:26px">Flamedragon</h3>
+<p>A shared event of the server. Players give their objective, when they can play and their troops. You place them in the hourly rallies.</p>
+<div class="split">
+<div class="mock"><div class="bar"><i></i><i></i><i></i> Flamedragon · planning board</div><div class="body">
+<div class="m-tabs"><span>Event</span><span>Players (42)</span><span class="on">Plan</span><span>Map</span></div>
+<div class="m-row"><b>Hour 1</b><span class="sp"></span><span class="tag">Rally of Nova Example</span></div>
+<div class="m-row"><span class="av">R</span>River Sample<span class="sp"></span><span class="tag ok">T11 TG8</span></div>
+<div class="m-row"><span class="av">K</span>Kite Demo<span class="sp"></span><span class="tag ok">T10 TG3</span></div>
+</div></div>
+<div><p>Players choose "as many as possible" or "as few as needed", pick the hours they can play and enter the troop level of each type. Leadership sees all answers in one list and an overview of each hour.</p></div></div>
+
+<h3 style="margin-top:26px">Swordland</h3>
+<p>One Swordland per alliance. Other alliances never see it. Players answer if they are present, how many teleports they have and, if they want, their squad power.</p>
+<div class="split">
+<div class="mock"><div class="bar"><i></i><i></i><i></i> Alliance A · Swordland week</div><div class="body">
+<div class="m-chips"><span class="on">All</span><span>Legion 1</span><span>Legion 2</span><span>Not present</span></div>
+<div class="m-row"><span class="av">N</span><b>Nova Example</b><span class="tag ok">Legion 1</span><span class="sp"></span><span class="m-field">Power</span></div>
+<div class="m-row"><span class="av">R</span><b>River Sample</b><span class="tag ok">Legion 2</span><span class="tag warn">Quick form · not verified</span><span class="sp"></span><span class="m-btn">Confirm name</span></div>
+</div></div>
+<div><p>You type each player's power once. It is kept for the next weeks and is never shown to players. The Teams tab builds balanced teams, the Plan tab shows the buildings and the notes for players, and Publish gives players their link.</p></div></div>
+
+<h3 style="margin-top:26px">Tri-Alliance Clash</h3>
+<p>Players join Legion 1 or Legion 2 with one tap. You balance three teams, plan the map and publish.</p>
+
+<h3 style="margin-top:26px">KvK</h3>
+<p>A shared event for the whole server. Players say when they can play and their troop levels. Leadership sees who can play at which hour. The attendance is never visible to players and troops are never published.</p>
+<div class="note"><b>Opponent tab (leadership only).</b> Type the opponent kingdom and load its leaderboards next to your own. See the section on player lookup below.</div>
+</section>
+
+<section id="quick">
+<h2>Quick form</h2>
+<p class="lead">Some players do not want an account. Give them a link and they fill the same form as a registered player. No login, nothing saved for them anywhere.</p>
+<div class="split">
+<div class="mock"><div class="bar"><i></i><i></i><i></i> Quick form (optional)</div><div class="body">
+<div class="m-chips"><span class="on">Alliance A</span><span>Alliance B</span></div>
+<div class="m-field">https://…/#/q/999/ a1b2c3…</div>
+<div style="display:flex;gap:8px"><span class="m-btn">Copy link</span><span class="m-btn ghost">Replace the link</span><span class="m-btn ghost">Turn off</span></div>
+</div></div>
+<ol class="steps" style="margin-top:0">
+<li><div><b>Turn it on</b><span>In the event, find the card "Quick form (optional)". Owners pick any alliance. Alliance leaders pick their own.</span></div></li>
+<li><div><b>Send the link</b><span>Anyone with the link can answer while registration is open.</span></div></li>
+<li><div><b>Confirm the name</b><span>Answers wait in your list as "Quick form · not verified" until you tap Confirm name. You can plan with them before that.</span></div></li>
+</ol></div>
+<div class="note"><b>Safe by design.</b> A name that is already registered is never changed from the quick form. If the player registers with an account later, his quick answer becomes his registration. Replace the link at any time and the old one stops working.</div>
+</section>
+
+<section id="intel">
+<h2>Player lookup and KvK leaderboards</h2>
+<p class="lead">Leadership can look up any player by ID and compare kingdoms. Players never see this part.</p>
+<div class="split">
+<div class="mock"><div class="bar"><i></i><i></i><i></i> Leadership · Player lookup</div><div class="body">
+<div class="m-row"><span class="av">V</span><div><b>Example Governor</b><div class="cap" style="margin:0">Kingdom 999 · Alliance A</div></div><span class="sp"></span><span class="m-btn">Keep</span></div>
+<div class="m-tabs"><span class="on">Heroes</span><span>Governor gear</span><span>Troops</span></div>
+<div class="m-row">Hero 1<span class="sp"></span><span class="tag">Lv 80 · ★5</span></div>
+<div class="m-row">Hero 2<span class="sp"></span><span class="tag">Lv 78 · ★4</span></div>
+</div><div class="cap" style="padding:0 14px 12px">Drawn example. The real lookup shows the player's picture, heroes, gear and troops.</div></div>
+<div><p>Tick what you want to keep. Saved players appear as small cards with their picture. Open one to see the rest.</p><p>Heroes appear as a strip on a phone and as a comparison table on a big screen.</p></div></div>
+<div class="split">
+<div class="mock"><div class="bar"><i></i><i></i><i></i> KvK · Opponent</div><div class="body">
+<div class="m-tabs"><span class="on">Scoreboard</span><span>Side by side</span><span>Opponent only</span></div>
+<div class="m-bars">
+<div class="m-bar">Power<div><i style="width:56%"></i></div>us +8%</div>
+<div class="m-bar">Kills<div><i style="width:44%"></i></div>them +11%</div>
+<div class="m-bar">Hero power<div><i style="width:61%"></i></div>us +14%</div>
+</div></div><div class="cap" style="padding:0 14px 12px">Blue is your kingdom, red is the opponent.</div></div>
+<div><p>Pick any leaderboard and how many players to show, from 10 to 100. The scoreboard adds up the top players of every board and tells you in which boards you lead. Tap a player to look him up.</p></div></div>
+</section>
+
+<section id="tools">
+<h2>Tools for players</h2>
+<p class="lead">Players get a few helpers that do not need leaders.</p>
+<div class="grid">
+<div class="card"><h3>This week's buffs</h3><p>What is active now, at a glance.</p></div>
+<div class="card"><h3>Rally countdown</h3><p>Start the timer and share the countdown. Nothing is saved.</p></div>
+<div class="card"><h3>Formation test</h3><p>Try troop formations. Leadership has no access to what players test.</p></div>
+<div class="card"><h3>Gear infusion</h3><p>Plan the resources for gear upgrades.</p></div>
+<div class="card"><h3>Bear hunt log</h3><p>A private log for each player. Leaders cannot see it and there is no leaderboard.</p></div>
+<div class="card"><h3>Appointments</h3><p>Players answer which ministerial roles they can take. Only the leaders of the server read the answers.</p></div>
+</div>
+</section>
+
+<section id="privacy">
+<h2>Privacy rules</h2>
+<p class="lead">The rules that never change, so you can tell your players what is kept private.</p>
+<div class="scroll"><table>
+<tr><th>Information</th><th>Who sees it</th></tr>
+<tr><td>Swordland of an alliance</td><td>Only that alliance. Never another alliance, never another server.</td></tr>
+<tr><td>Squad power and power in Swordland</td><td>Leadership only. Never published to players.</td></tr>
+<tr><td>KvK troops and attendance</td><td>Leadership only. Never shown to players.</td></tr>
+<tr><td>A player's troops in his profile</td><td>The player and leadership inside a registration.</td></tr>
+<tr><td>Bear hunt log</td><td>Only the player.</td></tr>
+<tr><td>Formation test</td><td>Only the player.</td></tr>
+<tr><td>Player lookup and opponent leaderboards</td><td>Leadership only.</td></tr>
+<tr><td>Appointment answers</td><td>Leaders of the server only.</td></tr>
+<tr><td>Schedule, Flamedragon, KvK</td><td>Only people who belong to the server, after confirmation.</td></tr>
+</table></div>
+<div class="note"><b>Accounts are per server.</b> The same person on two servers has two accounts. Keys and passwords of leaders are never stored on the site.</div>
+</section>
+
+<section id="faq">
+<h2>Questions</h2>
+<details><summary>A player registered with the wrong alliance. What now?</summary><p>Reject the request or remove the player. He can register again and choose the right alliance.</p></details>
+<details><summary>Can another alliance see my Swordland?</summary><p>No. Each alliance has its own Swordland. Leaders of other alliances cannot open it, even on the same server.</p></details>
+<details><summary>I opened a new week but the old answers are still there.</summary><p>Opening registration again keeps the answers of that same event. For a clean week, create a new event. Power values stay for the next weeks on purpose.</p></details>
+<details><summary>Why can't I open registration?</summary><p>If the closing time is already in the past, the site says so. Set a later closing time or clear it, then open registration.</p></details>
+<details><summary>A player does not want to register. Can he still join?</summary><p>Yes, with the quick form link of the event. You confirm his name in the list.</p></details>
+<details><summary>Who can I ask for help?</summary><p>The owner of your server. He can fix accounts, alliances and roles.</p></details>
+</section>
+
+</main>
+</div>
+</body>
+</html>

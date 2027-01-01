@@ -168,6 +168,7 @@ const Shell = {
     if (n && Shell.mgr[n] && !Shell.isLeader()) link('#/' + n + '/transfers', 'users', 'Transfers', /\/transfers\/?$/.test(h));
     if (n && Shell.isMember() && !Shell.modHidden('formation')) link('#/' + n + '/formation', 'users', t('navFormation'), /\/formation\/?$/.test(h));
     else if (!n) off('users', t('navFormation'));
+    { const hw = link('guide/players/', 'book', t('navHowTo'), false); hw.target = '_blank'; hw.rel = 'noopener'; }
     if (!n || Shell.isMember()) off('book', t('navGuide'));
     if ((n && Shell.isLeader()) || Shell.isAdmin) nav.appendChild(el('div', 'navh', t('navManage')));
     if (n && Shell.isLeader()) {
@@ -182,6 +183,7 @@ const Shell = {
       { const pl = link('#/' + n + '/lead/players', 'users', 'Players', /\/lead\/players/.test(h), 'sub'); if (Shell.pend[n]) pl.appendChild(el('span', 'soon', String(Shell.pend[n]))); }
       link('#/' + n + '/lead/people', 'users', 'Leaders', /\/lead\/people/.test(h), 'sub');
     }
+    if (n && Shell.isLeader()) { const lg = link('guide/', 'book', 'Leader guide', false); lg.target = '_blank'; lg.rel = 'noopener'; }
     if (Shell.isAdmin) link('#/admin', 'shield', t('navAdmin'), h === '#/admin');
   },
   drawCrumbs: function () {

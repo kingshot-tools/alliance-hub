@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alliance Hub player guide</title>
+<meta name="robots" content="noindex">
+<style>
+/* player guide: same look as the site (dark navy and gold), one column, drawn example screens, seven languages through i18n.js */
+:root{--bg:#0a0f18;--panel:#121a29;--panel2:#18233a;--line:#26344f;--text:#e8edf6;--mute:#a4b5d0;--gold:#e8b24a;--goldd:#7a5a1e;--ok:#4cc38a;--bad:#ef6b6b;--blue:#5aa2e8;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:74px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Thai","Noto Sans SC","Noto Sans Arabic",sans-serif}
+h1,h2,h3{font-family:Georgia,"Noto Serif","Noto Serif Thai","Noto Serif SC","Noto Naskh Arabic",serif;line-height:1.25;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,2.8rem)}h2{font-size:clamp(1.45rem,3.6vw,1.9rem);color:var(--gold)}
+p{margin:0 0 12px;max-width:66ch}a{color:var(--gold)}
+header.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:980px;margin:0 auto;padding:8px 16px;display:flex;gap:10px;align-items:center}
+.bar .chips{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:thin;padding:2px}
+.bar .chips a{white-space:nowrap;padding:5px 12px;border-radius:99px;border:1px solid var(--line);text-decoration:none;color:var(--mute);font-size:.85rem;font-weight:600}
+.bar .chips a:hover,.bar .chips a:focus-visible{color:var(--text);border-color:var(--gold);outline:none}
+.bar select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:.9rem}
+.bar select:focus-visible{outline:2px solid var(--gold)}
+main{max-width:980px;margin:0 auto;padding:30px 16px 80px}
+section{padding:38px 0;border-top:1px solid var(--line)}section.hero{border-top:0;padding-top:12px}
+.lead{color:var(--mute);font-size:1.08rem;margin-top:10px}
+.cta{display:inline-block;margin-top:8px;background:linear-gradient(#f0c05c,#d9a23a);color:#1a1202;font-weight:800;padding:10px 20px;border-radius:10px;text-decoration:none}
+.cta:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.split{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;margin:20px 0}
+.steps{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start}
+.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1a1202;font-weight:800}
+.note{border-inline-start:3px solid var(--gold);background:var(--panel);padding:11px 16px;border-radius:10px;margin:16px 0;color:var(--mute);max-width:68ch}
+ul.plain{margin:0 0 12px;padding-inline-start:20px;display:grid;gap:6px;max-width:66ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.tools{display:grid;gap:12px}
+.mock{background:#0d1522;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.mock .mb{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:.75rem;color:var(--mute)}
+.mock .mb i{width:9px;height:9px;border-radius:50%;background:#3a4b6b;display:inline-block}
+.mock .mc{padding:14px;display:grid;gap:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:.88rem}
+.sp{flex:1}
+.fld{background:#0a1019;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--mute);font-size:.86rem}
+.btn{background:linear-gradient(#f0c05c,#d9a23a);color:#1a1202;font-weight:700;border-radius:8px;padding:6px 14px;font-size:.84rem;text-align:center}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);color:var(--mute)}
+.tag.ok{color:var(--ok);border-color:#235c44;background:#10281f}.tag.w{color:var(--gold);border-color:var(--goldd);background:#2a2110}
+.chipsr{display:flex;gap:6px;flex-wrap:wrap}.chipsr span{padding:4px 11px;border-radius:99px;border:1px solid var(--line);font-size:.8rem;color:var(--mute)}.chipsr span.on{background:var(--gold);color:#1a1202;border-color:var(--gold);font-weight:700}
+.tr{display:grid;grid-template-columns:1fr 70px 70px;gap:6px;align-items:center;font-size:.84rem;color:var(--mute)}
+.cap{font-size:.8rem;color:var(--mute);margin-top:8px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{text-align:start;padding:9px 12px;border-bottom:1px solid var(--line)}th{color:var(--gold)}
+.y{color:var(--ok);font-weight:700}.n{color:var(--mute)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}summary{cursor:pointer;font-weight:700}details p{margin:10px 0 0;color:var(--mute)}
+footer{color:var(--mute);font-size:.85rem;padding-top:24px;border-top:1px solid var(--line)}
+@media (max-width:760px){.split{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top"><div class="bar">
+<nav class="chips" aria-label="Sections">
+<a href="#start" data-t="n_start"></a><a href="#events" data-t="n_ev"></a><a href="#quick" data-t="n_quick"></a><a href="#plan" data-t="n_plan"></a><a href="#sched" data-t="n_sched"></a><a href="#prof" data-t="n_prof"></a><a href="#tools" data-t="n_tools"></a><a href="#priv" data-t="n_priv"></a><a href="#faq" data-t="n_faq"></a>
+</nav>
+<select id="lang" aria-label="Language">
+<option value="en">English</option><option value="it">Italiano</option><option value="es">Español</option><option value="de">Deutsch</option><option value="th">ไทย</option><option value="zh">中文</option><option value="ar">العربية</option>
+</select>
+</div></header>
+<main>
+
+<section class="hero">
+<h1 data-t="title"></h1>
+<p class="lead" data-t="sub"></p>
+<a class="cta" id="open" href="../../" data-t="open"></a>
+</section>
+
+<section id="start">
+<h2 data-t="h_start"></h2>
+<p class="lead" data-t="p_start"></p>
+<div class="split">
+<ol class="steps">
+<li><span data-t="st1"></span></li><li><span data-t="st2"></span></li><li><span data-t="st3"></span></li><li><span data-t="st4"></span></li><li><span data-t="st5"></span></li>
+</ol>
+<div>
+<div class="mock"><div class="mb"><i></i><i></i><i></i></div><div class="mc">
+<div class="fld" data-t="m_name"></div><div class="fld" data-t="m_ally"></div><div class="fld">••••••••&nbsp;&nbsp;👁</div><div class="btn" data-t="m_reg"></div>
+</div></div>
+<div class="row" style="margin-top:10px"><span class="tag w" data-t="m_wait"></span><span class="sp"></span><span class="tag ok" data-t="m_ok"></span></div>
+</div></div>
+<div class="note" data-t="note_start"></div>
+</section>
+
+<section id="events">
+<h2 data-t="h_ev"></h2>
+<p class="lead" data-t="p_ev"></p>
+<div class="split">
+<ul class="plain"><li data-t="ev_fd"></li><li data-t="ev_sw"></li><li data-t="ev_tc"></li><li data-t="ev_kv"></li></ul>
+<div class="mock"><div class="mb"><i></i><i></i><i></i> Flamedragon</div><div class="mc">
+<div class="fld" data-t="m_name"></div>
+<div style="color:var(--mute);font-size:.85rem" data-t="m_obj"></div>
+<div class="chipsr"><span class="on" data-t="m_max"></span><span data-t="m_min"></span></div>
+<div style="color:var(--mute);font-size:.85rem" data-t="m_troops"></div>
+<div class="chipsr"><span class="on">T11 · TG8</span><span>T10 · TG3</span></div>
+<div class="btn" data-t="m_send"></div>
+</div></div></div>
+<div class="note" data-t="ev_note"></div>
+</section>
+
+<section id="quick">
+<h2 data-t="h_quick"></h2>
+<p class="lead" data-t="p_quick"></p>
+<div class="note" data-t="quick_note"></div>
+</section>
+
+<section id="plan">
+<h2 data-t="h_plan"></h2>
+<p class="lead" data-t="p_plan"></p>
+</section>
+
+<section id="sched">
+<h2 data-t="h_sched"></h2>
+<div class="split">
+<p class="lead" data-t="p_sched" style="margin-top:0"></p>
+<div class="mock"><div class="mb"><i></i><i></i><i></i></div><div class="mc">
+<div class="row"><b>Bear Hunt</b><span class="sp"></span><span class="tag w" data-t="m_starts"></span></div>
+<div class="row"><span data-t="m_utc"></span><span class="sp"></span><b>20:00</b></div>
+<div class="row"><span data-t="m_local"></span><span class="sp"></span><b>21:00</b></div>
+</div></div></div>
+</section>
+
+<section id="prof">
+<h2 data-t="h_prof"></h2>
+<div class="split">
+<div><p class="lead" data-t="p_prof" style="margin-top:0"></p><div class="note" data-t="prof_note"></div></div>
+<div class="mock"><div class="mb"><i></i><i></i><i></i></div><div class="mc">
+<div class="tr"><span data-t="m_inf"></span><div class="fld">TG8</div><div class="fld">T11</div></div>
+<div class="tr"><span data-t="m_cav"></span><div class="fld">TG8</div><div class="fld">T11</div></div>
+<div class="tr"><span data-t="m_arc"></span><div class="fld">TG3</div><div class="fld">T10</div></div>
+<div class="btn" data-t="m_save"></div>
+</div></div></div>
+</section>
+
+<section id="tools">
+<h2 data-t="h_tools"></h2>
+<div class="tools" style="margin-top:14px">
+<div class="card" data-t="tl_buffs"></div><div class="card" data-t="tl_rally"></div><div class="card" data-t="tl_form"></div><div class="card" data-t="tl_gear"></div><div class="card" data-t="tl_bear"></div>
+</div>
+</section>
+
+<section id="priv">
+<h2 data-t="h_priv"></h2>
+<div class="tbl" style="margin-top:14px"><table>
+<tr><th data-t="th_item"></th><th data-t="th_lead"></th></tr>
+<tr><td data-t="pv1"></td><td class="y" data-t="yes"></td></tr>
+<tr><td data-t="pv2"></td><td class="y" data-t="yes"></td></tr>
+<tr><td data-t="pv3"></td><td class="y" data-t="yes"></td></tr>
+<tr><td data-t="pv4"></td><td class="n" data-t="no"></td></tr>
+<tr><td data-t="pv5"></td><td class="n" data-t="no"></td></tr>
+<tr><td data-t="pv6"></td><td class="n" data-t="no"></td></tr>
+</table></div>
+<div class="note" data-t="priv_note"></div>
+<h3 style="margin-top:26px" data-t="h_set"></h3>
+<p style="margin-top:8px" data-t="p_set"></p>
+</section>
+
+<section id="faq">
+<h2 data-t="h_faq"></h2>
+<details><summary data-t="q1"></summary><p data-t="a1"></p></details>
+<details><summary data-t="q2"></summary><p data-t="a2"></p></details>
+<details><summary data-t="q3"></summary><p data-t="a3"></p></details>
+<details><summary data-t="q4"></summary><p data-t="a4"></p></details>
+</section>
+
+<footer data-t="foot"></footer>
+</main>
+<script src="i18n.js"></script>
+<script>
+(function () {
+  const D = window.GUIDE_I18N, RTL = ['ar'], sel = document.getElementById('lang');
+  function pick() {
+    let l = null;
+    try { l = localStorage.getItem('hub_lang'); } catch (e) {}
+    if (!l || !D[l]) { const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); l = D[n] ? n : 'en'; }
+    return l;
+  }
+  function apply(l) {
+    const T = D[l];
+    document.documentElement.lang = l; document.documentElement.dir = RTL.indexOf(l) !== -1 ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-t]').forEach(function (e) { const v = T[e.getAttribute('data-t')]; if (v != null) e.textContent = v; });
+    document.title = T.title + ' · Alliance Hub'; sel.value = l; sel.setAttribute('aria-label', T.lang);
+  }
+  sel.addEventListener('change', function () { try { localStorage.setItem('hub_lang', sel.value); } catch (e) {} apply(sel.value); });
+  apply(pick());
+})();
+</script>
+</body>
+</html>

@@ -793,3 +793,11 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .swgrid .swctl{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:44px}.swgrid .swctl input,.swgrid .swctl select{width:100%;min-width:0;flex:none}
 .swgrid .swdel{margin-top:auto;align-self:flex-end}
 .swgrid{grid-auto-rows:1fr}
+
+/* KvK poster maker */
+.pzwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.pzform{display:grid;gap:12px;min-width:0}.pzprev{position:sticky;top:12px;min-width:0}
+.pzstage{border:1px solid var(--line,#26344f);border-radius:12px;overflow:hidden;background:#0a0f18}
+.pzform details>summary{cursor:pointer;font-weight:700}.pzrow{display:grid;gap:6px;margin:10px 0;padding-top:8px;border-top:1px solid var(--line,#26344f)}
+.pzform .fld{display:grid;gap:4px;margin:8px 0}.pzform textarea,.pzform input[type=text],.pzform select{width:100%}
+@media (max-width:900px){.pzwrap{grid-template-columns:1fr}.pzprev{position:static}}

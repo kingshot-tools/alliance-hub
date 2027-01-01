@@ -2,7 +2,7 @@
  * The rules that build the teams live in kvkrules.js. */
 let KL = null;
 function klAvailTxt(a) { return !a ? 'all the time' : a + (a === 1 ? ' hour' : ' hours') + ' from the start'; }
-const KL_TABS = [['reg', 'Registration'], ['pl', 'Players'], ['ral', 'Rallies'], ['team', 'Teams'], ['map', 'Teleport map'], ['opp', 'Opponent'], ['att', 'Attendance']];
+const KL_TABS = [['reg', 'Registration'], ['pl', 'Players'], ['ral', 'Rallies'], ['team', 'Teams'], ['map', 'Teleport map'], ['opp', 'Opponent'], ['post', 'Poster'], ['att', 'Attendance']];
 function klSay(text, kind) { KL.msg = text ? { text: text, kind: kind || 'ok' } : null; if (text) uiToast(text, kind); }
 function klErr(e) { return e && e.status === 401 ? 'Please log in again.' : (e && e.message) || 'failed'; }
 function klId() { return 'r' + Math.random().toString(36).slice(2, 8); }
@@ -90,7 +90,7 @@ function klDraw() {
   });
   if (KL.msg) { const m = el('p', 'msg ' + KL.msg.kind, KL.msg.text); m.setAttribute('role', 'status'); app.appendChild(m); }
   const body = el('div', 'leadbody'); app.appendChild(body);
-  ({ reg: klRegTab, pl: klPlayersTab, ral: klRalliesTab, team: klTeamsTab, map: klMapTab, opp: klOppTab, att: klAttTab }[KL.tab])(body);
+  ({ reg: klRegTab, pl: klPlayersTab, ral: klRalliesTab, team: klTeamsTab, map: klMapTab, opp: klOppTab, post: klPosterTab, att: klAttTab }[KL.tab])(body);
   window.scrollTo(0, keepY);
 }
 
