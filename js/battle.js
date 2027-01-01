@@ -89,7 +89,49 @@ const BRX = (function () {
     return { n: n, attWins: attWins, reports: P.list.length, b: P.b, heroes: Object.keys(heroes).map(function (k) { const a = heroes[k]; return { hero: a.hero, g: a.g, w: a.w, rate: a.g ? a.w / a.g : null, ratio: a.nr ? a.rs / a.nr : null }; }).sort(function (x, y) { return y.g - x.g; }),
       gap: STATS.map(function (s) { const g = gap[s[0]]; return { k: s[0], label: s[1], n: g.n, avg: g.n ? g.d / g.n : null, ahead: g.n ? g.ahead / g.n : null }; }) };
   }
-  return { STATS: STATS, CLS: CLS, blank: blank, blankSide: blankSide, parse: parse, kills: kills, lost: lost, sent: sent, skillKills: skillKills, statAvg: statAvg, strength: strength, heroTable: heroTable, compare: compare, r1: r1, r2: r2, num: num };
+
+  /* model: ln(kills of a side) = b0 + b1 ln(troops) + b2 ln(enemy troops) + b3 ln(attack) + b4 ln(lethality) + b5 ln(enemy defense) + b6 ln(enemy health).
+     Stats are the composition-weighted (1 + bonus/100) of the troop types. Fitted by least squares on every side of every report. */
+  const MF = [['ln_n', 'Troops sent'], ['ln_ne', 'Enemy troops'], ['ln_a', 'Your attack'], ['ln_l', 'Your lethality'], ['ln_d', 'Enemy defense'], ['ln_h', 'Enemy health']];
+  const CK = { inf: 'i', cav: 'c', arc: 'a' };
+  function feat(S, E) {
+    const w = function (X) { const t = (X.troops || []).filter(function (x) { return x.n > 0 && CK[x.t]; }), n = sum(t, function (x) { return x.n; }); return n ? t.map(function (x) { return [CK[x.t], x.n / n]; }) : null; };
+    const ws = w(S), we = w(E), N = sent(S), NE = sent(E); if (!ws || !we || !(N > 0) || !(NE > 0)) return null;
+    const m = function (ww, X, k) { let v = 0; for (let i = 0; i < ww.length; i++) { const st = X.stats && X.stats[ww[i][0] + k]; if (st == null) return null; v += ww[i][1] * (1 + st / 100); } return v; };
+    const a = m(ws, S, 'a'), l = m(ws, S, 'l'), d = m(we, E, 'd'), h = m(we, E, 'h'); if (a == null || l == null || d == null || h == null) return null;
+    return [Math.log(N), Math.log(NE), Math.log(a), Math.log(l), Math.log(d), Math.log(h)];
+  }
+  function solve(A, b) {
+    const n = A.length, M = A.map(function (r, i) { return r.concat(b[i]); });
+    for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; if (Math.abs(M[p][c]) < 1e-12) return null; const t = M[c]; M[c] = M[p]; M[p] = t;
+      for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; } }
+    return M.map(function (r, i) { return r[n] / r[i]; });
+  }
+  function inverse(A) { const n = A.length, cols = []; for (let j = 0; j < n; j++) { const e = A.map(function (_, i) { return i === j ? 1 : 0; }), x = solve(A, e); if (!x) return null; cols.push(x); } return A.map(function (_, i) { return cols.map(function (c) { return c[i]; }); }); }
+  function model(reports) {
+    const obs = [];
+    reports.forEach(function (r) { ['att', 'def'].forEach(function (s) { const S = r.data[s], E = r.data[s === 'att' ? 'def' : 'att'], k = kills(S), x = feat(S, E); if (x && k > 0) obs.push({ x: x, y: Math.log(k), n: 0 }); }); });
+    const out = { obs: obs.length, reports: reports.length, coef: [], r2: null, err: null, warn: [], ok: false };
+    if (obs.length < 12) { out.msg = 'Needs at least 12 sides with complete data (about 6 reports with troop types, counts, stat bonuses and kills). Have ' + obs.length + '.'; return out; }
+    const keep = []; MF.forEach(function (f, j) { const v = obs.map(function (o) { return o.x[j]; }), mu = sum(v, function (q) { return q; }) / v.length, va = sum(v, function (q) { return (q - mu) * (q - mu); }) / v.length; if (va > 1e-6) keep.push(j); else out.warn.push(f[1] + ' is almost the same in every report, so its effect cannot be measured yet.'); });
+    const p = keep.length + 1; if (obs.length < p + 5) { out.msg = 'Too few reports for ' + p + ' factors. Have ' + obs.length + ' sides.'; return out; }
+    const row = function (o) { return [1].concat(keep.map(function (j) { return o.x[j]; })); };
+    const XtX = [], Xty = []; for (let i = 0; i < p; i++) { XtX.push(new Array(p).fill(0)); Xty.push(0); }
+    obs.forEach(function (o) { const r = row(o); for (let i = 0; i < p; i++) { Xty[i] += r[i] * o.y; for (let j = 0; j < p; j++) XtX[i][j] += r[i] * r[j]; } });
+    for (let i = 1; i < p; i++) XtX[i][i] += 1e-6 * XtX[i][i];
+    const b = solve(XtX, Xty), inv = inverse(XtX); if (!b || !inv) { out.msg = 'The reports are too alike to separate the factors. Add reports from different accounts.'; return out; }
+    let sse = 0, sst = 0; const my = sum(obs, function (o) { return o.y; }) / obs.length;
+    obs.forEach(function (o) { const r = row(o), pr = sum(r, function (v, i) { return 0; }); let yh = 0; for (let i = 0; i < p; i++) yh += b[i] * r[i]; sse += (o.y - yh) * (o.y - yh); sst += (o.y - my) * (o.y - my); });
+    const s2 = sse / (obs.length - p);
+    out.b0 = b[0]; out.keep = keep; out.b = b; out.r2 = sst > 0 ? 1 - sse / sst : null; out.err = Math.sqrt(sse / obs.length); out.ok = true;
+    out.coef = keep.map(function (j, i) { const c = b[i + 1], se = Math.sqrt(Math.max(0, s2 * inv[i + 1][i + 1])); return { k: MF[j][0], label: MF[j][1], c: c, se: se, eff10: Math.pow(1.1, c) - 1 }; });
+    for (let i = 0; i < keep.length; i++) for (let j = i + 1; j < keep.length; j++) { const u = obs.map(function (o) { return o.x[keep[i]]; }), v = obs.map(function (o) { return o.x[keep[j]]; }), mu = sum(u, function (q) { return q; }) / u.length, mv = sum(v, function (q) { return q; }) / v.length;
+      const cv = sum(u, function (q, k) { return 0; }); let sxy = 0, sxx = 0, syy = 0; for (let t = 0; t < u.length; t++) { sxy += (u[t] - mu) * (v[t] - mv); sxx += (u[t] - mu) * (u[t] - mu); syy += (v[t] - mv) * (v[t] - mv); }
+      if (sxx > 0 && syy > 0 && Math.abs(sxy / Math.sqrt(sxx * syy)) > 0.9) out.warn.push(MF[keep[i]][1] + ' and ' + MF[keep[j]][1] + ' move together in your reports, so their separate effects are uncertain.'); }
+    return out;
+  }
+  function predict(M, x) { if (!M || !M.ok) return null; let y = M.b[0]; M.keep.forEach(function (j, i) { y += M.b[i + 1] * x[j]; }); return Math.exp(y); }
+  return { model: model, predict: predict, feat: feat, MF: MF, STATS: STATS, CLS: CLS, blank: blank, blankSide: blankSide, parse: parse, kills: kills, lost: lost, sent: sent, skillKills: skillKills, statAvg: statAvg, strength: strength, heroTable: heroTable, compare: compare, r1: r1, r2: r2, num: num };
 })();
 if (typeof window !== 'undefined') window.BRX = BRX;
 
@@ -117,9 +159,9 @@ function brDraw(box) {
   box.textContent = '';
   if (BRS.edit) return brForm(box);
   if (BRS.view) return brView(box);
-  const tabs = el('div', 'chiprow'); [['list', 'Reports'], ['heroes', 'Heroes'], ['cmp', 'Compare']].forEach(function (x) { tabs.appendChild(swChip(x[1], BRS.tab === x[0], function () { BRS.tab = x[0]; brDraw(box); })); }); box.appendChild(tabs);
+  const tabs = el('div', 'chiprow'); [['list', 'Reports'], ['heroes', 'Heroes'], ['cmp', 'Compare'], ['model', 'Model']].forEach(function (x) { tabs.appendChild(swChip(x[1], BRS.tab === x[0], function () { BRS.tab = x[0]; brDraw(box); })); }); box.appendChild(tabs);
   if (BRS.msg) { box.appendChild(el('p', 'msg ok', BRS.msg)); BRS.msg = ''; }
-  if (BRS.tab === 'list') brList(box); else brAnalysis(box);
+  if (BRS.tab === 'list') brList(box); else if (BRS.tab === 'model') brModel(box); else brAnalysis(box);
 }
 function brList(box) {
   const add = el('button', 'send', 'Add a report'); add.type = 'button'; add.addEventListener('click', function () { BRS.edit = { id: null, R: BRX.blank(), step: 'pick' }; brDraw(box); }); box.appendChild(add);
@@ -156,6 +198,29 @@ function brAnalysis(box) {
     box.appendChild(brTable(['Stat', 'Reports', 'Average gap', 'Winner ahead'], C.gap.map(function (g) { return [g.label, g.n, g.avg == null ? '–' : (g.avg > 0 ? '+' : '') + brN(g.avg, 1) + ' pts', g.ahead == null ? '–' : brN(g.ahead * 100) + '%']; }), [1, 2, 3]));
   }
 }
+
+function brModel(box) {
+  const M = BRX.model(BRS.reports);
+  box.appendChild(el('p', 'hint', 'An approximation of the battle formula, fitted on your reports: kills of a side = troops, enemy troops, attack, lethality, enemy defense and enemy health, each raised to a power. It is not the game\'s real formula. Each side of each report is one data point.'));
+  box.appendChild(el('p', 'muted small', M.reports + ' reports · ' + M.obs + ' usable sides' + (M.obs < 60 ? ' · preliminary until about 60 sides (30 reports)' : '')));
+  if (!M.ok) { box.appendChild(el('p', 'msg err', M.msg || 'Not enough data yet.')); M.warn.forEach(function (w) { box.appendChild(el('p', 'hint', w)); }); return; }
+  box.appendChild(el('strong', '', 'What moves kills'));
+  box.appendChild(brTable(['Factor', 'Power', 'Uncertainty (±)', '+10% of it gives'], M.coef.map(function (c) { return [c.label, brN(c.c, 2), brN(c.se, 2), (c.eff10 >= 0 ? '+' : '') + brN(c.eff10 * 100, 1) + '% kills']; }), [1, 2, 3]));
+  box.appendChild(el('p', 'hint', 'Fit quality: R² ' + brN(M.r2, 2) + ' (1.00 is perfect), typical error about ' + brN((Math.exp(M.err) - 1) * 100) + '% of kills. If the uncertainty is as big as the power, that factor is not measured well yet.'));
+  M.warn.forEach(function (w) { box.appendChild(el('p', 'hint', w)); });
+  box.appendChild(el('strong', '', 'Try it'));
+  box.appendChild(el('p', 'hint', 'Enter a fight and see the predicted kills of each side. Stats are the average bonus in % of the troop types used (for example 2400).'));
+  const V = { a: { n: 10000, a: 2400, l: 2200, d: 2300, h: 1800 }, d: { n: 10000, a: 2400, l: 2200, d: 2300, h: 1800 } }, out = el('p', 'msg ok'), g = el('div', 'brg');
+  const lab = { n: 'Troops sent', a: 'Attack %', l: 'Lethality %', d: 'Defense %', h: 'Health %' };
+  [['a', 'Attacker'], ['d', 'Defender']].forEach(function (sd) { const h = el('strong', '', sd[1]); h.style.gridColumn = '1 / -1'; g.appendChild(h); Object.keys(lab).forEach(function (k) { brIn(g, lab[k], V[sd[0]], k, 'num').addEventListener('input', calc); }); });
+  box.appendChild(g); box.appendChild(out);
+  function calc() {
+    const f = function (S, E) { return [Math.log(S.n || 1), Math.log(E.n || 1), Math.log(1 + S.a / 100), Math.log(1 + S.l / 100), Math.log(1 + E.d / 100), Math.log(1 + E.h / 100)]; };
+    const ka = BRX.predict(M, f(V.a, V.d)), kd = BRX.predict(M, f(V.d, V.a));
+    out.textContent = ka && kd ? 'Predicted kills: attacker ' + brN(ka) + ' · defender ' + brN(kd) + ' (' + (Math.abs(ka - kd) / Math.min(ka, kd) < 0.01 ? 'even' : (ka > kd ? 'attacker ahead' : 'defender ahead') + ' by ' + brN(Math.abs(ka - kd) / Math.min(ka, kd) * 100) + '%') + ')' : 'Fill in every number.';
+  }
+  calc();
+}
 function brView(box) {
   const r = BRS.view, d = r.data, A = d.att, D = d.def;
   const back = el('button', 'btn small', 'Back'); back.type = 'button'; back.addEventListener('click', function () { BRS.view = null; brDraw(box); }); box.appendChild(back);
@@ -178,7 +243,7 @@ function brView(box) {
 /* ---------- add / edit ---------- */
 function brForm(box) {
   const E = BRS.edit, R = E.R;
-  const back = el('button', 'btn small', 'Cancel'); back.type = 'button'; back.addEventListener('click', function () { BRS.edit = null; brDraw(box); }); box.appendChild(back);
+  const back = el('button', 'btn small', 'Cancel'); back.type = 'button'; back.addEventListener('click', function () { if (E.step === 'pick' && PAGE_LEAVE) PAGE_LEAVE(); BRS.edit = null; brDraw(box); }); box.appendChild(back);
   if (E.step === 'pick') return brPick(box);
   box.appendChild(el('h2', '', E.id ? 'Edit report' : 'Check the report'));
   if (R.found) box.appendChild(el('p', 'hint', 'Read from the screenshots: ' + ['when', 'names', 'xy', 'squad', 'losses', 'light', 'res'].filter(function (k) { return R.found[k]; }).length + ' of 7 basics, ' + Object.keys(R.att.stats).length + ' of 12 stat bonuses for each side' + (R.att.troops[0].k != null ? ', and the troop table.' : '.') + ' Check every number. Heroes, skills, gear, power and the winner are typed here.'));
@@ -240,23 +305,35 @@ function brSide(box, S, title) {
 }
 function brPick(box) {
   const E = BRS.edit; box.appendChild(el('h2', '', 'Add a report'));
-  box.appendChild(el('p', 'hint', 'Pick the screenshots of one rally report: the overview, the stat bonuses and the battle details table are the most useful. They are read on this device and never uploaded.'));
+  box.appendChild(el('p', 'hint', 'Paste the screenshots here with Ctrl+V (on Windows press Win+Shift+S, select the area, then Ctrl+V), drop them on the box, or pick files. Add all the screenshots of one report: the overview, the stat bonuses and the battle details. They are read on this device and never uploaded.'));
+  const files = [], zone = el('div', 'brdrop', 'Click here, then paste (Ctrl+V) or drop the screenshots'); zone.tabIndex = 0; box.appendChild(zone);
+  const thumbs = el('div', 'brthumbs'); box.appendChild(thumbs);
   const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.multiple = true; box.appendChild(f);
   const st = el('p', 'msg'); st.hidden = true; box.appendChild(st);
   const go = el('button', 'send', 'Read the screenshots'); go.type = 'button'; box.appendChild(go);
-  const skip = el('button', 'btn ghost', 'Type it by hand instead'); skip.type = 'button'; skip.addEventListener('click', function () { E.step = 'form'; brDraw(box); }); box.appendChild(skip);
+  const skip = el('button', 'btn ghost', 'Type it by hand instead'); skip.type = 'button'; skip.addEventListener('click', function () { cleanup(); E.step = 'form'; brDraw(box); }); box.appendChild(skip);
+  function drawThumbs() { thumbs.textContent = ''; files.forEach(function (x, i) { const w = el('div', 'brth'), im = document.createElement('img'); im.src = x.url; im.alt = 'Screenshot ' + (i + 1); w.appendChild(im); const rm = el('button', 'brx', '×'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove screenshot ' + (i + 1)); rm.addEventListener('click', function () { URL.revokeObjectURL(x.url); files.splice(i, 1); drawThumbs(); }); w.appendChild(rm); thumbs.appendChild(w); }); zone.textContent = files.length ? files.length + ' screenshot' + (files.length > 1 ? 's' : '') + ' added. Paste or drop more, or press Read.' : 'Click here, then paste (Ctrl+V) or drop the screenshots'; }
+  function add(list) { Array.prototype.forEach.call(list || [], function (b) { if (b && /^image\//.test(b.type) && files.length < 12) files.push({ blob: b, url: URL.createObjectURL(b) }); }); st.hidden = true; drawThumbs(); }
+  function onPaste(e) { const items = (e.clipboardData && e.clipboardData.files) || []; if (items.length) { e.preventDefault(); add(items); } }
+  document.addEventListener('paste', onPaste);
+  PAGE_LEAVE = function () { cleanup(); };
+  function cleanup() { document.removeEventListener('paste', onPaste); files.forEach(function (x) { URL.revokeObjectURL(x.url); }); }
+  zone.addEventListener('dragover', function (e) { e.preventDefault(); zone.classList.add('on'); }); zone.addEventListener('dragleave', function () { zone.classList.remove('on'); });
+  zone.addEventListener('drop', function (e) { e.preventDefault(); zone.classList.remove('on'); add(e.dataTransfer && e.dataTransfer.files); });
+  f.addEventListener('change', function () { add(f.files); f.value = ''; });
   go.addEventListener('click', function () {
-    if (!f.files.length) { st.hidden = false; st.className = 'msg err'; st.textContent = 'Pick at least one screenshot.'; return; }
+    if (!files.length) { st.hidden = false; st.className = 'msg err'; st.textContent = 'Add at least one screenshot.'; return; }
     go.disabled = true; st.hidden = false; st.className = 'msg'; st.textContent = 'Loading the reader…';
     Shots.newWorker().then(async function (w) {
       const lines = [];
-      for (let i = 0; i < f.files.length; i++) {
-        st.textContent = 'Reading screenshot ' + (i + 1) + ' of ' + f.files.length + '…';
-        const bm = await createImageBitmap(f.files[i]), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); if (bm.close) bm.close();
+      for (let i = 0; i < files.length; i++) {
+        st.textContent = 'Reading screenshot ' + (i + 1) + ' of ' + files.length + '…';
+        const bm = await createImageBitmap(files[i].blob), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); if (bm.close) bm.close();
         const r = await w.recognize(c, {}, { blocks: true }); ((r.data && r.data.blocks) || []).forEach(function (b) { b.paragraphs.forEach(function (p) { p.lines.forEach(function (l) { String(l.text || '').split('\n').forEach(function (x) { lines.push(x); }); }); }); });
       }
       try { await w.terminate(); } catch (e) { /* ignore */ }
-      E.R = BRX.parse(lines); E.step = 'form'; brDraw(box);
+      cleanup(); E.R = BRX.parse(lines); E.step = 'form'; brDraw(box);
     }).catch(function () { go.disabled = false; st.className = 'msg err'; st.textContent = 'The reader could not start. Try again, or type the report by hand.'; });
   });
+  drawThumbs(); zone.focus();
 }
