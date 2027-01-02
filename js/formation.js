@@ -84,9 +84,10 @@ function fmNew(root) {
       const i = Number(row.dataset.i), e = row.querySelector('.fmei'); e.textContent = eis[i] == null ? '–' : FMR.f3(eis[i]); row.classList.remove('hi', 'lo');
       if (real && real.avg != null) { if (i === real.hi) { row.classList.add('hi'); e.title = t('fmHi'); e.textContent += ' ↑'; } if (i === real.lo) { row.classList.add('lo'); e.title = t('fmLo'); e.textContent += ' ↓'; } }
     });
-    res.textContent = ''; res.appendChild(el('div', 'fmlbl', t('fmEiTitle')));
-    if (real && real.avg != null) { res.appendChild(el('div', 'fmbig ' + (real.avg > 1 ? 'ok' : 'warn'), FMR.f3(real.avg))); res.appendChild(el('p', 'muted', real.avg > 1 ? t('fmAbove') : t('fmBelow'))); res.appendChild(el('p', 'muted fmlegend', '↑ ' + t('fmHi') + ' · ↓ ' + t('fmLo'))); }
+    res.textContent = ''; res.appendChild(el('div', 'fmlbl', t(real && real.low ? 'fmEiTitleLow' : 'fmEiTitle')));
+    if (real && real.avg != null) { res.appendChild(el('div', 'fmbig ' + (real.avg > 1 ? 'ok' : 'warn'), FMR.f3(real.avg))); res.appendChild(el('p', 'muted', real.avg > 1 ? t('fmAbove') : t('fmBelow'))); if (!real.low) res.appendChild(el('p', 'muted fmlegend', '↑ ' + t('fmHi') + ' · ↓ ' + t('fmLo'))); }
     else { res.appendChild(el('div', 'fmbig', '–')); res.appendChild(el('p', 'muted', t('fmNeedRuns'))); }
+    if (rn.length < FMR.REC_RUNS) res.appendChild(el('p', 'fmfew', '⚠ ' + t('fmFewRuns', { n: rn.length })));
     save.disabled = FM.busy;
   }
   const msg = el('p', 'msg err'); msg.setAttribute('role', 'alert'); msg.hidden = true; c3.appendChild(msg);
@@ -138,7 +139,7 @@ function fmResults(box) {
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'fmpick'; cb.checked = FM.pick.indexOf(x.id) !== -1; cb.setAttribute('aria-label', t('fmCompare') + ' ' + fmTestTitle(x));
     cb.addEventListener('change', function () { FM.pick = FM.pick.filter(function (i) { return i !== x.id; }); if (cb.checked) FM.pick.push(x.id); if (FM.pick.length > 2) FM.pick.shift(); drawFormation(); });
     h.appendChild(cb); h.appendChild(el('strong', '', fmTestTitle(x)));
-    const ei = el('span', 'chip ' + (x.S.avg == null ? '' : x.S.avg > 1 ? 'ok' : 'warn'), 'EI ' + FMR.f3(x.S.avg)); h.appendChild(ei);
+    const ei = el('span', 'chip ' + (x.S.avg == null ? '' : x.S.avg > 1 ? 'ok' : 'warn'), 'EI ' + FMR.f3(x.S.avg)); h.appendChild(ei); if (x.R.length < FMR.REC_RUNS) { const fc = el('span', 'chip warn', '⚠ ' + t('fmFewChip')); fc.title = t('fmFewRuns', { n: x.R.length }); h.appendChild(fc); }
     const meta = [x.opponent ? t('fmVs', { o: x.opponent }) : '', x.R.length + ' ' + t('fmRunsWord'), String(x.created_at || '').slice(0, 10), x.note].filter(Boolean).join(' · '); c.appendChild(el('p', 'muted', meta));
     if (x.S.avg != null) c.appendChild(el('p', 'muted', t('fmKilledN', { n: fmFmt(x.S.kill) }) + ' · ' + t('fmLostN', { n: fmFmt(x.S.lost) })));
     const bar = el('div', 'btnrow'); c.appendChild(bar);

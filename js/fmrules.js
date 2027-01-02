@@ -1,6 +1,6 @@
 /* fmrules.js - the formation test rules (from the 1v1 testing protocol). Pure functions, no screen. */
 const FMR = (function () {
-  const MIN_RUNS = 5, MAX_RUNS = 10, TIE = 0.03;
+  const MIN_RUNS = 3, REC_RUNS = 5, MAX_RUNS = 10, TIE = 0.03;   // 3 runs can be saved, 5 or more is recommended
   function ei(k, l) { return l > 0 ? k / l : null; }
   /* runs: [{k, l}] -> { n, avg, kept:[run indexes], hi, lo, kill, lost, spread } ; avg is null until 5 valid runs */
   function stats(runs) {
@@ -8,6 +8,11 @@ const FMR = (function () {
     const ok = e.map(function (x, i) { return x == null ? -1 : i; }).filter(function (i) { return i >= 0; });
     const res = { n: runs.length, valid: ok.length, avg: null, kept: [], hi: -1, lo: -1, kill: null, lost: null, spread: null, ei: e };
     if (ok.length < MIN_RUNS || ok.length !== runs.length) return res;
+    if (ok.length < REC_RUNS) {      // few runs: nothing is left out, a plain average of every run (the screen warns about it)
+      res.low = true; res.kept = ok.slice(); const av0 = function (f) { return res.kept.reduce(function (s, i) { return s + f(i); }, 0) / res.kept.length; };
+      res.avg = av0(function (i) { return e[i]; }); res.kill = av0(function (i) { return runs[i].k; }); res.lost = av0(function (i) { return runs[i].l; });
+      const kv0 = res.kept.map(function (i) { return e[i]; }); res.spread = res.avg > 0 ? (Math.max.apply(null, kv0) - Math.min.apply(null, kv0)) / 2 / res.avg : null; return res;
+    }
     let hi = ok[0], lo = ok[0];
     ok.forEach(function (i) { if (e[i] > e[hi]) hi = i; if (e[i] < e[lo]) lo = i; });
     if (hi === lo) lo = ok.filter(function (i) { return i !== hi; })[0];
@@ -51,6 +56,6 @@ const FMR = (function () {
     return '⚔️ Formation test · ' + ratio(t) + ' · ' + t.heroes.map(norm).join(', ') + (t.opponent ? ' · vs ' + norm(t.opponent) : '') + '\nEI ' + f3(s.avg) + ' (' + t.R.length + ' ' + (runsWord || 'runs') + ') · kills ' + nm(s.kill) + ' · losses ' + nm(s.lost);
   }
   function validRatio(i, c, a) { return [i, c, a].every(function (x) { return Number.isInteger(x) && x >= 0 && x <= 100; }) && i + c + a === 100; }
-  return { MIN_RUNS: MIN_RUNS, MAX_RUNS: MAX_RUNS, TIE: TIE, ei: ei, stats: stats, prep: prep, analysis: analysis, opponents: opponents, compare: compare, summary: summary, validRatio: validRatio, norm: norm, hkey: hkey, ratio: ratio, f3: f3 };
+  return { MIN_RUNS: MIN_RUNS, REC_RUNS: REC_RUNS, MAX_RUNS: MAX_RUNS, TIE: TIE, ei: ei, stats: stats, prep: prep, analysis: analysis, opponents: opponents, compare: compare, summary: summary, validRatio: validRatio, norm: norm, hkey: hkey, ratio: ratio, f3: f3 };
 })();
 if (typeof module !== 'undefined') module.exports = FMR;
