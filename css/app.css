@@ -805,3 +805,10 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .brg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}.brg .fld{display:grid;gap:3px}.brg input,.brg select{width:100%}.brrow{align-items:end}.brhero{border:1px solid var(--line,#26344f);border-radius:12px;padding:8px 10px;margin:8px 0}
 .brdrop{border:2px dashed var(--line,#26344f);border-radius:12px;padding:22px;text-align:center;margin:10px 0;cursor:pointer;color:var(--muted,#9aa7c0)}.brdrop.on,.brdrop:focus{border-color:#e8b24a;outline:none}.brthumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.brth{position:relative}.brth img{height:90px;border-radius:8px;border:1px solid var(--line,#26344f)}.brx{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#a32d2d;color:#fff;cursor:pointer}
 .fmfew{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(232,178,74,.16);border:1px solid #e8b24a;font-size:13px}
+.brtabs{margin-bottom:16px}.brsend{margin:16px 10px 12px 0}
+.brst{display:grid;grid-template-columns:78px repeat(4,minmax(58px,1fr));gap:6px;align-items:center;margin:8px 0 14px}.brst input{width:100%;min-width:0}
+.brg4{grid-template-columns:minmax(120px,1.6fr) minmax(100px,1fr) minmax(70px,.6fr) minmax(70px,.7fr)}
+.brsk td,.brsk th{padding:3px 4px}.brsk input{width:100%;min-width:0}.brsk td:last-child{width:34px}.brx2{width:28px;height:28px;border-radius:8px;border:1px solid var(--line,#26344f);background:transparent;color:#ff6b6b;cursor:pointer}
+.brbt{margin:8px 0 2px}.brquick{margin:8px 0}.brquick textarea{width:100%}
+.brsk select{width:100%;min-width:0}.brsk td:first-child{min-width:96px}.brsk td{min-width:70px}.brhero{margin-bottom:12px}#app .brhero+button,#app details.card>div>button.btn.ghost{margin:6px 0 18px}
+@media(max-width:560px){.brst{grid-template-columns:58px repeat(4,minmax(0,1fr));gap:4px}.brst input{padding:8px 2px;font-size:13px;text-align:center}.brst .small{font-size:11px}.brg4{grid-template-columns:1fr 1fr}.brsk th{font-size:11px}}

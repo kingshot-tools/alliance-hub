@@ -163,12 +163,12 @@ function brDraw(box) {
   box.textContent = '';
   if (BRS.edit) return brForm(box);
   if (BRS.view) return brView(box);
-  const tabs = el('div', 'chiprow'); [['list', 'Reports'], ['heroes', 'Heroes'], ['cmp', 'Compare'], ['model', 'Model'], ['cat', 'Hero list']].forEach(function (x) { tabs.appendChild(swChip(x[1], BRS.tab === x[0], function () { BRS.tab = x[0]; brDraw(box); })); }); box.appendChild(tabs);
+  const tabs = el('div', 'chiprow brtabs'); [['list', 'Reports'], ['heroes', 'Heroes'], ['cmp', 'Compare'], ['model', 'Model'], ['cat', 'Hero list']].forEach(function (x) { tabs.appendChild(swChip(x[1], BRS.tab === x[0], function () { BRS.tab = x[0]; brDraw(box); })); }); box.appendChild(tabs);
   if (BRS.msg) { box.appendChild(el('p', 'msg ok', BRS.msg)); BRS.msg = ''; }
   if (BRS.tab === 'list') brList(box); else if (BRS.tab === 'model') brModel(box); else if (BRS.tab === 'cat') brCat(box); else brAnalysis(box);
 }
 function brList(box) {
-  const add = el('button', 'send', 'Add a report'); add.type = 'button'; add.addEventListener('click', function () { BRS.edit = { id: null, R: BRX.blank(), step: 'pick' }; brDraw(box); }); box.appendChild(add);
+  const add = el('button', 'send brsend', 'Add a report'); add.type = 'button'; add.addEventListener('click', function () { BRS.edit = { id: null, R: BRX.blank(), step: 'pick' }; brDraw(box); }); box.appendChild(add);
   if (!BRS.reports.length) { box.appendChild(el('p', 'muted', 'No reports yet. Add the screenshots of a rally report to start.')); return; }
   const rows = BRS.reports.map(function (r) { const d = r.data, a = d.att || {}, f = d.def || {}; const b = el('button', 'btn small', 'Open'); b.type = 'button'; b.addEventListener('click', function () { BRS.view = r; brDraw(box); });
     return [brWhen(d.when) || '–', d.reporter || '–', (a.name || 'Attacker') + ' vs ' + (f.name || 'Defender'), d.result === 'att' ? 'Attacker' : d.result === 'def' ? 'Defender' : '–', brN(BRX.kills(a)) + ' / ' + brN(BRX.kills(f)), b]; });
@@ -244,7 +244,7 @@ function brCat(box) {
   draw();
   const add = el('button', 'btn ghost', 'Add a hero'); add.type = 'button'; add.addEventListener('click', function () { if (L.length >= 300) return; L.push({ name: '', cls: '', ok: false, sk: [] }); draw(); }); box.appendChild(add);
   box.appendChild(msg);
-  const save = el('button', 'send', 'Save the list'); save.type = 'button'; box.appendChild(save);
+  const save = el('button', 'send brsend', 'Save the list'); save.type = 'button'; box.appendChild(save);
   save.addEventListener('click', function () {
     const out = L.filter(function (h) { return h.name.trim(); }).map(function (h) { return { name: h.name.trim().slice(0, 30), cls: h.cls || '', ok: !!h.ok, sk: (h.sk || []).map(function (x) { return String(x).slice(0, 30); }) }; });
     save.disabled = true; msg.hidden = false; msg.className = 'msg'; msg.textContent = 'Saving…';
@@ -262,8 +262,8 @@ function brView(box) {
     m('Kills / losses', ratio(A), ratio(D), 2), m('Kills from hero skills (%)', share(A), share(D), 1)], [1, 2]));
   const hr = []; [['Att', A], ['Def', D]].forEach(function (x) { (x[1].heroes || []).forEach(function (h) { (h.sk || []).forEach(function (k, i) { hr.push([h.name + ' (' + x[0] + ')', k.n || 'Skill ' + (i + 1), brN(k.tr), k.k == null ? '–' : brN(k.k), k.tr > 0 && k.k != null ? brN(k.k / k.tr, 1) : '–']); }); }); });
   if (hr.length) { box.appendChild(el('strong', '', 'Hero skills')); box.appendChild(brTable(['Hero', 'Skill', 'Triggers', 'Kills', 'Per trigger'], hr, [2, 3, 4])); }
-  box.appendChild(el('strong', '', 'Stat bonuses'));
-  box.appendChild(brTable(['Stat', A.name || 'Attacker', D.name || 'Defender', 'Gap'], BRX.STATS.map(function (s) { const a = A.stats[s[0]], b = D.stats[s[0]]; return [s[1], a == null ? '–' : a + '%', b == null ? '–' : b + '%', a != null && b != null ? (a - b > 0 ? '+' : '') + BRX.r1(a - b) : '–']; }), [1, 2, 3]));
+  box.appendChild(el('strong', '', 'Stat bonuses (attacker / defender, and the gap)'));
+  box.appendChild(brTable(['', 'Attack', 'Defense', 'Lethality', 'Health'], [['i', 'Infantry'], ['c', 'Cavalry'], ['a', 'Archer']].map(function (c) { return [c[1]].concat(['a', 'd', 'l', 'h'].map(function (k) { const x = A.stats[c[0] + k], y = D.stats[c[0] + k]; if (x == null || y == null) return '–'; const g = BRX.r1(x - y), w = el('span'); w.appendChild(document.createTextNode(brN(x, 1) + ' / ' + brN(y, 1) + '  ')); const gg = el('b', '', (g > 0 ? '+' : '') + g); gg.style.color = g > 0 ? 'var(--ok,#3ddc97)' : g < 0 ? 'var(--bad,#ff6b6b)' : ''; w.appendChild(gg); return w; })); })));
   const gm = [['Governor gear tiers', A.gear || '–', D.gear || '–'], ['Master level', A.master && A.master.lvl || '–', D.master && D.master.lvl || '–'], ['Master skill levels', A.master && A.master.sk || '–', D.master && D.master.sk || '–']];
   box.appendChild(brTable(['Gear and master', A.name || 'Attacker', D.name || 'Defender'], gm));
   const b = el('div', 'btnrow'); box.appendChild(b);
@@ -287,7 +287,7 @@ function brForm(box) {
   sel('Winner', 'result', [['att', 'Attacker'], ['def', 'Defender']]); sel('Reporter was the', 'mine', [['att', 'Attacker'], ['def', 'Defender']]);
   brSide(box, R.att, 'Attacker', box); brSide(box, R.def, 'Defender', box);
   box.appendChild(msg);
-  const save = el('button', 'send', 'Save report'); save.type = 'button'; box.appendChild(save);
+  const save = el('button', 'send brsend', 'Save report'); save.type = 'button'; box.appendChild(save);
   save.addEventListener('click', function () {
     msg.hidden = false;
     if (!/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d(:\d\d)?$/.test(String(R.when).trim())) { msg.className = 'msg err'; msg.textContent = 'Write the date like 2027-01-01 22:20:32.'; return; }
@@ -315,31 +315,46 @@ function brIn(parent, label, obj, key, kind, list) {
   i.addEventListener('input', function () { if (kind === 'num') { const v = i.value.replace(/[^\d.\-]/g, ''); obj[key] = v === '' ? null : Number(v); } else obj[key] = i.value; });
   w.appendChild(i); parent.appendChild(w); return i;
 }
+function brCell(tr, obj, key, kind, label) { const td = el('td'); const i = document.createElement('input'); i.type = 'text'; i.autocomplete = 'off'; if (kind === 'num') i.inputMode = 'numeric'; i.value = obj[key] == null ? '' : String(obj[key]); i.setAttribute('aria-label', label);
+  i.addEventListener('input', function () { if (kind === 'num') { const v = i.value.replace(/[^\d]/g, ''); obj[key] = v === '' ? null : Number(v); } else obj[key] = i.value; }); td.appendChild(i); tr.appendChild(td); return i; }
 function brSide(box, S, title) {
   const d = el('details', 'card'); d.open = true; d.appendChild(el('summary', '', title)); box.appendChild(d);
   const g = el('div', 'brg'); d.appendChild(g);
   brIn(g, 'Name', S, 'name', 'text'); brIn(g, 'Coordinates', S, 'xy', 'text'); brIn(g, 'Power change (type −366255)', S, 'power', 'num'); brIn(g, 'Squad', S, 'squad', 'num'); brIn(g, 'Losses', S, 'losses', 'num'); brIn(g, 'Injured', S, 'injured', 'num'); brIn(g, 'Lightly injured', S, 'light', 'num'); brIn(g, 'Residents', S, 'res', 'num');
-  d.appendChild(el('strong', '', 'Stat bonuses (%)')); const gs = el('div', 'brg'); d.appendChild(gs); BRX.STATS.forEach(function (s) { brIn(gs, s[1], S.stats, s[0], 'num'); });
+  d.appendChild(el('strong', '', 'Stat bonuses (%)')); const gs = el('div', 'brst'); d.appendChild(gs);
+  gs.appendChild(el('span', '')); ['Attack', 'Defense', 'Lethality', 'Health'].forEach(function (h) { gs.appendChild(el('span', 'small muted', h)); });
+  [['i', 'Infantry'], ['c', 'Cavalry'], ['a', 'Archer']].forEach(function (c) { gs.appendChild(el('span', 'small', c[1])); ['a', 'd', 'l', 'h'].forEach(function (k) { const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; const key = c[0] + k; i.value = S.stats[key] == null ? '' : String(S.stats[key]); i.setAttribute('aria-label', c[1] + ' ' + ({ a: 'attack', d: 'defense', l: 'lethality', h: 'health' })[k]); i.addEventListener('input', function () { const v = i.value.replace(/[^\d.\-]/g, ''); S.stats[key] = v === '' ? null : Number(v); }); gs.appendChild(i); }); });
   d.appendChild(el('strong', '', 'Troops: one row for each type the player used (leave unused types empty)'));
-  S.troops.forEach(function (T, i) { const row = el('div', 'brg brrow'); d.appendChild(row);
-    const w = el('label', 'fld'); w.appendChild(el('span', 'small muted', 'Type')); const s = document.createElement('select'); [['inf', 'Infantry'], ['cav', 'Cavalry'], ['arc', 'Archer']].forEach(function (o) { s.appendChild(new Option(o[1], o[0])); }); s.value = T.t; s.addEventListener('change', function () { T.t = s.value; }); w.appendChild(s); row.appendChild(w);
-    brIn(row, 'Tier', T, 'tier', 'num'); brIn(row, 'Sent', T, 'n', 'num'); brIn(row, 'Kills', T, 'k', 'num'); brIn(row, 'Injured', T, 'inj', 'num'); brIn(row, 'Lightly injured', T, 'light', 'num'); brIn(row, 'Residents', T, 'res', 'num'); });
+  const tt = el('table', 'brt brsk'), th0 = el('tr'); ['Type', 'Tier', 'Sent', 'Kills', 'Injured', 'Lightly inj.', 'Residents'].forEach(function (x) { th0.appendChild(el('th', '', x)); }); tt.appendChild(th0);
+  S.troops.forEach(function (T) { const r = el('tr'), td = el('td'), sl = document.createElement('select'); [['inf', 'Infantry'], ['cav', 'Cavalry'], ['arc', 'Archer']].forEach(function (o) { sl.appendChild(new Option(o[1], o[0])); }); sl.value = T.t; sl.setAttribute('aria-label', 'Troop type'); sl.addEventListener('change', function () { T.t = sl.value; }); td.appendChild(sl); r.appendChild(td);
+    [['tier', 'Tier'], ['n', 'Sent'], ['k', 'Kills'], ['inj', 'Injured'], ['light', 'Lightly injured'], ['res', 'Residents']].forEach(function (c) { brCell(r, T, c[0], 'num', c[1]); }); tt.appendChild(r); });
+  const tw = el('div', 'brwrap'); tw.appendChild(tt); d.appendChild(tw);
   d.appendChild(el('strong', '', 'Heroes and skills')); d.appendChild(el('p', 'hint', 'Skills appear as icons in the report, so name each one yourself (for example "Volley"), in the order shown in the battle details. When you save, the names are added to your hero list for that hero, so next time they fill in by themselves. Use the same spelling every time.'));
   const hb = el('div', ''); d.appendChild(hb);
   function drawHeroes() {
     hb.textContent = '';
     S.heroes.forEach(function (h, hi) {
-      h.sk = h.sk || []; const c = el('div', 'brhero'); hb.appendChild(c); const g1 = el('div', 'brg'); c.appendChild(g1);
+      h.sk = h.sk || []; const c = el('div', 'brhero'); hb.appendChild(c); const g1 = el('div', 'brg brg4'); c.appendChild(g1);
       const ni = brIn(g1, 'Hero', h, 'name', 'text', 'br-heroes');
-      ni.addEventListener('change', function () { const c = (BRS.cat || []).filter(function (x) { return x.name.toLowerCase() === String(h.name).trim().toLowerCase(); })[0]; if (!c) return; h.name = c.name; if (c.cls) h.cls = c.cls;
-        if (!h.sk.some(function (k) { return k.n || k.tr != null || k.k != null; }) && c.sk && c.sk.length) h.sk = c.sk.map(function (n) { return { n: n, tr: null, k: null }; }); drawHeroes(); });
-      const w = el('label', 'fld'); w.appendChild(el('span', 'small muted', 'Class')); const s = document.createElement('select'); [['inf', 'Infantry'], ['cav', 'Cavalry'], ['arc', 'Archer']].forEach(function (o) { s.appendChild(new Option(o[1], o[0])); }); s.value = h.cls || 'inf'; h.cls = s.value; s.addEventListener('change', function () { h.cls = s.value; }); w.appendChild(s); g1.appendChild(w);
+      ni.addEventListener('change', function () { const k = (BRS.cat || []).filter(function (x) { return x.name.toLowerCase() === String(h.name).trim().toLowerCase(); })[0]; if (!k) return; h.name = k.name; if (k.cls) h.cls = k.cls;
+        if (!h.sk.some(function (q) { return q.n || q.tr != null || q.k != null; }) && k.sk && k.sk.length) h.sk = k.sk.map(function (n) { return { n: n, tr: null, k: null }; }); drawHeroes(); });
+      const w = el('label', 'fld'); w.appendChild(el('span', 'small muted', 'Class')); const sl = document.createElement('select'); [['inf', 'Infantry'], ['cav', 'Cavalry'], ['arc', 'Archer']].forEach(function (o) { sl.appendChild(new Option(o[1], o[0])); }); sl.value = h.cls || 'inf'; h.cls = sl.value; sl.addEventListener('change', function () { h.cls = sl.value; }); w.appendChild(sl); g1.appendChild(w);
       brIn(g1, 'Level', h, 'lvl', 'num'); brIn(g1, 'Weapon level', h, 'wpn', 'num');
-      h.sk.forEach(function (k, ki) { const r = el('div', 'brg brrow'); c.appendChild(r); brIn(r, 'Skill name', k, 'n', 'text'); brIn(r, 'Triggered', k, 'tr', 'num'); brIn(r, 'Kills (empty if none)', k, 'k', 'num');
-        const x = el('button', 'btn small danger', 'Remove skill'); x.type = 'button'; x.addEventListener('click', function () { h.sk.splice(ki, 1); drawHeroes(); }); r.appendChild(x); });
-      const bt = el('div', 'btnrow'); c.appendChild(bt);
+      const tb = el('table', 'brt brsk'), hd = el('tr'); ['Skill name', 'Triggered', 'Kills (empty if none)', ''].forEach(function (x) { hd.appendChild(el('th', '', x)); }); tb.appendChild(hd);
+      h.sk.forEach(function (k, ki) { const r = el('tr'); brCell(r, k, 'n', 'text', 'Skill name'); brCell(r, k, 'tr', 'num', 'Triggered'); brCell(r, k, 'k', 'num', 'Kills'); const td = el('td'); const x = el('button', 'brx2', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove skill'); x.addEventListener('click', function () { h.sk.splice(ki, 1); drawHeroes(); }); td.appendChild(x); r.appendChild(td); tb.appendChild(r); });
+      c.appendChild(tb);
+      const bt = el('div', 'btnrow brbt'); c.appendChild(bt);
       const as = el('button', 'btn small', 'Add skill row'); as.type = 'button'; as.addEventListener('click', function () { if (h.sk.length >= 8) return; h.sk.push({ n: '', tr: null, k: null }); drawHeroes(); }); bt.appendChild(as);
+      const qf = el('button', 'btn small ghost', 'Type the numbers as lines'); qf.type = 'button'; bt.appendChild(qf);
       const rh = el('button', 'btn small danger', 'Remove hero'); rh.type = 'button'; rh.addEventListener('click', function () { S.heroes.splice(hi, 1); drawHeroes(); }); bt.appendChild(rh);
+      qf.addEventListener('click', function () {
+        if (c.querySelector('.brquick')) return; const q = el('div', 'brquick'); q.appendChild(el('p', 'hint', 'One line for each skill, in the order of the report: the triggered number, a space, then the kills (write - if there are none). Example: 14 402'));
+        const ta = document.createElement('textarea'); ta.rows = Math.max(3, h.sk.length); ta.placeholder = '14 402\n1 -\n16 655'; ta.value = h.sk.map(function (k) { return (k.tr == null ? '' : k.tr) + ' ' + (k.k == null ? '-' : k.k); }).filter(function (l) { return l !== ' -'; }).join('\n'); q.appendChild(ta);
+        const ap = el('button', 'btn small', 'Apply'); ap.type = 'button'; ap.addEventListener('click', function () {
+          const ln = ta.value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).slice(0, 8);
+          ln.forEach(function (l, i) { const p = l.split(/[\s,;]+/), tr = BRX.num(p[0]), kk = p[1] && /\d/.test(p[1]) ? BRX.num(p[1]) : null; if (!h.sk[i]) h.sk[i] = { n: '', tr: null, k: null }; h.sk[i].tr = tr; h.sk[i].k = kk; }); drawHeroes(); });
+        q.appendChild(ap); c.appendChild(q); ta.focus();
+      });
     });
     const ah = el('button', 'btn ghost', 'Add a hero'); ah.type = 'button'; ah.addEventListener('click', function () { if (S.heroes.length >= 5) return; S.heroes.push({ name: '', cls: 'inf', lvl: 80, wpn: null, sk: [{ n: '', tr: null, k: null }] }); drawHeroes(); }); hb.appendChild(ah);
   }
@@ -354,7 +369,7 @@ function brPick(box) {
   const thumbs = el('div', 'brthumbs'); box.appendChild(thumbs);
   const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.multiple = true; box.appendChild(f);
   const st = el('p', 'msg'); st.hidden = true; box.appendChild(st);
-  const go = el('button', 'send', 'Read the screenshots'); go.type = 'button'; box.appendChild(go);
+  const go = el('button', 'send brsend', 'Read the screenshots'); go.type = 'button'; box.appendChild(go);
   const skip = el('button', 'btn ghost', 'Type it by hand instead'); skip.type = 'button'; skip.addEventListener('click', function () { cleanup(); E.step = 'form'; brDraw(box); }); box.appendChild(skip);
   function drawThumbs() { thumbs.textContent = ''; files.forEach(function (x, i) { const w = el('div', 'brth'), im = document.createElement('img'); im.src = x.url; im.alt = 'Screenshot ' + (i + 1); w.appendChild(im); const rm = el('button', 'brx', '×'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove screenshot ' + (i + 1)); rm.addEventListener('click', function () { URL.revokeObjectURL(x.url); files.splice(i, 1); drawThumbs(); }); w.appendChild(rm); thumbs.appendChild(w); }); zone.textContent = files.length ? files.length + ' screenshot' + (files.length > 1 ? 's' : '') + ' added. Paste or drop more, or press Read.' : 'Click here, then paste (Ctrl+V) or drop the screenshots'; }
   function add(list) { Array.prototype.forEach.call(list || [], function (b) { if (b && /^image\//.test(b.type) && files.length < 12) files.push({ blob: b, url: URL.createObjectURL(b) }); }); st.hidden = true; drawThumbs(); }
