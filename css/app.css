@@ -812,3 +812,5 @@ button.tccard.pl{cursor:pointer;font:inherit;color:inherit;width:100%}button.tcc
 .brbt{margin:8px 0 2px}.brquick{margin:8px 0}.brquick textarea{width:100%}
 .brsk select{width:100%;min-width:0}.brsk td:first-child{min-width:96px}.brsk td{min-width:70px}.brhero{margin-bottom:12px}#app .brhero+button,#app details.card>div>button.btn.ghost{margin:6px 0 18px}
 @media(max-width:560px){.brst{grid-template-columns:58px repeat(4,minmax(0,1fr));gap:4px}.brst input{padding:8px 2px;font-size:13px;text-align:center}.brst .small{font-size:11px}.brg4{grid-template-columns:1fr 1fr}.brsk th{font-size:11px}}
+.brgear td:nth-child(3) input{min-width:130px}.brgear td:nth-child(2) input{min-width:56px}
+details.card>strong{display:block;margin-top:16px}
